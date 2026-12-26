@@ -1,0 +1,44 @@
+{% set page = 'hikes' %}
+{% extends 'base.html' %}
+{% from 'macros.html' import calendar %}
+{% block title %}{{ trip|tr('name') }}{% endblock %}
+{% set pack = {
+  'day': ['boots', 'jacket', 'water', 'snack'],
+  'trek': ['pass', 'boots', 'jacket', 'water', 'lamp'],
+  'climb': ['pass', 'boots', 'jacket', 'bag', 'lamp'],
+} %}
+{% block main %}
+<div class="cover"><img src="{{ trip.image|image }}" alt=""></div>
+<div class="wrap trip">
+  <div class="about">
+    <a class="back" href="{{ url_for('public.hikes') }}">{{ t.back }}</a>
+    <h1>{{ trip|tr('name') }}</h1>
+    <dl class="facts large">
+      <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip.date_from[:4] }}{% endif %}</dd>
+      <dt>{{ t.what }}</dt><dd>{{ t.kind[trip.kind] }}{% if trip.date_from %}, {{ trip|days }}{% endif %}</dd>
+      <dt>{{ t.where }}</dt><dd>{{ trip|country }}</dd>
+      {% if trip.height %}<dt>{{ t.high }}</dt><dd>{{ trip.height }} {{ t.metre }}</dd>{% endif %}
+      <dt>{{ t.meet }}</dt><dd>{{ trip.meet or t.tbc }}</dd>
+      <dt>{{ t.price }}</dt><dd>{{ trip.price|money if trip.price else t.tbc }}</dd>
+    </dl>
+  </div>
+  <aside class="card side">
+    <p class="big">{{ trip|left }}</p>
+    <a class="btn" href="{{ url_for('public.book', trip=trip.id) }}">{{ t.waitlist if trip.full else t.cta }}</a>
+    {{ calendar(trip, t, gcal) }}
+  </aside>
+  <div class="more">
+    <section><h2>{{ t.plan }}</h2><p class="pre">{{ trip.plan or t.planP }}</p></section>
+    <section>
+      <h2>{{ t.pack }}</h2>
+      <p class="muted">{{ t.packP }}</p>
+      <ul class="pack">
+        {% for item in pack[trip.kind] if not (item == 'pass' and trip.country == 'am') %}
+        <li><label><input type="checkbox">{{ t['items'][item] }}</label></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section><h2>{{ t.after }}</h2><p>{{ t.afterP }}</p></section>
+  </div>
+</div>
+{% endblock %}

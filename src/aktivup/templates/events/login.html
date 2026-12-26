@@ -1,0 +1,9 @@
+{% extends 'events/base.html' %}
+{% block pane %}
+<form class="card stack narrow" method="post">
+  <p>{{ t.ev.login_help }}</p>
+  {{ csrf_field(csrf) }}
+  {{ field('code', t.ev.code, required=true, maxlength=30, autocomplete='off', autocapitalize='characters', spellcheck='false', placeholder='XXXX-XXXX-XXXX') }}
+  <button class="btn">{{ t.adm.enter }}</button>
+</form>
+{% endblock %}

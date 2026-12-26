@@ -1,0 +1,28 @@
+---
+description: "Design system, templates, JavaScript and browser pitfalls"
+paths: "src/aktivup/templates/**, src/aktivup/static/**"
+---
+# Frontend
+
+**Design**
+
+- Logo colours only: black, lime `#cbf222`, white, and their shades. Use the variables in `:root` of `site.css`, no new colours. The one exception is `#ffb4a0` for errors.
+- Lime is a background with black text, or an accent on black. Never white text on lime.
+- Headings: weight 800, `font-stretch: 72%`. Text: Noto Sans and Noto Sans Armenian.
+- Buttons are `.btn` with `.outline`, `.black`, `.black-outline`, `.small`. Touch targets are at least 46 px high.
+- Breakpoints: 1140, 1020, 940 and 600 px. Check every change at 360 px wide.
+- Show keyboard focus, label every field, tie an error to its field.
+
+**Templates and JavaScript**
+
+- The page works without JavaScript. `site.js` only adds comfort. `[data-nojs]` and `[data-js]` show the right version.
+- No inline scripts and no `onclick`. Behaviour is attached through `data-*` attributes.
+- One stylesheet, one script, no build step, no framework.
+
+**Pitfalls**
+
+- `t.copy`, `t.items`, `t.get`, `t.keys`, `t.values`, `t.pop`, `t.update` in Jinja return dict methods, not texts. Pick another key, like `copy_text`.
+- Read `input.form` before `replaceWith`: a detached input has no form.
+- `input[type=file]` is wider than a phone unless it has `width: 100%`.
+- Instagram links (`ig.me`) cannot carry text. The button copies the text and opens the chat.
+- Clipboard needs https or localhost. Without it the script selects the text.

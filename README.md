@@ -1,0 +1,105 @@
+# aktivup
+
+Website of the Aktiv Up hiking club in Armenian, Russian and English.
+This is a sample: the club has not approved it yet.
+
+- Visitors: trips, booking through WhatsApp or Instagram, calendar, gallery.
+- Club: bookings, seats, queue, trips, photos, helpers.
+- Helpers: a simple page to add events.
+
+Built with Python 3.15, uv, Flask, Jinja and SQLite. Works without JavaScript.
+
+## Start
+
+You need only [uv](https://docs.astral.sh/uv/). It installs Python by itself. The commands are the same on Windows, macOS and Linux.
+
+```
+uv sync
+uv run flask --app aktivup set-password
+uv run aktivup
+```
+
+- Site: http://127.0.0.1:8000
+- Club: http://127.0.0.1:8000/admin
+- Helpers: http://127.0.0.1:8000/events
+
+Notes:
+
+- The first start fills the database from `src/aktivup/seed.json`.
+- uv does not know Python 3.15.3: run `uv self update`.
+- Development with reload: `uv run flask --app aktivup run --debug`
+
+## Who can do what
+
+| | Address | Login | Can do |
+|---|---|---|---|
+| Visitor | `/` | none | book, see and cancel their own request |
+| Helper | `/events` | personal code | add, edit and repeat their own events |
+| Club | `/admin` | password | everything |
+
+- The club creates a code in Admin → Helpers. It is shown once.
+- Helpers never see bookings, names or phone numbers.
+- An event of a helper appears on the site at once.
+
+## How a booking works
+
+1. A visitor chooses a trip and seats, then presses WhatsApp or Instagram.
+2. The seats are held at once. No free seats: the request joins the queue.
+3. The visitor sends the prepared message to the club.
+4. The club confirms the request and marks the payment.
+5. A seat becomes free: the club sees "Give the seat" next to the first person in the queue.
+
+The site does not send messages by itself and does not take card payments.
+
+## Settings
+
+Copy `.env.example` to `.env`, then start with `uv run --env-file .env aktivup`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `AKTIVUP_DATA` | `instance/` | database, uploaded photos, secret key |
+| `AKTIVUP_DEMO` | `1` | "sample site" line, hidden from search engines |
+| `AKTIVUP_PROXY` | `0` | `1` behind Cloudflare with https |
+| `AKTIVUP_HOST` | `127.0.0.1` | address |
+| `AKTIVUP_PORT` | `8000` | port |
+
+## Data
+
+- Backup: stop the site and copy `instance/`.
+- Update: replace everything except `instance/`. The database updates itself at the start.
+- `instance/` needs a permanent disk. Never put it in git.
+
+## Before going public
+
+- [ ] https is on and `AKTIVUP_PROXY=1`
+- [ ] The club agreed, then `AKTIVUP_DEMO=0`
+- [ ] The club checked seats, prices and packing lists
+- [ ] There is permission to publish photos with people
+- [ ] One process only: the spam counters live in its memory
+
+All open work is in [TASKS.md](TASKS.md).
+
+## Checks
+
+```
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+GitHub Actions runs the same checks for pull requests and pushes to `main`.
+
+## AI agents
+
+- Works with Claude Code, Gemini CLI and Antigravity. Open the folder and start.
+- Rules: `CLAUDE.md` = `GEMINI.md` = `AGENTS.md`. Shared memory: `MEMORY.md`.
+- Edit rules, skills or subagents in any of the tools, the copies follow: `uv run python scripts/agents_sync.py`
+
+## Files
+
+```
+src/aktivup/   application, templates, texts, styles
+tests/         tests
+scripts/       tools for AI agents
+instance/      data, created at the first start
+```

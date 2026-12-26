@@ -1,0 +1,54 @@
+{% set page = 'home' %}
+{% extends 'base.html' %}
+{% block main %}
+<section class="hero">
+  <img src="{{ url_for('static', filename='img/lake.jpg') }}" width="1080" height="1142" alt="">
+  <div class="wrap">
+    <h1>{{ t.h1|safe }}</h1>
+    <p>{{ t.sub }}</p>
+  </div>
+</section>
+
+{% if next_trip %}
+<section class="next">
+  <div class="wrap">
+    <h2>{{ t.next }}</h2>
+    <dl>
+      <div><dt>{{ t.when }}</dt><dd>{{ next_trip|dates }} {{ next_trip.date_from[:4] }}</dd></div>
+      <div><dt>{{ t.where }}</dt><dd>{{ next_trip|country }}</dd></div>
+      <div><dt>{{ t.what }}</dt><dd>{{ next_trip|tr('name') }}</dd></div>
+    </dl>
+    <a class="btn black" href="{{ url_for('public.book', trip=next_trip.id) }}">{{ t.cta }}</a>
+  </div>
+</section>
+{% endif %}
+
+<section class="club">
+  <div class="wrap">
+    <figure>
+      <img src="{{ url_for('static', filename='img/sunset.jpg') }}" width="1080" height="428" alt="{{ t.cCap }}" loading="lazy">
+      <figcaption>{{ t.cCap }}</figcaption>
+    </figure>
+    <div>
+      <h2>{{ t.cH }}</h2>
+      <p class="lead">{{ t.cP1 }}</p>
+      <p>{{ t.cP2 }}</p>
+      <div class="actions">
+        <a class="btn black" href="{{ wa }}" target="_blank" rel="noopener">WhatsApp / Viber {{ club.whatsapp|phone }}</a>
+        <a class="btn black-outline" href="{{ ig }}" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <h2>{{ t.sH }}</h2>
+    <ul>
+      {% for step in ('s1', 's2', 's3', 's4') %}
+      <li><h3>{{ t[step] }}</h3><p>{{ t[step ~ 'p'] }}</p></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,256 @@
+"""Походы, заявки, фото и настройки. Все правила про места и очередь здесь."""
+
+import hashlib
+import secrets
+from datetime import UTC, date, datetime, timedelta, timezone
+
+from flask import g
+
+from . import db
+
+YEREVAN = timezone(timedelta(hours=4))  # в Армении нет летнего времени
+ACTIVE = ("new", "ok")  # эти заявки занимают места
+MAX_SEATS = 6
+CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # без похожих 0/O, 1/I/L
+
+
+class NotEnoughSeats(Exception):
+    def __init__(self, free: int):
+        super().__init__(free)
+        self.free = free
+
+
+def today() -> date:
+    return datetime.now(UTC).astimezone(YEREVAN).date()
+
+
+# ---------- настройки ----------
+def settings() -> dict:
+    if "settings" not in g:
+        g.settings = {row["key"]: row["value"] for row in db.get().execute("SELECT key, value FROM settings")}
+    return g.settings
+
+
+def set_setting(key: str, value: str) -> None:
+    db.get().execute(
+        "INSERT INTO settings (key, value) VALUES (?, ?)"
+        " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        (key, value),
+    )
+    g.pop("settings", None)
+
+
+# ---------- походы ----------
+TRIPS = """
+SELECT trips.*,
+       COALESCE(SUM(CASE WHEN b.status IN ('new', 'ok') THEN b.seats END), 0) AS booked,
+       COALESCE(SUM(CASE WHEN b.status = 'wait' THEN b.seats END), 0) AS waiting,
+       COALESCE(SUM(CASE WHEN b.status = 'ok' AND b.paid THEN b.seats END), 0) AS paid_seats,
+       COUNT(b.id) AS requests,
+       (SELECT name FROM helpers WHERE helpers.id = trips.author_id) AS author
+FROM trips LEFT JOIN bookings b ON b.trip_id = trips.id
+{where}
+GROUP BY trips.id
+ORDER BY trips.date_from IS NOT NULL, trips.date_from, trips.id
+"""
+
+
+def _trip(row) -> dict:
+    trip = dict(row)
+    trip["taken"] = trip["held"] + trip["booked"]
+    trip["free"] = None if trip["capacity"] is None else max(0, trip["capacity"] - trip["taken"])
+    trip["full"] = trip["free"] == 0
+    trip["past"] = bool(trip["date_from"]) and (trip["date_to"] or trip["date_from"]) < today().isoformat()
+    trip["open"] = not trip["past"] and not trip["hidden"]
+    return trip
+
+
+def trips() -> list[dict]:
+    return [_trip(row) for row in db.get().execute(TRIPS.format(where=""))]
+
+
+def open_trips() -> list[dict]:
+    return [trip for trip in trips() if trip["open"]]
+
+
+def trip(trip_id: str) -> dict | None:
+    row = db.get().execute(TRIPS.format(where="WHERE trips.id = ?"), (trip_id,)).fetchone()
+    return _trip(row) if row else None
+
+
+def trips_by(helper_id: int) -> list[dict]:
+    """Ивенты помощника: сначала будущие, потом прошедшие."""
+    rows = db.get().execute(TRIPS.format(where="WHERE trips.author_id = ?"), (helper_id,))
+    return sorted(map(_trip, rows), key=lambda item: item["past"])
+
+
+def save_trip(trip_id: str | None, values: dict) -> str:
+    with db.transaction() as conn:
+        if trip_id:
+            db.update(conn, "trips", trip_id, values)
+        else:
+            trip_id = secrets.token_hex(4)
+            db.insert(conn, "trips", {"id": trip_id, **values})
+    return trip_id
+
+
+def delete_trip(trip_id: str) -> bool:
+    """Поход с заявками не удаляем, чтобы не потерять людей."""
+    query = "DELETE FROM trips WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bookings WHERE trip_id = trips.id)"
+    return db.get().execute(query, (trip_id,)).rowcount > 0
+
+
+# ---------- помощники ----------
+def clean_code(code: str) -> str:
+    """Код можно ввести с дефисами, пробелами и маленькими буквами."""
+    return "".join(ch for ch in code.upper() if ch in CODE_LETTERS)
+
+
+def _code_hash(code: str) -> str:
+    # код случайный и длинный, поэтому хватает SHA-256: перебрать его нельзя
+    return hashlib.sha256(clean_code(code).encode()).hexdigest()
+
+
+def _new_code() -> str:
+    return "-".join("".join(secrets.choice(CODE_LETTERS) for _ in range(4)) for _ in range(3))
+
+
+def helpers() -> list[dict]:
+    query = """SELECT id, name, code_hash IS NOT NULL AS active,
+                      (SELECT COUNT(*) FROM trips WHERE author_id = helpers.id) AS events
+               FROM helpers ORDER BY active DESC, name"""
+    return [dict(row) for row in db.get().execute(query)]
+
+
+def helper(row_id: int) -> dict | None:
+    row = db.get().execute("SELECT id, name FROM helpers WHERE id = ?", (row_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def helper_by_code(code: str) -> dict | None:
+    if not code:
+        return None
+    query = "SELECT id, name FROM helpers WHERE code_hash = ?"
+    row = db.get().execute(query, (_code_hash(code),)).fetchone()
+    return dict(row) if row else None
+
+
+def add_helper(name: str) -> tuple[str, str]:
+    """Возвращает имя и код. Код больше нигде не хранится."""
+    code = _new_code()
+    db.insert(db.get(), "helpers", {"name": name, "code_hash": _code_hash(code)})
+    return name, code
+
+
+def renew_helper(row_id: int) -> str:
+    code = _new_code()
+    db.update(db.get(), "helpers", row_id, {"code_hash": _code_hash(code)})
+    return code
+
+
+def close_helper(row_id: int) -> None:
+    db.update(db.get(), "helpers", row_id, {"code_hash": None})
+
+
+# ---------- заявки ----------
+def book(trip_id: str, *, name: str, phone: str, seats: int, first_time: bool, channel: str = "") -> dict:
+    """Новая заявка. Места есть: держим их до ответа клуба. Мест нет: ставим в очередь."""
+    with db.transaction() as conn:
+        free = trip(trip_id)["free"]
+        if free and seats > free:
+            raise NotEnoughSeats(free)
+        row_id = db.insert(
+            conn,
+            "bookings",
+            {
+                "code": "AU-" + "".join(secrets.choice(CODE_LETTERS) for _ in range(5)),
+                "token": secrets.token_urlsafe(18),
+                "trip_id": trip_id,
+                "name": name,
+                "phone": phone,
+                "seats": seats,
+                "first_time": first_time,
+                "status": "wait" if free == 0 else "new",
+                "channel": channel,
+            },
+        )
+    return booking(row_id)
+
+
+def booking(row_id: int) -> dict | None:
+    row = db.get().execute("SELECT * FROM bookings WHERE id = ?", (row_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def booking_by_token(token: str) -> dict | None:
+    row = db.get().execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
+    return dict(row) if row else None
+
+
+def bookings(trip_id: str | None = None) -> list[dict]:
+    query, args = "SELECT * FROM bookings", ()
+    if trip_id:
+        query, args = query + " WHERE trip_id = ?", (trip_id,)
+    return [dict(row) for row in db.get().execute(query + " ORDER BY id", args)]
+
+
+def set_status(row_id: int, status: str) -> None:
+    """Меняет статус. Из очереди или отмены в активные переводит, только если хватает мест."""
+    with db.transaction() as conn:
+        item = booking(row_id)
+        if status in ACTIVE and item["status"] not in ACTIVE:
+            free = trip(item["trip_id"])["free"]
+            if free is not None and item["seats"] > free:
+                raise NotEnoughSeats(free)
+        db.update(conn, "bookings", row_id, {"status": status})
+
+
+def set_paid(row_id: int, paid: bool) -> None:
+    db.update(db.get(), "bookings", row_id, {"paid": paid})
+
+
+def delete_booking(row_id: int) -> None:
+    db.get().execute("DELETE FROM bookings WHERE id = ?", (row_id,))
+
+
+def queue_position(item: dict) -> int:
+    query = "SELECT COUNT(*) FROM bookings WHERE trip_id = ? AND status = 'wait' AND id <= ?"
+    return db.get().execute(query, (item["trip_id"], item["id"])).fetchone()[0]
+
+
+def next_in_queue(current: dict, items: list[dict]) -> dict | None:
+    """Первый в очереди, кому хватает свободных мест."""
+    free = current["free"]
+    fits = (item for item in items if item["status"] == "wait" and (free is None or item["seats"] <= free))
+    return next(fits, None)
+
+
+# ---------- фото ----------
+def photos() -> list[dict]:
+    return [dict(row) for row in db.get().execute("SELECT * FROM photos ORDER BY position, id")]
+
+
+def add_photo(file: str) -> None:
+    db.get().execute(
+        "INSERT INTO photos (file, position) SELECT ?, COALESCE(MAX(position), 0) + 1 FROM photos", (file,)
+    )
+
+
+def save_captions(row_id: int, captions: dict) -> None:
+    db.update(db.get(), "photos", row_id, captions)
+
+
+def make_first(row_id: int) -> None:
+    db.get().execute(
+        "UPDATE photos SET position = (SELECT MIN(position) FROM photos) - 1 WHERE id = ?", (row_id,)
+    )
+
+
+def delete_photo(row_id: int) -> str | None:
+    """Удаляет фото из галереи и возвращает файл, если он больше нигде не нужен."""
+    conn = db.get()
+    row = conn.execute("DELETE FROM photos WHERE id = ? RETURNING file", (row_id,)).fetchone()
+    if not row:
+        return None
+    used = "SELECT 1 FROM photos WHERE file = :f UNION ALL SELECT 1 FROM trips WHERE image = :f"
+    return None if conn.execute(used, {"f": row["file"]}).fetchone() else row["file"]

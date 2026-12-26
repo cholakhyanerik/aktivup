@@ -1,0 +1,133 @@
+"""Ссылки на чаты и календари, тексты сообщений."""
+
+from datetime import UTC, datetime, timedelta
+from urllib.parse import quote, urlencode
+
+from flask import url_for
+
+from . import i18n
+
+
+def image(file: str) -> str:
+    """Путь из базы → адрес: uploads/… загрузил клуб, остальное лежит в static."""
+    if file.startswith("uploads/"):
+        return url_for("public.upload", name=file.removeprefix("uploads/"))
+    return url_for("static", filename=file or "img/trip-weekly.svg")
+
+
+# ---------- чаты ----------
+def whatsapp(phone: str, text: str = "") -> str:
+    return f"https://wa.me/{i18n.digits(phone)}" + (f"?text={quote(text)}" if text else "")
+
+
+def instagram(username: str) -> str:
+    # Instagram не принимает готовый текст в ссылке, поэтому его копирует кнопка на странице
+    return f"https://ig.me/m/{quote(username)}"
+
+
+def _title(trip: dict, lang: str) -> str:
+    year = trip["date_from"][:4] if trip["date_from"] else ""
+    return f"{i18n.tr(trip, 'name', lang)}, {i18n.dates(trip, lang)} {year}".strip()
+
+
+def request_text(item: dict, trip: dict, lang: str) -> str:
+    """Сообщение посетителя клубу: заявка или отмена."""
+    t = i18n.texts(lang)
+    off = item["status"] == "off"
+    lines = [
+        t["msg_bye"] if off else t["msg_hello"],
+        f"{t['msg_trip']}: {_title(trip, lang)}",
+        None if off else f"{t['qty']}: {item['seats']}",
+        f"{t['name']}: {item['name']}",
+        None if off else f"{t['tel']}: {item['phone']}",
+        f"{t['first']}: {t['msg_yes']}" if item["first_time"] and not off else None,
+        t["st"]["wait"] if item["status"] == "wait" else None,
+        f"{t['msg_code']}: {item['code']}",
+    ]
+    return "\n".join(line for line in lines if line)
+
+
+def reply_text(item: dict, trip: dict, payment: str, position: int, lang: str) -> str:
+    """Ответ клуба посетителю, зависит от статуса заявки."""
+    m = i18n.texts(lang)["adm"]
+    return m[f"m_{item['status']}"].format(
+        name=item["name"],
+        trip=_title(trip, lang),
+        n=item["seats"],
+        pos=position,
+        meet=m["m_meet"].format(v=trip["meet"]) if trip["meet"] else "",
+        sum=m["m_sum"].format(v=i18n.money(trip["price"] * item["seats"])) if trip["price"] else "",
+        pay=f" {payment}" if payment else "",
+    )
+
+
+# ---------- календарь ----------
+def _event(trip: dict, club: dict, lang: str) -> dict:
+    t = i18n.texts(lang)
+    start, end = i18n.span(trip)
+    details = [
+        t["kind"][trip["kind"]],
+        f"{t['meet']}: {trip['meet']}" if trip["meet"] else "",
+        f"{t['price']}: {i18n.money(trip['price'])}" if trip["price"] else "",
+        f"WhatsApp: +{i18n.digits(club['whatsapp'])}",
+        f"Instagram: @{club['instagram']}",
+    ]
+    return {
+        "title": f"aktivup: {i18n.tr(trip, 'name', lang)}",
+        "start": f"{start:%Y%m%d}",
+        "end": f"{end + timedelta(days=1):%Y%m%d}",  # в календарях день окончания не входит в событие
+        "place": trip["meet"] or i18n.country(trip, lang),
+        "details": "\n".join(line for line in details if line),
+    }
+
+
+def google_calendar(trip: dict, club: dict, lang: str) -> str:
+    event = _event(trip, club, lang)
+    return "https://calendar.google.com/calendar/render?" + urlencode(
+        {
+            "action": "TEMPLATE",
+            "text": event["title"],
+            "dates": f"{event['start']}/{event['end']}",
+            "location": event["place"],
+            "details": event["details"],
+        },
+        quote_via=quote,
+    )
+
+
+def _escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace(";", r"\;").replace(",", r"\,").replace("\n", r"\n")
+
+
+def _fold(line: str) -> str:
+    """Стандарт iCalendar: строка не длиннее 75 байт, продолжение начинается с пробела."""
+    parts, size = [""], 0
+    for ch in line:
+        width = len(ch.encode())
+        if size + width > 74:
+            parts.append(" ")
+            size = 1
+        parts[-1] += ch
+        size += width
+    return "\r\n".join(parts)
+
+
+def ics(trips: list[dict], club: dict, lang: str) -> str:
+    """Файл календаря для iPhone, Outlook и остальных."""
+    stamp = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//aktivup//site//HY", "X-WR-CALNAME:aktivup"]
+    for trip in trips:
+        event = _event(trip, club, lang)
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:{trip['id']}@aktivup",
+            f"DTSTAMP:{stamp}",
+            f"DTSTART;VALUE=DATE:{event['start']}",
+            f"DTEND;VALUE=DATE:{event['end']}",
+            f"SUMMARY:{_escape(event['title'])}",
+            f"LOCATION:{_escape(event['place'])}",
+            f"DESCRIPTION:{_escape(event['details'])}",
+            "END:VEVENT",
+        ]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(_fold(line) for line in lines) + "\r\n"

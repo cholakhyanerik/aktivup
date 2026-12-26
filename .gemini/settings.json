@@ -1,0 +1,35 @@
+{
+  "$schema": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/schemas/settings.schema.json",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "name": "shared-memory", "type": "command", "command": "uv run --no-project python scripts/agents_hook.py gemini start", "timeout": 60000 }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command",
+        "hooks": [
+          { "name": "guard", "type": "command", "command": "uv run --no-project python scripts/agents_hook.py gemini guard", "timeout": 30000 }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace",
+        "hooks": [
+          { "name": "format-and-sync", "type": "command", "command": "uv run --no-project python scripts/agents_hook.py gemini edited", "timeout": 60000 }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          { "name": "checks", "type": "command", "command": "uv run --no-project python scripts/agents_hook.py gemini stop", "timeout": 300000 }
+        ]
+      }
+    ]
+  }
+}

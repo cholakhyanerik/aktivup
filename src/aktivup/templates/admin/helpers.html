@@ -1,0 +1,34 @@
+{% set tab = 'helpers' %}
+{% extends 'admin/base.html' %}
+{% block pane %}
+{% set a = t.adm %}
+{% if message %}
+<section class="result">
+  <h2>{{ a.h_ready }}</h2>
+  <p>{{ a.h_once }}</p>
+  <p class="message pre" id="message">{{ message }}</p>
+  <div class="actions"><button class="btn black" type="button" data-copy="#message" data-copied="{{ t.copied }}">{{ t.copy_text }}</button></div>
+</section>
+{% endif %}
+<section class="card">
+  <h2>{{ a.h_new }}</h2>
+  <p class="muted">{{ a.h_help }}</p>
+  <form class="grid" method="post" action="{{ url_for('admin.helpers') }}">
+    {{ csrf_field(csrf) }}
+    {{ field('name', a.name, required=true, maxlength=60) }}
+    <button class="btn">{{ a.h_add }}</button>
+  </form>
+</section>
+<ul class="items">
+  {% for helper in helpers %}
+  <li>
+    <div><b>{{ helper.name }}</b><small>{{ a.h_events.format(n=helper.events) }} · {{ a.h_open if helper.active else a.h_closed }}</small></div>
+    <form class="actions" method="post" action="{{ url_for('admin.change_helper', row_id=helper.id) }}">
+      {{ csrf_field(csrf) }}
+      <button class="btn small outline" name="action" value="code">{{ a.h_code }}</button>
+      {% if helper.active %}<button class="btn small outline" name="action" value="close" data-confirm="{{ a.h_sure }}">{{ a.h_close }}</button>{% endif %}
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

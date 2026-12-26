@@ -1,0 +1,32 @@
+{
+  "session-start": {
+    "SessionStart": [
+      { "type": "command", "command": "uv run --no-project python scripts/agents_hook.py antigravity start", "timeout": 60 }
+    ]
+  },
+  "guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          { "type": "command", "command": "uv run --no-project python scripts/agents_hook.py antigravity guard", "timeout": 30 }
+        ]
+      }
+    ]
+  },
+  "format-and-sync": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          { "type": "command", "command": "uv run --no-project python scripts/agents_hook.py antigravity edited", "timeout": 60 }
+        ]
+      }
+    ]
+  },
+  "checks": {
+    "Stop": [
+      { "type": "command", "command": "uv run --no-project python scripts/agents_hook.py antigravity stop", "timeout": 300 }
+    ]
+  }
+}

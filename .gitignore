@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+instance/
+# faces, no permission to publish yet: AKT-28
+src/aktivup/static/img/sign.jpg
+src/aktivup/static/img/yeranos.jpg
+dist/
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.claude/agent-memory-local/
+CLAUDE.local.md

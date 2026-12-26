@@ -1,0 +1,153 @@
+import re
+import sqlite3
+from datetime import timedelta
+
+import pytest
+from conftest import Browser
+
+from aktivup import create_app, store
+
+
+@pytest.fixture
+def make_helper(app, club):
+    """Клуб создаёт помощника, помощник входит со своим кодом."""
+
+    def make(name="Karen"):
+        page = club.post("/admin/helpers", {"name": name}).get_data(as_text=True)
+        code = re.search(r"[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}", page)[0]
+        browser = Browser(app)
+        browser.code = code
+        browser.post("/events/login", {"code": code.lower().replace("-", " ")})
+        return browser
+
+    return make
+
+
+@pytest.fixture
+def helper(make_helper):
+    return make_helper()
+
+
+@pytest.fixture
+def event():
+    day = (store.today() + timedelta(days=9)).isoformat()
+    return {
+        "title": "Արագած",
+        "date_from": day,
+        "country": "am",
+        "kind": "climb",
+        "price": "8000",
+        "capacity": "15",
+    }
+
+
+def added(app):
+    with app.app_context():
+        return [trip for trip in store.trips() if trip["author_id"]]
+
+
+def test_helper_adds_an_event(app, helper, visitor, event):
+    assert helper.post("/events/new", event).status_code == 200
+    page = visitor.html("/hikes")
+    assert "Արագած" in page and "8\u00a0000\u00a0֏" in page
+    [trip] = added(app)
+    assert (trip["author"], trip["date_to"], trip["free"]) == ("Karen", event["date_from"], 15)
+    visitor.get("/lang/ru")
+    assert "Արագած" in visitor.html(f"/trip/{trip['id']}"), "без перевода показываем то, что есть"
+
+
+def test_page_is_closed_without_a_code(visitor):
+    assert visitor.get("/events/").location == "/events/login"
+    visitor.post("/events/login", {"code": "AAAA-BBBB-CCCC"})
+    visitor.post("/events/login", {"code": ""})
+    assert visitor.get("/events/new").location == "/events/login"
+
+
+def test_helper_cannot_open_the_club_section(helper):
+    for url in ("/admin/", "/admin/trips", "/admin/helpers", "/admin/settings"):
+        assert helper.get(url).location == "/admin/login"
+
+
+def test_helper_sees_no_personal_data(app, helper, visitor, event):
+    helper.post("/events/new", event)
+    trip_id = added(app)[0]["id"]
+    visitor.post("/book", {"trip": trip_id, "name": "Secret Name", "phone": "094112233", "seats": "2"})
+    page = helper.html("/events/") + helper.html(f"/events/{trip_id}")
+    assert "Secret" not in page and "112" not in page
+    assert "13" in page, "число свободных мест видно"
+
+
+def test_helper_changes_only_own_events(app, helper, make_helper, event):
+    helper.post("/events/new", event)
+    trip_id, other = added(app)[0]["id"], make_helper("Anna")
+    for stranger, target in ((other, trip_id), (helper, "sis")):
+        assert stranger.get(f"/events/{target}").status_code == 404
+        assert stranger.get(f"/events/new?from={target}").status_code == 404
+        assert stranger.post(f"/events/{target}", event | {"title": "Hacked"}).status_code == 404
+        assert stranger.post(f"/events/{target}/delete").status_code == 404
+    assert added(app)[0]["name_hy"] == "Արագած"
+
+
+def test_edit_keeps_what_the_club_added(app, club, helper, event):
+    helper.post("/events/new", event)
+    trip_id = added(app)[0]["id"]
+    full = event | {"name_hy": "Արագած", "name_ru": "Арагац", "height": "4090", "held": "3"}
+    club.post(f"/admin/trips/{trip_id}", full)
+    helper.post(f"/events/{trip_id}", event | {"price": "9000"})
+    [trip] = added(app)
+    assert (trip["price"], trip["name_ru"], trip["height"], trip["held"]) == (9000, "Арагац", 4090, 3)
+    assert trip["author"] == "Karen", "правка клуба не забирает ивент у помощника"
+
+
+@pytest.mark.parametrize(
+    "bad", [{"title": ""}, {"date_from": ""}, {"date_from": "2020-01-01"}, {"date_to": "2020-01-01"}]
+)
+def test_bad_event_is_not_saved(app, helper, event, bad):
+    assert helper.post("/events/new", event | bad).status_code == 422
+    assert added(app) == []
+
+
+def test_repeat_moves_the_event_a_week_ahead(app, helper, event):
+    helper.post("/events/new", event)
+    page = helper.html(f"/events/new?from={added(app)[0]['id']}")
+    next_week = (store.today() + timedelta(days=16)).isoformat()
+    assert f'value="{next_week}"' in page and 'value="Արագած"' in page
+    assert len(added(app)) == 1, "копия появится только после сохранения"
+
+
+def test_event_with_requests_cannot_be_deleted(app, helper, visitor, event):
+    helper.post("/events/new", event)
+    trip_id = added(app)[0]["id"]
+    visitor.post("/book", {"trip": trip_id, "name": "Ani", "phone": "094112233", "seats": "1"})
+    helper.post(f"/events/{trip_id}/delete")
+    assert len(added(app)) == 1
+
+
+def test_closed_access_stops_working_at_once(app, club, helper, event):
+    helper.post("/events/new", event)
+    club.post("/admin/helpers/1", {"action": "close"})
+    assert helper.get("/events/").location == "/events/login"
+    assert len(added(app)) == 1, "ивенты остаются"
+
+
+def test_new_code_replaces_the_old_one(club, helper):
+    club.post("/admin/helpers/1", {"action": "code"})
+    assert helper.get("/events/").status_code == 302
+
+
+def test_code_is_not_stored(app, helper):
+    data = b"".join(file.read_bytes() for file in app.config["DATA_DIR"].glob("aktivup.db*"))
+    assert helper.code.encode() not in data and store.clean_code(helper.code).encode() not in data
+
+
+def test_old_database_is_upgraded(tmp_path):
+    """База прошлой версии: в походах ещё нет колонки author_id."""
+    create_app({"TESTING": True, "DATA_DIR": tmp_path})
+    conn = sqlite3.connect(tmp_path / "aktivup.db")
+    conn.executescript(
+        "ALTER TABLE trips DROP COLUMN author_id; DROP TABLE helpers; UPDATE trips SET price = 777;"
+    )
+    conn.close()
+    app = create_app({"TESTING": True, "DATA_DIR": tmp_path})
+    with app.app_context():
+        assert store.trip("sis")["price"] == 777 and store.trip("sis")["author"] is None

@@ -1,0 +1,32 @@
+[project]
+name = "aktivup"
+version = "0.2.1"
+description = "Website of the Aktiv Up hiking club: trips, bookings, gallery and club admin"
+readme = "README.md"
+requires-python = ">=3.15.3"
+dependencies = [
+    "flask>=3.1.3",
+    "pillow>=13.0.0",
+    "waitress>=3.0.2",
+]
+
+[project.scripts]
+aktivup = "aktivup.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9.2.0", "ruff>=0.17.8"]
+
+[build-system]
+requires = ["uv_build>=0.11,<1"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

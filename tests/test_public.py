@@ -1,0 +1,125 @@
+import re
+from urllib.parse import unquote
+
+import pytest
+
+from aktivup import i18n, store
+
+ANI = {"trip": "elbrus", "name": "Անի Թեստ", "phone": "094 11 22 33", "seats": "2", "channel": "wa"}
+
+
+@pytest.mark.parametrize("lang", ["hy", "ru", "en"])
+@pytest.mark.parametrize(
+    "url", ["/", "/hikes", "/hikes?c=ge", "/hikes?c=far", "/book", "/gallery", "/trip/sis"]
+)
+def test_pages_open_in_every_language(visitor, url, lang):
+    visitor.get(f"/lang/{lang}")
+    page = visitor.html(url)
+    assert f'<html lang="{lang}">' in page
+    assert "https://wa.me/37494807615" in page and "https://ig.me/m/aktivup_hiking_club" in page
+
+
+@pytest.mark.parametrize("url", ["/", "/hikes", "/gallery"])
+def test_every_picture_is_in_the_project(visitor, url):
+    pictures = set(re.findall(r'src="(/static/img/[^"]+)"', visitor.html(url)))
+    assert pictures and all(visitor.get(picture).status_code == 200 for picture in pictures)
+
+
+def test_texts_do_not_clash_with_dict_methods(visitor):
+    """t.copy в шаблоне отдал бы метод словаря вместо текста."""
+    texts = i18n.texts("hy")
+    assert [key for key in (*texts, *texts["adm"]) if hasattr(dict, key)] == ["items"]
+    assert "built-in method" not in visitor.post("/book", ANI).get_data(as_text=True)
+
+
+def test_menu_marks_the_current_page(visitor):
+    assert re.search(r'href="/gallery" aria-current="page"', visitor.html("/gallery"))
+
+
+def test_filter_by_country(visitor):
+    page = visitor.html("/hikes?c=ge")
+    assert "/trip/kazbek" in page and '<h2><a href="/trip/elbrus"' not in page
+
+
+def test_booking_is_saved_and_takes_seats(visitor, rows):
+    page = visitor.post("/book", ANI).get_data(as_text=True)
+    [item] = rows()
+    assert (item["status"], item["seats"], item["channel"]) == ("new", 2, "wa")
+    assert item["code"] in page
+    message = unquote(re.search(r"wa\.me/37494807615\?text=([^\"]+)", page)[1])
+    assert "Անի Թեստ" in message and item["code"] in message
+    visitor.get("/lang/ru")
+    assert "Свободно 3 места" in visitor.html("/trip/elbrus").replace("\u00a0", " ")
+
+
+def test_cannot_take_more_seats_than_left(visitor, rows):
+    visitor.post("/book", ANI | {"seats": "4"})
+    response = visitor.post("/book", ANI | {"seats": "3"})
+    assert response.status_code == 422 and len(rows()) == 1
+
+
+def test_full_trip_goes_to_the_queue(visitor, rows):
+    page = visitor.post("/book", ANI | {"trip": "kazbek"}).get_data(as_text=True)
+    assert rows()[0]["status"] == "wait"
+    assert "սպասման ցուցակ" in page
+
+
+@pytest.mark.parametrize("bad", [{"name": ""}, {"phone": "12"}, {"phone": "abc"}, {"trip": "nope"}])
+def test_bad_form_is_not_saved(visitor, rows, bad):
+    assert visitor.post("/book", ANI | bad).status_code == 422
+    assert rows() == []
+
+
+def test_form_keeps_what_was_typed(visitor):
+    assert 'value="Անի Թեստ"' in visitor.post("/book", ANI | {"phone": "1"}).get_data(as_text=True)
+
+
+def test_bot_trap(visitor, rows):
+    visitor.post("/book", ANI | {"website": "http://spam"})
+    assert rows() == []
+
+
+def test_post_without_csrf_is_refused(visitor, rows):
+    assert visitor.http.post("/book", data=ANI).status_code == 400
+    assert rows() == []
+
+
+def test_visitor_cancels_and_seats_return(app, visitor, rows):
+    visitor.post("/book", ANI)
+    visitor.post(f"/request/{rows()[0]['token']}/cancel")
+    assert rows()[0]["status"] == "off"
+    with app.app_context():
+        assert store.trip("elbrus")["free"] == 5
+
+
+def test_request_page_needs_the_secret_link(visitor):
+    assert visitor.get("/request/AU-12345").status_code == 404
+
+
+def test_name_is_escaped(visitor):
+    page = visitor.post("/book", ANI | {"name": "<script>alert(1)</script>"}).get_data(as_text=True)
+    assert "<script>alert(1)" not in page
+
+
+def test_calendar_file(visitor):
+    response = visitor.get("/trip/sis.ics")
+    text = response.get_data(as_text=True)
+    assert response.mimetype == "text/calendar"
+    start, end = (re.search(rf"{key};VALUE=DATE:(\d+)", text)[1] for key in ("DTSTART", "DTEND"))
+    assert int(end) > int(start)
+    assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
+    assert visitor.get("/calendar.ics").get_data(as_text=True).count("BEGIN:VEVENT") == 8
+
+
+def test_trip_without_a_date_has_no_calendar(visitor):
+    assert visitor.get("/trip/weekly.ics").status_code == 404
+    assert "calendar.google.com" not in visitor.html("/trip/weekly")
+
+
+@pytest.mark.parametrize("target", ["//evil.example", "/\\evil.example", "https://evil.example"])
+def test_language_switch_never_leaves_the_site(visitor, target):
+    assert visitor.get("/lang/ru", query_string={"next": target}).location == "/"
+
+
+def test_unknown_page(visitor):
+    assert visitor.get("/trip/none").status_code == 404

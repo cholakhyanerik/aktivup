@@ -1,0 +1,17 @@
+{
+  "agents/code-reviewer.md": "f6754ca85dbc04db",
+  "agents/security-reviewer.md": "b5c0c1a8fa4078e2",
+  "agents/ui-reviewer.md": "27e280e8b1b3d9f8",
+  "guide": "526a9afa315975d8",
+  "rules/agent-files.md": "2a0ed81ac02ddf6b",
+  "rules/data.md": "e734dd0c85bf7d9b",
+  "rules/deploy.md": "262054304a97b092",
+  "rules/frontend.md": "e2fe4e1dc66d4e63",
+  "rules/python.md": "0c31c28a270c0d38",
+  "rules/security.md": "66f5b94fca2b4aff",
+  "rules/tests.md": "7cf2c62c41184388",
+  "rules/texts.md": "d2b8a6a070bd3668",
+  "skills/check-site/SKILL.md": "c6f349d090528b4b",
+  "skills/finish-task/SKILL.md": "2b3085e5b2319a92",
+  "skills/update-deps/SKILL.md": "fec8e3d748c44684"
+}

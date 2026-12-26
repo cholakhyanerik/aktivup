@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t.nHome }}{% endblock %} · aktivup</title>
+  {% if demo %}<meta name="robots" content="noindex, nofollow">{% endif %}
+  <link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&family=Noto+Sans+Armenian:wdth,wght@62.5..100,400..900&family=Noto+Sans:wdth,wght@62.5..100,400..900&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+</head>
+{% set page = page|default('') %}
+<body{% if page in ('book', 'admin', 'events') %} class="no-quick"{% endif %}>
+  {% if demo %}<p class="strip">{{ t.strip }}</p>{% endif %}
+  <header class="bar">
+    <div class="wrap">
+      <a class="logo" href="{{ url_for('public.home') }}" aria-label="aktivup">aktiv<b>up</b></a>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="{{ t.menu }}">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path class="lines" d="M3 7H25M3 14H25M3 21H25"/><path class="cross" d="M5 5L23 23M23 5L5 23"/></svg>
+      </button>
+      <div class="menu" id="menu">
+        <nav>
+          {% for name, endpoint, label in [
+            ('home', 'public.home', t.nHome), ('hikes', 'public.hikes', t.nHikes),
+            ('book', 'public.book', t.nBook), ('gallery', 'public.gallery', t.nGal),
+          ] %}
+          <a href="{{ url_for(endpoint) }}"{% if page == name %} aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
+          {% if is_helper %}<a href="{{ url_for('events.index') }}"{% if page == 'events' %} aria-current="page"{% endif %}>{{ t.ev.title }}</a>{% endif %}
+          {% if is_admin %}<a href="{{ url_for('admin.bookings') }}"{% if page == 'admin' %} aria-current="page"{% endif %}>{{ t.adm.title }}</a>{% endif %}
+        </nav>
+        <div class="langs">
+          {% for code in langs %}
+          <a href="{{ url_for('public.language', code=code, next=request.full_path.rstrip('?')) }}" lang="{{ code }}"{% if code == lang %} aria-current="true"{% endif %}>{{ all_texts(code).lang_name }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="quick">
+        <a class="btn" href="{{ wa }}" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn outline" href="{{ ig }}" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </header>
+
+  <main>{% block main %}{% endblock %}</main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <a class="logo" href="{{ url_for('public.home') }}" aria-label="aktivup">aktiv<b>up</b></a>
+      <p>{{ t.footer }} <a href="{{ wa }}" target="_blank" rel="noopener">{{ club.whatsapp|phone }}</a></p>
+      <p><a href="{{ ig }}" target="_blank" rel="noopener">Instagram @{{ club.instagram }}</a></p>
+    </div>
+  </footer>
+</body>
+</html>

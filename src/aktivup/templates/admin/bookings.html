@@ -1,0 +1,49 @@
+{% set tab = 'bookings' %}
+{% extends 'admin/base.html' %}
+{% block pane %}
+{% set a = t.adm %}
+{% for group in groups %}
+{% set trip = group.trip %}
+<section class="card">
+  <h2>{{ trip|tr('name') }}</h2>
+  <p class="muted">{{ trip|dates }}{% if trip.date_from %} {{ trip.date_from[:4] }}{% endif %}. {{ a.summary.format(taken=trip.taken, cap=trip.capacity if trip.capacity is not none else '?', wait=trip.waiting, paid=((trip.price or 0) * trip.paid_seats)|money) }}{% if trip.held %}, {{ a.held.format(n=trip.held) }}{% endif %}</p>
+  {% if group.next %}
+  <form class="flash" method="post" action="{{ url_for('admin.change_booking', row_id=group.next.id) }}">
+    {{ csrf_field(csrf) }}<input type="hidden" name="status" value="ok">
+    {{ a.next.format(name=group.next.name, n=group.next.seats) }} <button class="btn small">{{ a.give }}</button>
+  </form>
+  {% endif %}
+  <ul class="requests">
+    {% for item in group['items'] %}
+    <li class="{{ item.status }}">
+      <div class="who"><b>{{ item.name }}</b><small>{{ item.phone|phone }} · {{ item.code }}{% if item.first_time %} · {{ a.first }}{% endif %}{% if item.channel %} · {{ 'Instagram' if item.channel == 'ig' else 'WhatsApp' }}{% endif %}</small></div>
+      <b class="count">{{ item.seats }}</b>
+      <form method="post" action="{{ url_for('admin.change_booking', row_id=item.id) }}">
+        {{ csrf_field(csrf) }}<input type="hidden" name="row" value="1">
+        <select name="status" aria-label="{{ t.status }}" data-submit>{% for status in statuses %}<option value="{{ status }}"{% if status == item.status %} selected{% endif %}>{{ t.st[status] }}</option>{% endfor %}</select>
+        <label class="check"><input type="checkbox" name="paid" value="1" data-submit{% if item.paid %} checked{% endif %}>{{ a.paid }}</label>
+        <button class="btn small outline" data-nojs>{{ a.save }}</button>
+      </form>
+      <a class="btn small outline" href="{{ item.reply }}" target="_blank" rel="noopener">{{ a.write }}</a>
+      <form method="post" action="{{ url_for('admin.delete_booking', row_id=item.id) }}">{{ csrf_field(csrf) }}<button class="btn small outline" data-confirm="{{ a.sure }}">{{ a.delete }}</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<p class="muted">{{ a.none }}</p>
+{% endfor %}
+
+<section class="card">
+  <h2>{{ a.new }}</h2>
+  <form class="grid" method="post" action="{{ url_for('admin.add_booking') }}">
+    {{ csrf_field(csrf) }}
+    <div class="field"><label for="f-trip">{{ a.trip }}</label><select id="f-trip" name="trip">{% for trip in trips %}<option value="{{ trip.id }}">{{ trip|tr('name') }}, {{ trip|dates }}</option>{% endfor %}</select></div>
+    {{ field('seats', a.seats, 1, 'number', min=1, max=50, required=true) }}
+    {{ field('name', a.name, required=true, maxlength=80) }}
+    {{ field('phone', a.phone, type='tel', required=true, maxlength=30) }}
+    <label class="check"><input type="checkbox" name="first" value="1">{{ a.first }}</label>
+    <button class="btn">{{ a.add }}</button>
+  </form>
+</section>
+{% endblock %}

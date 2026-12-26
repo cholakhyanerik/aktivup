@@ -1,0 +1,14 @@
+{% set page = 'events' %}
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field, field %}
+{% block title %}{{ t.ev.title }}{% endblock %}
+{% block main %}
+<section class="wrap page admin slim">
+  <div class="top">
+    <h1>{% block heading %}{{ t.ev.title }}{% endblock %}</h1>
+    {% if is_helper %}<form method="post" action="{{ url_for('events.logout') }}">{{ csrf_field(csrf) }}<button class="link">{{ t.adm.logout }}</button></form>{% endif %}
+  </div>
+  {% for message in get_flashed_messages() %}<p class="flash" role="status">{{ message }}</p>{% endfor %}
+  {% block pane %}{% endblock %}
+</section>
+{% endblock %}

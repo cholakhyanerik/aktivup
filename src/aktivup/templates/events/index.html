@@ -1,0 +1,24 @@
+{% extends 'events/base.html' %}
+{% block pane %}
+{% set e = t.ev %}
+<a class="btn wide" href="{{ url_for('events.new') }}">{{ e.add }}</a>
+{% if events %}
+<ul class="items">
+  {% for event in events %}
+  <li>
+    <img src="{{ event.image|image }}" alt="">
+    <div>
+      <b>{% if event.open %}<a href="{{ url_for('public.trip', trip_id=event.id) }}">{{ event|tr('name') }}</a>{% else %}{{ event|tr('name') }}{% endif %}</b>
+      <small>{{ event|dates }}{% if event.date_from %} {{ event.date_from[:4] }}{% endif %} · {{ event|left }}{% if event.past %} · {{ t.adm.past }}{% endif %}{% if event.hidden %} · {{ t.adm.hidden }}{% endif %}</small>
+    </div>
+    <span class="pair">
+      <a class="btn small outline" href="{{ url_for('events.edit', trip_id=event.id) }}">{{ t.adm.edit }}</a>
+      <a class="btn small outline" href="{{ url_for('events.new', **{'from': event.id}) }}">{{ e.repeat }}</a>
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted empty">{{ e.none }}</p>
+{% endif %}
+{% endblock %}

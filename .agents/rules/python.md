@@ -1,0 +1,14 @@
+---
+description: "Python conventions of the project"
+trigger: glob
+globs: "src/**/*.py, scripts/*.py, tests/*.py"
+---
+# Python
+
+- Python 3.15 features are welcome: `match`, `:=`, `X | None`, `dict | dict`. No compatibility code for older versions.
+- Standard library first. A new package needs a reason in `MEMORY.md`. Today: Flask, Pillow, waitress.
+- Paths with `pathlib`, text files always with `encoding="utf-8"`: the owner works on Windows.
+- Code must run on Windows, macOS and Linux: no shell scripts, no POSIX-only modules.
+- Line length 110, `ruff format` decides the style.
+- Comments and docstrings explain why, not what. Existing ones are in Russian, keep the language of the file.
+- No layers "for the future": no repositories, services or factories around one function.

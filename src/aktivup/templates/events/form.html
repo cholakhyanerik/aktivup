@@ -1,0 +1,36 @@
+{% extends 'events/base.html' %}
+{% set e = t.ev %}
+{% block heading %}{{ event|tr('name') if event else t.ev.add }}{% endblock %}
+{% block pane %}
+<form class="card stack" method="post" enctype="multipart/form-data">
+  {{ csrf_field(csrf) }}
+  {{ field('title', e.name, title, required=true, maxlength=80, placeholder=e.name_hint) }}
+  <div class="grid">
+    {{ field('date_from', e.starts, v.date_from, 'date', required=true, min=none if event else today) }}
+    {{ field('date_to', e.ends, v.date_to, 'date') }}
+  </div>
+  {{ field('meet', t.adm.meet, v.meet, maxlength=160, placeholder=e.meet_hint) }}
+  <div class="grid">
+    {{ field('price', t.adm.price, v.price, 'number', min=0, inputmode='numeric') }}
+    {{ field('capacity', e.seats, v.capacity, 'number', min=0, max=500, inputmode='numeric') }}
+  </div>
+  <div class="grid">
+    <div class="field"><label for="f-kind">{{ t.adm.kind }}</label><select id="f-kind" name="kind">{% for kind in kinds %}<option value="{{ kind }}"{% if kind == v.kind %} selected{% endif %}>{{ t.kind[kind] }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="f-country">{{ t.adm.country }}</label><select id="f-country" name="country">{% for code in countries %}<option value="{{ code }}"{% if code == v.country %} selected{% endif %}>{{ t.cty[code] }}</option>{% endfor %}<option value="xx"{% if v.country == 'xx' %} selected{% endif %}>{{ t.adm.other }}</option></select></div>
+    {{ field('country_other', t.adm.other_name, v.country_other, maxlength=40) }}
+  </div>
+  <div class="field"><label for="f-plan">{{ e.about }}</label><textarea id="f-plan" name="plan" rows="6" maxlength="4000">{{ v.plan }}</textarea></div>
+  <div class="actions">
+    {% if v.image %}<img class="thumb" src="{{ v.image|image }}" alt="">{% endif %}
+    <div class="field"><label for="f-image">{{ e.photo }}</label><input id="f-image" name="image" type="file" accept="image/*"></div>
+  </div>
+  <p class="note">{{ e.note }}</p>
+  <div class="actions">
+    <button class="btn">{{ t.adm.save if event else e.publish }}</button>
+    <a class="btn outline" href="{{ url_for('events.index') }}">{{ t.adm.back }}</a>
+  </div>
+</form>
+{% if event %}
+<form method="post" action="{{ url_for('events.delete', trip_id=event.id) }}">{{ csrf_field(csrf) }}<button class="link" data-confirm="{{ t.adm.sure }}">{{ t.adm.delete }}</button></form>
+{% endif %}
+{% endblock %}

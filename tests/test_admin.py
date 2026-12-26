@@ -1,0 +1,125 @@
+import io
+from datetime import timedelta
+
+import pytest
+from PIL import Image
+
+from aktivup import store
+
+ANI = {"trip": "elbrus", "name": "Ani", "phone": "094112233", "seats": "2"}
+TRIP = {
+    "name_hy": "Արագած",
+    "kind": "climb",
+    "country": "am",
+    "capacity": "20",
+    "price": "10000",
+    "held": "0",
+}
+
+
+def picture(size=(3000, 2000)):
+    file = io.BytesIO()
+    Image.new("RGB", size, "#cbf222").save(file, "PNG")
+    file.seek(0)
+    return file, "photo.png"
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["/admin/", "/admin/trips", "/admin/trips/new", "/admin/trips/sis", "/admin/photos", "/admin/settings"],
+)
+def test_club_section_is_closed(visitor, club, url):
+    assert visitor.get(url).location == "/admin/login"
+    assert club.get(url).status_code == 200
+
+
+def test_wrong_password(visitor):
+    visitor.login("wrong")
+    assert visitor.get("/admin/").status_code == 302
+
+
+def test_changing_the_password_ends_old_sessions(app, club):
+    with app.app_context():
+        store.set_setting("password", "scrypt:other")
+    assert club.get("/admin/").status_code == 302
+
+
+def test_queue_moves_when_a_seat_is_freed(app, visitor, club, rows):
+    visitor.post("/book", ANI | {"seats": "5"})
+    visitor.post("/book", ANI | {"name": "Gor", "seats": "1"})
+    first, second = rows()
+    assert (first["status"], second["status"]) == ("new", "wait")
+
+    club.post(f"/admin/bookings/{second['id']}", {"status": "ok"})
+    assert rows()[1]["status"] == "wait", "мест нет, из очереди не пускаем"
+
+    club.post(f"/admin/bookings/{first['id']}", {"status": "off"})
+    assert 'value="ok">' in club.html("/admin/")
+    club.post(f"/admin/bookings/{second['id']}", {"status": "ok"})
+    assert rows()[1]["status"] == "ok"
+
+
+def test_paid_mark(club, visitor, rows):
+    visitor.post("/book", ANI)
+    club.post("/admin/bookings/1", {"status": "ok", "paid": "1", "row": "1"})
+    assert (rows()[0]["status"], rows()[0]["paid"]) == ("ok", 1)
+    assert "20\u00a0000\u00a0֏" in club.html("/admin/")
+
+
+def test_club_adds_a_request_by_hand(club, rows):
+    club.post("/admin/bookings", ANI)
+    assert rows()[0]["name"] == "Ani" and rows()[0]["channel"] == ""
+
+
+def test_new_trip_with_picture_appears_on_the_site(app, club, visitor):
+    start = store.today() + timedelta(days=5)
+    data = TRIP | {"date_from": start.isoformat(), "date_to": start.isoformat(), "image": picture()}
+    club.post("/admin/trips/new", data, content_type="multipart/form-data")
+    page = visitor.html("/hikes")
+    assert "Արագած" in page and "10\u00a0000\u00a0֏" in page
+    [file] = app.config["UPLOADS"].iterdir()
+    assert max(Image.open(file).size) == 1600
+    assert visitor.get(f"/uploads/{file.name}").status_code == 200
+
+
+def test_trip_with_wrong_dates_is_refused(club):
+    data = TRIP | {"date_from": "2027-05-10", "date_to": "2027-05-01"}
+    assert club.post("/admin/trips/new", data).status_code == 422
+
+
+def test_hidden_trip_disappears(club, visitor):
+    club.post("/admin/trips/sis", TRIP | {"name_hy": "Սիս", "hidden": "1"})
+    assert visitor.get("/trip/sis").status_code == 404
+
+
+def test_trip_with_requests_cannot_be_deleted(club, visitor):
+    visitor.post("/book", ANI)
+    club.post("/admin/trips/elbrus/delete")
+    club.post("/admin/trips/sis/delete")
+    assert visitor.get("/trip/elbrus").status_code == 200
+    assert visitor.get("/trip/sis").status_code == 404
+
+
+def test_photos(app, club, visitor):
+    club.post("/admin/photos", {"photos": [picture(), picture()]}, content_type="multipart/form-data")
+    assert visitor.html("/gallery").count("/uploads/") == 2
+    club.post("/admin/photos/3", {"action": "first", "caption_hy": "Նոր"})
+    assert 'class="big">\n      <img src="/uploads/' in visitor.html("/gallery")
+    club.post("/admin/photos/3", {"action": "delete"})
+    assert len(list(app.config["UPLOADS"].iterdir())) == 1
+
+
+def test_not_a_picture(app, club):
+    club.post(
+        "/admin/photos",
+        {"photos": (io.BytesIO(b"<svg onload=alert(1)>"), "x.png")},
+        content_type="multipart/form-data",
+    )
+    assert list(app.config["UPLOADS"].iterdir()) == []
+
+
+@pytest.mark.parametrize("name", ["new_club", "@new_club", "https://www.instagram.com/new_club/?hl=ru"])
+def test_settings(club, visitor, name):
+    club.post("/admin/settings", {"whatsapp": "055 123456", "instagram": name, "payment": "Idram 1"})
+    page = visitor.html("/")
+    assert "https://wa.me/37455123456" in page and "https://ig.me/m/new_club" in page

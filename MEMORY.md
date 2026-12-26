@@ -1,0 +1,33 @@
+# Shared memory
+
+One memory for Claude, Gemini and any other agent. Facts and decisions that the code does not show.
+One line per fact, newest decision on top of its section. Correct old lines, do not pile up new ones.
+Never write here: names of people, phone numbers, passwords, keys, booking data.
+
+## Owner
+
+- Works on Windows, switches between Claude and Gemini on the same project.
+- Writes in Russian. Answer in Russian, briefly. Project documents stay in English.
+- Has a Microsoft Store developer account with one published app.
+- Buys servers and domains at Cloudflare.
+- Many repositories share his free GitHub Actions minutes.
+
+## Product
+
+- The site is a sample for the Aktiv Up hiking club. The club has not approved it yet, so demo mode stays on.
+- Bookings go through WhatsApp or Instagram, that is how the club already talks to people.
+- The owner asked for these pages: home, trips with calendar buttons, booking, gallery. Then a separate simple page for people who only add events (`/events`).
+- Colours come from the logo of the club: black, lime, white.
+- Seat numbers in `seed.json` are placeholders. Trips, dates and prices come from the public posts of the club.
+
+## Decisions
+
+- 2026-12-27: the GitHub repository is public, the owner decided so. Everything in git is visible to everyone, this file too.
+- 2026-12-27: photos where a face can be recognised stay out of git until the club allows them (AKT-28): a public history cannot be taken back.
+- 2026-12-27: `uv audit` reports GHSA-rr9w-vmjp-9cg9 in Pillow 13.0.0, there is no fixed version. The site does not use `ImageMath`, so it is not affected. Update Pillow when a fix appears.
+- 2026-12-26: the three main files are full copies, not links or imports. Symbolic links break on Windows, and rule 17 forbids `@import`.
+- 2026-12-26: Claude auto memory is off in this project (`autoMemoryEnabled: false`), otherwise Claude and Gemini would remember different things.
+- 2026-12-26: hosting plan is a small server with a disk behind Cloudflare Tunnel, because SQLite and photos need a permanent disk. Details in the `deploy.md` rules.
+- 2026-12-26: events of helpers appear on the site at once, without approval. The club can hide or close them.
+- 2026-12-26: no card payments. They need a merchant contract of the club with a bank.
+- 2026-12-26: SQLite and one process are enough for one club. No ORM, no queue, no separate frontend.

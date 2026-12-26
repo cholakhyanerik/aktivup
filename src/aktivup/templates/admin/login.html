@@ -1,0 +1,16 @@
+{% extends 'admin/base.html' %}
+{% block pane %}
+<div class="card narrow">
+  <h2>{{ t.adm.login }}</h2>
+  {% if has_password %}
+  <form class="stack" method="post">
+    {{ csrf_field(csrf) }}
+    {{ field('password', t.adm.password, type='password', required=true, autocomplete='current-password') }}
+    <button class="btn">{{ t.adm.enter }}</button>
+  </form>
+  {% else %}
+  <p>{{ t.adm.nopass }}</p>
+  <p class="code">uv run flask --app aktivup set-password</p>
+  {% endif %}
+</div>
+{% endblock %}

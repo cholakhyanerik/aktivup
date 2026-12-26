@@ -1,0 +1,15 @@
+{% set tab = 'settings' %}
+{% extends 'admin/base.html' %}
+{% block pane %}
+{% set a = t.adm %}
+<form class="card" method="post">
+  {{ csrf_field(csrf) }}
+  <div class="grid">
+    {{ field('whatsapp', a.wa, club.whatsapp|phone, 'tel', required=true, maxlength=30) }}
+    {{ field('instagram', a.ig, club.instagram, required=true, maxlength=120) }}
+  </div>
+  <div class="field"><label for="f-payment">{{ a.pay }}</label><textarea id="f-payment" name="payment" rows="3" maxlength="400">{{ club.payment }}</textarea></div>
+  <p class="note">{{ a.pay_help }}</p>
+  <div class="actions"><button class="btn">{{ a.save }}</button></div>
+</form>
+{% endblock %}

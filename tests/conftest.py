@@ -1,0 +1,70 @@
+import re
+from datetime import timedelta
+
+import pytest
+from werkzeug.security import generate_password_hash
+
+from aktivup import create_app, db, store
+
+PASSWORD = "gagat-na-meste"
+
+
+class Browser:
+    """Клиент, который сам подставляет CSRF-ключ, как это делает форма на странице."""
+
+    def __init__(self, app):
+        self.http = app.test_client()
+
+    def get(self, url, **kwargs):
+        return self.http.get(url, **kwargs)
+
+    def html(self, url):
+        response = self.get(url)
+        assert response.status_code == 200, (url, response.status_code)
+        return response.get_data(as_text=True)
+
+    def post(self, url, data=None, follow=True, **kwargs):
+        page = self.get("/book").get_data(as_text=True)
+        key = re.search(r'name="csrf" value="([^"]+)"', page)[1]
+        return self.http.post(url, data={"csrf": key, **(data or {})}, follow_redirects=follow, **kwargs)
+
+    def login(self, password=PASSWORD):
+        return self.post("/admin/login", {"password": password})
+
+
+@pytest.fixture
+def app(tmp_path):
+    app = create_app({"TESTING": True, "DATA_DIR": tmp_path})
+    soon = store.today() + timedelta(days=30)
+    with app.app_context():
+        # даты и места не зависят от seed.json, иначе тесты устареют вместе с походами
+        for shift, trip in enumerate(store.trips()):
+            if trip["date_from"]:
+                start = soon + timedelta(days=shift)
+                values = {"date_from": start.isoformat(), "date_to": (start + timedelta(days=2)).isoformat()}
+                db.update(db.get(), "trips", trip["id"], values)
+        db.update(db.get(), "trips", "elbrus", {"capacity": 5, "held": 0, "price": 10000})
+        db.update(db.get(), "trips", "kazbek", {"capacity": 4, "held": 4})
+        store.set_setting("password", generate_password_hash(PASSWORD))
+    return app
+
+
+@pytest.fixture
+def visitor(app):
+    return Browser(app)
+
+
+@pytest.fixture
+def club(app):
+    browser = Browser(app)
+    browser.login()
+    return browser
+
+
+@pytest.fixture
+def rows(app):
+    def read():
+        with app.app_context():
+            return store.bookings()
+
+    return read

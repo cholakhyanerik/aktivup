@@ -1,0 +1,122 @@
+"""Сайт хайкинг-клуба: походы, бронь, галерея и управление."""
+
+import os
+import secrets
+from pathlib import Path
+
+from flask import Flask, abort, g, render_template, request, session
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from . import cli, db, i18n, links, store
+from .views import admin, events, public
+
+
+def data_dir() -> Path:
+    """Папка для базы, загруженных фото и секретного ключа."""
+    if custom := os.environ.get("AKTIVUP_DATA"):
+        return Path(custom).resolve()
+    root = Path(__file__).resolve().parents[2]
+    return (root if (root / "pyproject.toml").exists() else Path.cwd()) / "instance"
+
+
+def secret_key(folder: Path) -> str:
+    """Ключ для сессий. Создаётся при первом запуске и дальше не меняется."""
+    file = folder / "secret_key"
+    if not file.exists():
+        file.write_text(secrets.token_hex(32), encoding="ascii")
+        file.chmod(0o600)
+    return file.read_text(encoding="ascii").strip()
+
+
+def create_app(config: dict | None = None) -> Flask:
+    app = Flask(__name__)
+    folder = Path((config or {}).get("DATA_DIR") or data_dir())
+    (folder / "uploads").mkdir(parents=True, exist_ok=True)
+
+    behind_proxy = os.environ.get("AKTIVUP_PROXY", "0") == "1"
+    app.config.update(
+        DATA_DIR=folder,
+        DATABASE=folder / "aktivup.db",
+        UPLOADS=folder / "uploads",
+        SECRET_KEY=secret_key(folder),
+        DEMO=os.environ.get("AKTIVUP_DEMO", "1") != "0",
+        MAX_CONTENT_LENGTH=40 * 1024 * 1024,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=behind_proxy,
+    )
+    app.config.update(config or {})
+    if behind_proxy:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+    db.init_app(app)
+    cli.init_app(app)
+    app.register_blueprint(public.bp)
+    app.register_blueprint(admin.bp)
+    app.register_blueprint(events.bp)
+
+    @app.before_request
+    def prepare():
+        g.lang = i18n.pick(session.get("lang"))
+        g.t = i18n.texts(g.lang)
+        if request.method == "POST":
+            sent, known = request.form.get("csrf", ""), session.get("csrf", "")
+            if not known or not secrets.compare_digest(sent, known):
+                abort(400, g.t["err"]["csrf"])
+
+    @app.context_processor
+    def common():
+        club = store.settings()
+        return {
+            "t": g.t,
+            "lang": g.lang,
+            "langs": i18n.LANGS,
+            "all_texts": i18n.texts,
+            "club": club,
+            "wa": links.whatsapp(club["whatsapp"]),
+            "ig": links.instagram(club["instagram"]),
+            "demo": app.config["DEMO"],
+            "csrf": csrf_token,
+            "is_admin": bool(session.get("admin")),
+            "is_helper": bool(session.get("helper")),
+        }
+
+    app.jinja_env.filters.update(
+        money=i18n.money,
+        phone=i18n.phone,
+        dates=lambda trip: i18n.dates(trip, g.lang),
+        days=lambda trip: i18n.days(trip, g.lang),
+        spots=lambda n: i18n.spots(n, g.lang),
+        left=lambda trip: i18n.left(trip, g.lang),
+        tr=lambda row, field: i18n.tr(row, field, g.lang),
+        country=lambda trip: i18n.country(trip, g.lang),
+        image=links.image,
+    )
+
+    @app.after_request
+    def headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if app.config["DEMO"] or request.path.startswith(("/admin", "/events", "/request")):
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return response
+
+    for status in (400, 404, 413, 429):
+        app.register_error_handler(status, error_page)
+    return app
+
+
+def csrf_token() -> str:
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(24)
+    return session["csrf"]
+
+
+def error_page(error):
+    err = g.t["err"]
+    title, text = {
+        404: (err["404"], err["404p"]),
+        413: (err["413"], ""),
+        429: (err["many"], ""),
+    }.get(error.code, (error.description, ""))
+    return render_template("error.html", title=title, text=text), error.code

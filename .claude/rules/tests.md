@@ -1,0 +1,14 @@
+---
+description: "How tests are written here"
+paths: "tests/**"
+---
+# Tests
+
+- Test what a person sees or does: open a page, send a form, read the result. Do not test private functions.
+- `visitor` is a browser without login, `club` is logged in, `rows()` returns the bookings.
+- `Browser.post` adds the CSRF key by itself.
+- Every test has its own database in `tmp_path`. `instance/` is never touched.
+- Dates come from `store.today()`. A fixed date breaks the tests a month later.
+- A fixed bug gets a test that failed before the fix.
+- `limits.check` is off while testing.
+- `test_agents.py` checks the agent files: size, equal copies, frontmatter, hooks.

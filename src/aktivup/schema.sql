@@ -1,0 +1,63 @@
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT ''
+);
+
+-- Люди, которым клуб разрешил добавлять ивенты на странице /events
+CREATE TABLE IF NOT EXISTS helpers (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    code_hash  TEXT UNIQUE                        -- NULL: доступ закрыт
+);
+
+CREATE TABLE IF NOT EXISTS trips (
+    id            TEXT PRIMARY KEY,
+    name_hy       TEXT NOT NULL,
+    name_ru       TEXT NOT NULL DEFAULT '',
+    name_en       TEXT NOT NULL DEFAULT '',
+    short_hy      TEXT NOT NULL DEFAULT '',
+    short_ru      TEXT NOT NULL DEFAULT '',
+    short_en      TEXT NOT NULL DEFAULT '',
+    country       TEXT NOT NULL DEFAULT 'am',
+    country_other TEXT NOT NULL DEFAULT '',
+    kind          TEXT NOT NULL DEFAULT 'day' CHECK (kind IN ('day', 'trek', 'climb')),
+    date_from     TEXT,
+    date_to       TEXT,
+    height        INTEGER,
+    price         INTEGER,
+    capacity      INTEGER,                        -- NULL: число мест ещё не известно
+    held          INTEGER NOT NULL DEFAULT 0,     -- места, занятые вне сайта
+    meet          TEXT NOT NULL DEFAULT '',
+    plan          TEXT NOT NULL DEFAULT '',
+    image         TEXT NOT NULL DEFAULT '',
+    peak_x        REAL,                           -- место подписи на рисунке вершин, в процентах
+    peak_y        REAL,
+    hidden        INTEGER NOT NULL DEFAULT 0,
+    author_id     INTEGER REFERENCES helpers (id) -- NULL: добавил клуб
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+    id         INTEGER PRIMARY KEY,
+    file       TEXT NOT NULL,
+    caption_hy TEXT NOT NULL DEFAULT '',
+    caption_ru TEXT NOT NULL DEFAULT '',
+    caption_en TEXT NOT NULL DEFAULT '',
+    position   INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+    id         INTEGER PRIMARY KEY,
+    code       TEXT NOT NULL UNIQUE,              -- короткий код для сообщений
+    token      TEXT NOT NULL UNIQUE,              -- секрет в личной ссылке посетителя
+    trip_id    TEXT NOT NULL REFERENCES trips (id) ON DELETE RESTRICT,
+    name       TEXT NOT NULL,
+    phone      TEXT NOT NULL,
+    seats      INTEGER NOT NULL CHECK (seats > 0),
+    first_time INTEGER NOT NULL DEFAULT 0,
+    status     TEXT NOT NULL CHECK (status IN ('new', 'ok', 'wait', 'off')),
+    paid       INTEGER NOT NULL DEFAULT 0,
+    channel    TEXT NOT NULL DEFAULT '',          -- wa, ig или пусто, если добавил клуб
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS bookings_trip ON bookings (trip_id, status);

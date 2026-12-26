@@ -1,0 +1,228 @@
+{
+  "settings": {
+    "whatsapp": "37494807615",
+    "instagram": "aktivup_hiking_club",
+    "payment": ""
+  },
+  "trips": [
+    {
+      "id": "weekly",
+      "name": {
+        "hy": "Մեկօրյա արշավ",
+        "ru": "Однодневный поход",
+        "en": "Day hike"
+      },
+      "short": null,
+      "country": "am",
+      "kind": "day",
+      "date_from": null,
+      "date_to": null,
+      "height": null,
+      "price": null,
+      "capacity": 12,
+      "held": 0,
+      "image": "img/trip-weekly.svg",
+      "peak": null
+    },
+    {
+      "id": "annapurna",
+      "name": {
+        "hy": "Աննապուրնայի բազային ճամբար",
+        "ru": "Базовый лагерь Аннапурны",
+        "en": "Annapurna Base Camp"
+      },
+      "short": {
+        "hy": "Աննապուրնա, ճամբար",
+        "ru": "Аннапурна, лагерь",
+        "en": "Annapurna, camp"
+      },
+      "country": "np",
+      "kind": "trek",
+      "date_from": "2027-04-01",
+      "date_to": "2027-04-13",
+      "height": 4130,
+      "price": null,
+      "capacity": 12,
+      "held": 0,
+      "image": "img/trip-annapurna.svg",
+      "peak": [
+        13.4,
+        36.4
+      ]
+    },
+    {
+      "id": "lycian",
+      "name": {
+        "hy": "Լիկիական ճանապարհ, կենտրոնական հատված",
+        "ru": "Ликийская тропа, центральная часть",
+        "en": "Lycian Way, central section"
+      },
+      "short": null,
+      "country": "tr",
+      "kind": "trek",
+      "date_from": "2027-04-23",
+      "date_to": "2027-04-30",
+      "height": null,
+      "price": null,
+      "capacity": 12,
+      "held": 0,
+      "image": "img/trip-lycian.svg",
+      "peak": null
+    },
+    {
+      "id": "kazbegi",
+      "name": {
+        "hy": "Կազբեգիի շրջան",
+        "ru": "Район Казбеги",
+        "en": "Kazbegi region"
+      },
+      "short": null,
+      "country": "ge",
+      "kind": "trek",
+      "date_from": "2027-06-04",
+      "date_to": "2027-06-08",
+      "height": null,
+      "price": null,
+      "capacity": 12,
+      "held": 0,
+      "image": "img/trip-kazbegi.svg",
+      "peak": null
+    },
+    {
+      "id": "damavand",
+      "name": {
+        "hy": "Դեմավենդ և Ալամ Քուհ",
+        "ru": "Демавенд и Аламкух",
+        "en": "Damavand and Alam-Kuh"
+      },
+      "short": {
+        "hy": "Դեմավենդ",
+        "ru": "Демавенд",
+        "en": "Damavand"
+      },
+      "country": "ir",
+      "kind": "climb",
+      "date_from": "2027-06-19",
+      "date_to": "2027-06-30",
+      "height": 5609,
+      "price": null,
+      "capacity": 12,
+      "held": 0,
+      "image": "img/trip-damavand.svg",
+      "peak": [
+        26.7,
+        13.9
+      ]
+    },
+    {
+      "id": "elbrus",
+      "name": {
+        "hy": "Էլբրուս",
+        "ru": "Эльбрус",
+        "en": "Elbrus"
+      },
+      "short": null,
+      "country": "ru",
+      "kind": "climb",
+      "date_from": "2027-08-23",
+      "date_to": "2027-08-30",
+      "height": 5642,
+      "price": null,
+      "capacity": 12,
+      "held": 0,
+      "image": "img/trip-elbrus.svg",
+      "peak": [
+        44,
+        13.4
+      ]
+    },
+    {
+      "id": "kackar",
+      "name": {
+        "hy": "Քաչքար",
+        "ru": "Качкар",
+        "en": "Kaçkar"
+      },
+      "short": null,
+      "country": "tr",
+      "kind": "climb",
+      "date_from": "2027-08-26",
+      "date_to": "2027-08-29",
+      "height": 3937,
+      "price": null,
+      "capacity": 12,
+      "held": 0,
+      "image": "img/trip-kackar.svg",
+      "peak": [
+        60.8,
+        37.9
+      ]
+    },
+    {
+      "id": "kazbek",
+      "name": {
+        "hy": "Կազբեկ",
+        "ru": "Казбек",
+        "en": "Kazbek"
+      },
+      "short": null,
+      "country": "ge",
+      "kind": "climb",
+      "date_from": "2027-09-08",
+      "date_to": "2027-09-12",
+      "height": 5054,
+      "price": null,
+      "capacity": 12,
+      "held": 12,
+      "image": "img/trip-kazbek.svg",
+      "peak": [
+        75.8,
+        21.9
+      ]
+    },
+    {
+      "id": "sis",
+      "name": {
+        "hy": "Սիս (Փոքր Արարատ)",
+        "ru": "Сис (Малый Арарат)",
+        "en": "Sis (Little Ararat)"
+      },
+      "short": {
+        "hy": "Սիս",
+        "ru": "Сис",
+        "en": "Sis"
+      },
+      "country": "tr",
+      "kind": "climb",
+      "date_from": "2027-09-19",
+      "date_to": "2027-09-21",
+      "height": 3896,
+      "price": null,
+      "capacity": 12,
+      "held": 0,
+      "image": "img/trip-sis.svg",
+      "peak": [
+        90.8,
+        37.9
+      ]
+    }
+  ],
+  "photos": [
+    {
+      "file": "img/lake.jpg",
+      "caption": {
+        "hy": "Ձմեռը լճի ափին",
+        "ru": "Зима у озера",
+        "en": "Winter by the lake"
+      }
+    },
+    {
+      "file": "img/sunset.jpg",
+      "caption": {
+        "hy": "Մայրամուտ, Արտանիշի արշավ",
+        "ru": "Закат, поход на Артаниш",
+        "en": "Sunset, Artanish hike"
+      }
+    }
+  ]
+}

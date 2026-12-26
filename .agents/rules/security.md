@@ -1,0 +1,19 @@
+---
+description: "Access, CSRF, uploads and personal data"
+trigger: glob
+globs: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, src/aktivup/limits.py, src/aktivup/images.py"
+---
+# Security
+
+- Every POST form starts with `{{ csrf_field(csrf) }}` from `macros.html`. `create_app` checks it for all routes, there are no exceptions.
+- GET never changes data.
+- `/admin`: `@club_only`. The session stores a mark of the password hash, so a new password logs everyone out.
+- `/events`: `@helper_only`. A helper sees and edits only their own events (someone else's event is 404) and never sees bookings, names or phones.
+- Helper codes are stored as SHA-256 only and shown once.
+- Check length, range and allowed values on the server, even if HTML already limits them.
+- `limits.check()` protects logins and bookings. A new public form that writes data needs it too.
+- Redirects use only paths of this site, see `public.language`.
+- Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates and anything that is not a picture. Never save the original file or its name.
+- Jinja escapes everything. Do not use `|safe` for data.
+- Names and phones never go to logs, error pages, URLs or tests.
+- Pages with personal data send `X-Robots-Tag: noindex`.

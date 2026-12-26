@@ -1,0 +1,29 @@
+---
+description: "Seats, queue, SQLite and migrations"
+paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql, src/aktivup/seed.json"
+---
+# Data
+
+**Seats**
+
+- Booking status: `new` (waiting for the club), `ok` (confirmed), `wait` (queue), `off` (cancelled).
+- `new` and `ok` hold seats. `free = capacity - held - seats of new and ok`. `held` is seats taken outside the site.
+- `capacity` NULL means the number of seats is not known yet: `free` is None, bookings are accepted.
+- No free seats: the booking goes to the queue. Fewer free seats than asked: `NotEnoughSeats`, nothing is saved.
+- Reading free seats and writing a booking happen inside one `db.transaction()` (`BEGIN IMMEDIATE`). Otherwise two people can take one seat.
+- Moving from `wait` or `off` back to an active status checks the seats again.
+
+**SQLite**
+
+- `isolation_level=None`: transactions are opened only by `db.transaction()`. A single statement needs none.
+- The connection lives for one request in `g`. Foreign keys are on, the journal is WAL.
+- Values always go through `?`. Only table and column names from the code may be put into the SQL text.
+- One query for a list, no query per row. `TRIPS` in `store.py` already counts seats, queue and payments.
+
+**Schema changes**
+
+- Change `schema.sql` and add a step to `db.migrate()`: it must be safe to run twice and must not touch existing data.
+- Add a test that opens a database of the previous version.
+- A trip with bookings is never deleted, it is hidden.
+- `seed.json` fills only an empty database. Editing it does not change a running site.
+- "Today" is `store.today()`, Yerevan time. Never `date.today()`: the server may be in another time zone.

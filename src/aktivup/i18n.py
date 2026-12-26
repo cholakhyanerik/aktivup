@@ -1,0 +1,97 @@
+"""Тексты на трёх языках, даты, числа и склонения."""
+
+import json
+from datetime import date
+from functools import cache
+from pathlib import Path
+
+LANGS = ("hy", "ru", "en")  # первый язык основной
+COUNTRIES = ("am", "ge", "tr", "ir", "np", "ru")
+NBSP = "\u00a0"
+
+
+@cache
+def texts(lang: str) -> dict:
+    return json.loads((Path(__file__).parent / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
+
+
+def pick(lang: str | None) -> str:
+    return lang if lang in LANGS else LANGS[0]
+
+
+def plural(n: int, forms: list[str]) -> str:
+    """Форма слова для числа: ['место', 'места', 'мест'], ['spot', 'spots'] или ['տեղ']."""
+    if len(forms) == 3:
+        if n % 10 == 1 and n % 100 != 11:
+            return forms[0]
+        return forms[1] if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else forms[2]
+    return forms[0] if n == 1 else forms[-1]
+
+
+def spots(n: int, lang: str) -> str:
+    return f"{n}{NBSP}{plural(n, texts(lang)['spots_n'])}"
+
+
+def left(trip: dict, lang: str) -> str:
+    t = texts(lang)
+    if trip["free"] is None:
+        return t["spots_tbc"]
+    if trip["full"]:
+        return t["no_spots"]
+    return t["left"].format(n=trip["free"], spots=plural(trip["free"], t["spots_n"]))
+
+
+def span(trip: dict) -> tuple[date, date] | None:
+    if not trip["date_from"]:
+        return None
+    start = date.fromisoformat(trip["date_from"])
+    return start, date.fromisoformat(trip["date_to"]) if trip["date_to"] else start
+
+
+def dates(trip: dict, lang: str) -> str:
+    if not (days_ := span(trip)):
+        return texts(lang)["every_week"]
+    start, end = days_
+    months = texts(lang)["mon"]
+    if start == end:
+        return f"{start.day} {months[start.month - 1]}"
+    if (start.year, start.month) == (end.year, end.month):
+        return f"{start.day}–{end.day} {months[start.month - 1]}"
+    return f"{start.day} {months[start.month - 1]} – {end.day} {months[end.month - 1]}"
+
+
+def days(trip: dict, lang: str) -> str:
+    if not (days_ := span(trip)):
+        return ""
+    n = (days_[1] - days_[0]).days + 1
+    return f"{n}{NBSP}{plural(n, texts(lang)['days'])}"
+
+
+def tr(row: dict, field: str, lang: str) -> str:
+    """Поле на нужном языке. Если перевода нет, берём любой, который есть."""
+    return next((row[f"{field}_{code}"] for code in (lang, *LANGS) if row[f"{field}_{code}"]), "")
+
+
+def country(trip: dict, lang: str) -> str:
+    return texts(lang)["cty"].get(trip["country"]) or trip["country_other"]
+
+
+def money(n: int) -> str:
+    return f"{n:,}".replace(",", NBSP) + NBSP + "֏"
+
+
+def digits(phone: str) -> str:
+    """Номер для ссылки wa.me: только цифры, с кодом страны. 094 12 34 56 → 37494123456."""
+    number = "".join(ch for ch in phone if ch in "0123456789")
+    if number.startswith("00"):
+        return number[2:]
+    if number.startswith("0"):
+        return "374" + number[1:]
+    return "374" + number if len(number) == 8 else number
+
+
+def phone(value: str) -> str:
+    number = digits(value)
+    if len(number) == 11 and number.startswith("374"):
+        return NBSP.join(("+374", number[3:5], number[5:8], number[8:]))
+    return "+" + number

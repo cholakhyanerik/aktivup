@@ -1,0 +1,250 @@
+"""Управление для клуба: заявки, походы, фото, настройки."""
+
+from functools import wraps
+
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash
+
+from .. import forms, i18n, images, limits, links, store
+
+bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+STATUSES = ("new", "ok", "wait", "off")
+
+
+def club_only(view):
+    @wraps(view)
+    def wrapper(**kwargs):
+        # отпечаток пароля в сессии: сменили пароль — старые входы больше не действуют
+        if not session.get("admin") or session["admin"] != password_mark():
+            session.pop("admin", None)
+            return redirect(url_for("admin.login"))
+        return view(**kwargs)
+
+    return wrapper
+
+
+def password_mark() -> str:
+    return store.settings().get("password", "")[-16:]
+
+
+def done(endpoint: str, message: str = "saved", **values):
+    flash(g.t["adm"][message])
+    return redirect(url_for(endpoint, **values), 303)
+
+
+# ---------- вход ----------
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    saved = store.settings().get("password")
+    if request.method == "POST" and saved:
+        limits.check("login", 10, 900)
+        if check_password_hash(saved, request.form.get("password", "")):
+            session["admin"] = password_mark()
+            return redirect(url_for(".bookings"), 303)
+        flash(g.t["adm"]["bad"])
+    return render_template("admin/login.html", has_password=bool(saved))
+
+
+@bp.post("/logout")
+def logout():
+    session.pop("admin", None)
+    return redirect(url_for("public.home"), 303)
+
+
+# ---------- заявки ----------
+@bp.get("/")
+@club_only
+def bookings():
+    payment, groups = store.settings()["payment"], []
+    everything = store.trips()
+    for trip in everything:
+        if not trip["requests"]:
+            continue
+        items, position = store.bookings(trip["id"]), 0
+        for item in items:
+            position += item["status"] == "wait"
+            text = links.reply_text(item, trip, payment, position, g.lang)
+            item["reply"] = links.whatsapp(item["phone"], text)
+        groups.append({"trip": trip, "items": items, "next": store.next_in_queue(trip, items)})
+    choices = [trip for trip in everything if not trip["past"]]
+    return render_template("admin/bookings.html", groups=groups, trips=choices, statuses=STATUSES)
+
+
+@bp.post("/bookings")
+@club_only
+def add_booking():
+    form = request.form
+    trip = store.trip(form.get("trip", "")) or abort(404)
+    name, phone, seats = (
+        form.get("name", "").strip()[:80],
+        form.get("phone", "").strip()[:30],
+        forms.number("seats") or 1,
+    )
+    if not name or not i18n.digits(phone):
+        return redirect(url_for(".bookings"), 303)
+    try:
+        store.book(trip["id"], name=name, phone=phone, seats=seats, first_time="first" in form)
+    except store.NotEnoughSeats:
+        return done(".bookings", "nospots")
+    return done(".bookings")
+
+
+@bp.post("/bookings/<int:row_id>")
+@club_only
+def change_booking(row_id):
+    item = store.booking(row_id) or abort(404)
+    status = request.form.get("status", item["status"])
+    if status not in STATUSES:
+        abort(404)
+    try:
+        store.set_status(row_id, status)
+    except store.NotEnoughSeats:
+        return done(".bookings", "nospots")
+    if "row" in request.form:  # форма строки целиком; у кнопки «Дать место» отметки об оплате нет
+        store.set_paid(row_id, "paid" in request.form)
+    return done(".bookings")
+
+
+@bp.post("/bookings/<int:row_id>/delete")
+@club_only
+def delete_booking(row_id):
+    store.delete_booking(row_id)
+    return done(".bookings", "deleted")
+
+
+# ---------- походы ----------
+@bp.get("/trips")
+@club_only
+def trips():
+    return render_template("admin/trips.html", trips=store.trips())
+
+
+@bp.route("/trips/new", methods=["GET", "POST"])
+@bp.route("/trips/<trip_id>", methods=["GET", "POST"])
+@club_only
+def trip(trip_id=None):
+    current = (store.trip(trip_id) or abort(404)) if trip_id else None
+    values = current or {"country": "am", "kind": "day", "held": 0, "image": ""}
+    if request.method == "GET":
+        return trip_form(current, values)
+    values = read_trip(values)
+    if not values["name_hy"] or not forms.good_dates(values["date_from"], values["date_to"]):
+        flash(g.t["adm"]["badtrip"])
+        return trip_form(current, values), 422
+    try:
+        values["image"] = forms.picture(values["image"], values["kind"])
+    except images.BadImage:
+        flash(g.t["adm"]["badimage"])
+        return trip_form(current, values), 422
+    store.save_trip(trip_id, values)
+    return done(".trips")
+
+
+@bp.post("/trips/<trip_id>/delete")
+@club_only
+def delete_trip(trip_id):
+    return (
+        done(".trips", "deleted") if store.delete_trip(trip_id) else done(".trip", "hasbook", trip_id=trip_id)
+    )
+
+
+def trip_form(current, values):
+    return render_template(
+        "admin/trip_form.html",
+        current=current,
+        v=values,
+        countries=i18n.COUNTRIES,
+        kinds=forms.KINDS,
+    )
+
+
+def read_trip(old: dict) -> dict:
+    names = {f"name_{lang}": forms.text(f"name_{lang}", 80) for lang in i18n.LANGS}
+    return (
+        names
+        | forms.trip_basics()
+        | {
+            "height": forms.number("height"),
+            "held": forms.number("held") or 0,
+            "hidden": "hidden" in request.form,
+            "image": old["image"],
+        }
+    )
+
+
+# ---------- помощники ----------
+@bp.route("/helpers", methods=["GET", "POST"])
+@club_only
+def helpers():
+    if request.method == "POST":
+        if not (name := forms.text("name", 60)):
+            return redirect(url_for(".helpers"), 303)
+        return show_code(*store.add_helper(name))
+    return render_template("admin/helpers.html", helpers=store.helpers())
+
+
+@bp.post("/helpers/<int:row_id>")
+@club_only
+def change_helper(row_id):
+    helper = store.helper(row_id) or abort(404)
+    action = request.form.get("action")
+    if action == "code":  # новый код сразу закрывает вход по старому
+        return show_code(helper["name"], store.renew_helper(row_id))
+    if action == "close":
+        store.close_helper(row_id)
+    return done(".helpers")
+
+
+def show_code(name: str, code: str):
+    """Код показываем один раз: в базе лежит только его отпечаток."""
+    message = g.t["adm"]["h_msg"].format(name=name, url=url_for("events.index", _external=True), code=code)
+    return render_template("admin/helpers.html", helpers=store.helpers(), message=message)
+
+
+# ---------- фото ----------
+@bp.route("/photos", methods=["GET", "POST"])
+@club_only
+def photos():
+    if request.method == "GET":
+        return render_template("admin/photos.html", photos=store.photos())
+    for file in request.files.getlist("photos"):
+        if not file.filename:
+            continue
+        try:
+            store.add_photo(images.save(file))
+        except images.BadImage:
+            return done(".photos", "badimage")
+    return done(".photos")
+
+
+@bp.post("/photos/<int:row_id>")
+@club_only
+def change_photo(row_id):
+    action = request.form.get("action")
+    if action == "delete":
+        images.remove(store.delete_photo(row_id))
+        return done(".photos", "deleted")
+    if action == "first":
+        store.make_first(row_id)
+    captions = {
+        f"caption_{lang}": request.form.get(f"caption_{lang}", "").strip()[:80] for lang in i18n.LANGS
+    }
+    store.save_captions(row_id, captions)
+    return done(".photos")
+
+
+# ---------- настройки ----------
+@bp.route("/settings", methods=["GET", "POST"])
+@club_only
+def settings():
+    if request.method == "GET":
+        return render_template("admin/settings.html")
+    if len(phone := i18n.digits(request.form.get("whatsapp", ""))) >= 10:
+        store.set_setting("whatsapp", phone)
+    # принимаем и ник, и @ник, и ссылку на профиль
+    name = request.form.get("instagram", "").strip().split("instagram.com/")[-1].lstrip("@")
+    if name := name.split("/")[0].split("?")[0]:
+        store.set_setting("instagram", name[:60])
+    store.set_setting("payment", request.form.get("payment", "").strip()[:400])
+    return done(".settings")
