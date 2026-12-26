@@ -4,7 +4,7 @@ from datetime import timedelta
 import pytest
 from PIL import Image
 
-from aktivup import store
+from aktivup import i18n, store
 
 ANI = {"trip": "elbrus", "name": "Ani", "phone": "094112233", "seats": "2"}
 TRIP = {
@@ -107,6 +107,13 @@ def test_photos(app, club, visitor):
     assert 'class="big">\n      <img src="/uploads/' in visitor.html("/gallery")
     club.post("/admin/photos/3", {"action": "delete"})
     assert len(list(app.config["UPLOADS"].iterdir())) == 1
+
+
+def test_gallery_offers_to_enlarge_only_if_it_can(club, visitor):
+    hint = i18n.texts("hy")["gP"]
+    assert hint in visitor.html("/gallery")
+    club.post("/admin/photos/1", {"action": "delete"})
+    assert hint not in visitor.html("/gallery")
 
 
 def test_not_a_picture(app, club):

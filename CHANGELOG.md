@@ -2,6 +2,14 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.2 - 2026-12-27
+
+### Fixed
+
+- Gallery with two photos: a tap enlarges the photo again. With one photo there is no hint about tapping.
+- Gallery: all captions have the same letters and height, an enlarged photo no longer hides under the header.
+- Phone without JavaScript: the menu is under the logo in full width and does not follow the page, the useless menu button is hidden.
+
 ## 0.2.1 - 2026-12-27
 
 ### Changed

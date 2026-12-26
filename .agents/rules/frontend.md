@@ -26,4 +26,6 @@ globs: "src/aktivup/templates/**, src/aktivup/static/**"
 - Read `input.form` before `replaceWith`: a detached input has no form.
 - `input[type=file]` is wider than a phone unless it has `width: 100%`.
 - Instagram links (`ig.me`) cannot carry text. The button copies the text and opens the chat.
+- `.big` is also a heading style (narrow letters). Text inside a `.big` block that is not a heading sets `font-stretch` and `line-height` back.
+- Without JavaScript the phone header shows the whole menu. Check it at 360 px after every change of the header.
 - Clipboard needs https or localhost. Without it the script selects the text.
