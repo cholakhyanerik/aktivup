@@ -9,12 +9,12 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 - Works on Windows, switches between Claude and Gemini on the same project.
 - Writes in Russian. Answer in Russian, briefly. Project documents stay in English.
 - Has a Microsoft Store developer account with one published app.
-- Buys servers and domains at Cloudflare.
+- Buys only at Cloudflare. Does not want a server of another company and does not want the site to run on his computer.
 - Many repositories share his free GitHub Actions minutes.
 
 ## Product
 
-- The site is a sample for the Aktiv Up hiking club. The club has not approved it yet, so demo mode stays on.
+- The club approved the site (the owner said so on 2026-12-28). Demo mode goes off at the launch, not before. Permission for photos with faces was not named separately, so AKT-28 stays open.
 - Bookings go through WhatsApp or Instagram, that is how the club already talks to people.
 - The owner asked for these pages: home, trips with calendar buttons, booking, gallery. Then a separate simple page for people who only add events (`/events`).
 - Colours come from the logo of the club: black, lime, white.
@@ -22,7 +22,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
-- 2026-12-28: Cloudflare sells domains but no ordinary server with a permanent disk (its Containers lose the disk when they sleep). The server comes from another provider, the smallest one is enough: the site takes about 52 MB of memory. The domain, DNS, https and the tunnel stay in Cloudflare.
+- 2026-12-28: the site moves into Cloudflare Workers, no server. Cloudflare sells no ordinary server with a disk, and the owner buys nothing elsewhere. Flask runs in Python Workers, one Durable Object keeps SQLite and is one process like now, photos go to R2. Expected price: 5 USD a month (Workers Paid), the free plan gives 10 ms of CPU per request and one password check takes about 100. Not proven yet, AKT-40 proves it. The server files in `deploy/` stay as a spare way until the move works.
 - 2026-12-28: the Cloudflare account is connected to Claude as the connector `claude.ai Cloudflare` (`mcp.cloudflare.com`). The connectors `Cloudflare Developer Platform` and `plugin:cloudflare` are not signed in, do not use them. A session sees a connector only if it was added before the session started.
 - 2026-12-28: the tunnel is managed in Cloudflare, not by a file on the server: an agent with access to the account changes it through the API, the server needs only a token. Without an account it was checked with a quick tunnel (`trycloudflare.com`) from a temporary branch on GitHub. A new address must not be asked before it is in DNS: the refusal is remembered for minutes.
 - 2026-12-28: the server is Ubuntu or Debian with systemd, without Docker: one process and one folder with data do not need it. The restart check is a systemd timer with curl, not code inside the app: it also works when the whole process hangs.
@@ -36,7 +36,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 - 2026-12-27: `uv audit` reports GHSA-rr9w-vmjp-9cg9 in Pillow 13.0.0, there is no fixed version. The site does not use `ImageMath`, so it is not affected. Update Pillow when a fix appears.
 - 2026-12-26: the three main files are full copies, not links or imports. Symbolic links break on Windows, and rule 17 forbids `@import`.
 - 2026-12-26: Claude auto memory is off in this project (`autoMemoryEnabled: false`), otherwise Claude and Gemini would remember different things.
-- 2026-12-26: hosting plan is a small server with a disk behind Cloudflare Tunnel, because SQLite and photos need a permanent disk. Details in the `deploy.md` rules.
+- 2026-12-26, replaced on 2026-12-28: hosting plan was a small server with a disk behind Cloudflare Tunnel.
 - 2026-12-26: events of helpers appear on the site at once, without approval. The club can hide or close them.
 - 2026-12-26: no card payments. They need a merchant contract of the club with a bank.
 - 2026-12-26: SQLite and one process are enough for one club. No ORM, no queue, no separate frontend.

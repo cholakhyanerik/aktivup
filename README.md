@@ -1,7 +1,7 @@
 # aktivup
 
 Website of the Aktiv Up hiking club in Armenian, Russian and English.
-This is a sample: the club has not approved it yet.
+The club approved it, the launch is being prepared.
 
 - Visitors: trips, booking through WhatsApp or Instagram, calendar, gallery.
 - Club: bookings, seats, queue, trips, photos, helpers.
@@ -79,6 +79,7 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 
 ## Server
 
+- Plan: the site moves into Cloudflare Workers, without a server. Until then a server is the ready way.
 - Ubuntu or Debian: the steps to install and update are in [deploy.md](.claude/rules/deploy.md), section Server.
 - The site starts after a reboot and restarts when it does not answer.
 - Domain and https: section Cloudflare in the same file. No open ports.
@@ -87,7 +88,8 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 ## Before going public
 
 - [ ] https is on and `AKTIVUP_PROXY=1`, `scripts/check_live.py` says OK
-- [ ] The club agreed, then `AKTIVUP_DEMO=0`
+- [x] The club agreed
+- [ ] Real seats and prices are in, then `AKTIVUP_DEMO=0`
 - [ ] The club checked seats, prices and packing lists
 - [ ] The club chose when names and phones are deleted (Admin → Settings)
 - [ ] There is permission to publish photos with people
