@@ -2,6 +2,13 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.11.0 - 2026-12-28
+
+### Added
+
+- Cloudflare Tunnel as a service in `deploy/`: the site gets its address without open ports on the server. Steps and settings of the domain are in the deploy rules. Checked on Ubuntu 26.04 with a temporary tunnel, not with a real domain yet.
+- `scripts/check_live.py`: checks the published site from outside, https, cookies, foreign scripts, limits for each visitor.
+
 ## 0.10.0 - 2026-12-28
 
 ### Added

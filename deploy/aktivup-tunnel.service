@@ -1,0 +1,27 @@
+# Туннель Cloudflare: посетители приходят только через него, открытых портов у сайта нет.
+# Установка: .claude/rules/deploy.md, раздел Cloudflare.
+[Unit]
+Description=Cloudflare Tunnel to the Aktiv Up website
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+# запуск считается удачным, только когда туннель соединился
+Type=notify
+TimeoutStartSec=60
+DynamicUser=yes
+# файл с токеном читает только root, и в списке процессов токена не видно
+LoadCredential=token:/etc/aktivup-tunnel.token
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run --token-file ${CREDENTIALS_DIRECTORY}/token
+Restart=always
+RestartSec=5
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

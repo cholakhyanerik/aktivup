@@ -1,7 +1,7 @@
 ---
 description: "Hosting on Cloudflare, GitHub Actions minutes, versions"
 trigger: glob
-globs: "deploy/**, .github/**, pyproject.toml, .python-version, .env.example, src/aktivup/cli.py"
+globs: "deploy/**, scripts/check_live.py, .github/**, pyproject.toml, .python-version, .env.example, src/aktivup/cli.py"
 ---
 # Deploy
 
@@ -57,6 +57,39 @@ systemctl daemon-reload && systemctl restart aktivup
 - Always give `UV_PYTHON_INSTALL_DIR`. Otherwise uv puts Python into `/root`, where the service cannot read it.
 - The units are links into `/opt/aktivup/deploy`, so `git pull` updates them.
 - The log: `journalctl -u aktivup -u aktivup-health`. Change `.env`, then `systemctl restart aktivup`.
+
+**Cloudflare**
+
+The tunnel is managed in Cloudflare (dashboard or API), the server has only its token. After the Server section, as root:
+
+```sh
+curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
+echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' > /etc/apt/sources.list.d/cloudflared.list
+apt-get update && apt-get install -y cloudflared
+```
+
+Paste the token of the tunnel, press Enter and Ctrl+D. The last command fails if the tunnel does not connect:
+
+```sh
+(umask 077; cat > /etc/aktivup-tunnel.token)
+systemctl enable --now /opt/aktivup/deploy/aktivup-tunnel.service
+```
+
+Settings of the domain, in this order:
+
+1. Tunnel `aktivup`, published application `<domain>` to `http://127.0.0.1:8000`. Leave every other option of the route empty.
+2. SSL/TLS, Edge Certificates: "Always Use HTTPS" on, HSTS off. A new domain waits for its certificate, open `https://<domain>/healthz` first.
+3. `AKTIVUP_PROXY=1` in `/opt/aktivup/.env`, `systemctl restart aktivup`. Not before https works: see `Strict-Transport-Security` above.
+4. `www`: a proxied DNS record `AAAA www 100::` and a redirect rule, wildcard `https://www.*` to `https://${1}`, 301, keep the query string.
+5. Rate limiting rule (the free plan has one, 10 seconds): `not starts_with(http.request.uri.path, "/static/") and not starts_with(http.request.uri.path, "/uploads/")`, 40 requests in 10 seconds from one IP, block for 10 seconds.
+6. Off, because they add scripts and `CSP` blocks them: Rocket Loader, Web Analytics, Bot Fight Mode.
+7. "Remove visitor IP headers" and "Pseudo IPv4" stay off: the limits need the real address.
+
+Then check it from outside: `uv run python scripts/check_live.py https://<domain>`. With `--limits` on the server first, without it on another computer after that: all lines must be OK on both.
+
+- Never use `cloudflared service install <token>`: the token stays in the command line, every user of the server sees it.
+- The token leaked: refresh it in the settings of the tunnel, put the new one into the file, `systemctl restart aktivup-tunnel`.
+- Update: `apt-get install -y --only-upgrade cloudflared && systemctl restart aktivup-tunnel`.
 
 **GitHub Actions**
 

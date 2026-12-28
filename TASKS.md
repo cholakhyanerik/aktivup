@@ -20,8 +20,6 @@ Nothing.
 
 ### Hosting
 
-- [ ] **AKT-13** · P1 · S · Cloudflare Tunnel to the app, `AKTIVUP_PROXY=1`. Add a Cloudflare rate limiting rule. Done when: the log shows different visitor addresses, not one.
-- [ ] **AKT-14** · P1 · S · Connect the domain, turn on "Always use HTTPS".
 - [ ] **AKT-15** · P2 · S · Daily automatic `flask backup` to R2 with the same `AKTIVUP_DATA` as the site, a systemd timer in `deploy/`, keep the last 14. Then the text `copies` under the booking form says 14 days.
 
 ### Pages
@@ -38,6 +36,13 @@ Nothing.
 - [ ] **AKT-22** · P2 · M · Tell the club about a new booking even if the visitor did not press "send" (email or Telegram).
 - [ ] **AKT-23** · P2 · S · Show the last login of each helper.
 - [ ] **AKT-24** · P2 · S · Participant list of a trip for printing.
+
+## Waiting for the owner
+
+Only the owner can buy. First look in the Cloudflare account if a domain is already there. Everything else is ready and checked with a temporary tunnel: follow `deploy.md`, sections Server and Cloudflare.
+
+- [ ] **AKT-13** · P1 · S · Server and tunnel. Needs a small server with Ubuntu (1 GB of memory is enough, Cloudflare does not sell such servers), and access to it. The Cloudflare account is connected, see `MEMORY.md`. Done when: `https://<domain>/healthz` says `ok`.
+- [ ] **AKT-14** · P1 · S · Settings of the domain, items 2 to 7 of section Cloudflare. Needs a domain in Cloudflare. Done when: `scripts/check_live.py` says OK on the server with `--limits` and then on another computer.
 
 ## Waiting for the club
 

@@ -81,10 +81,12 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 
 - Ubuntu or Debian: the steps to install and update are in [deploy.md](.claude/rules/deploy.md), section Server.
 - The site starts after a reboot and restarts when it does not answer.
+- Domain and https: section Cloudflare in the same file. No open ports.
+- Check the published site: `uv run python scripts/check_live.py https://<domain>`
 
 ## Before going public
 
-- [ ] https is on and `AKTIVUP_PROXY=1`
+- [ ] https is on and `AKTIVUP_PROXY=1`, `scripts/check_live.py` says OK
 - [ ] The club agreed, then `AKTIVUP_DEMO=0`
 - [ ] The club checked seats, prices and packing lists
 - [ ] The club chose when names and phones are deleted (Admin → Settings)
@@ -114,7 +116,7 @@ GitHub Actions runs the same checks for pull requests and pushes to `main`.
 ```
 src/aktivup/   application, templates, texts, styles
 tests/         tests
-scripts/       tools for AI agents
-deploy/        systemd service for a Linux server
+scripts/       tools for AI agents, check of the published site
+deploy/        systemd services for a Linux server: site and tunnel
 instance/      data, created at the first start
 ```
