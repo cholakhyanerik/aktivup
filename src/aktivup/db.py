@@ -16,6 +16,7 @@ def connect(path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA secure_delete = ON")  # иначе удалённые имена остаются в файле базы
     return conn
 
 
@@ -59,6 +60,9 @@ def migrate(conn: sqlite3.Connection) -> None:
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}
     if "author_id" not in columns:
         conn.execute("ALTER TABLE trips ADD COLUMN author_id INTEGER REFERENCES helpers (id)")
+    if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+        conn.execute("VACUUM")  # до secure_delete удалённые имена оставались в файле, один раз вычищаем
+        conn.execute("PRAGMA user_version = 1")
 
 
 def seed(conn: sqlite3.Connection) -> None:

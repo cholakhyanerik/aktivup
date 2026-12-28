@@ -63,8 +63,19 @@ def dates(trip: dict, lang: str) -> str:
 def days(trip: dict, lang: str) -> str:
     if not (days_ := span(trip)):
         return ""
-    n = (days_[1] - days_[0]).days + 1
+    return day_count((days_[1] - days_[0]).days + 1, lang)
+
+
+def day_count(n: int, lang: str) -> str:
     return f"{n}{NBSP}{plural(n, texts(lang)['days'])}"
+
+
+def kept(trip: dict, n: int | None, lang: str) -> str:
+    """Как долго хранятся имя и телефон. Срок идёт от похода, а если даты нет, от заявки."""
+    t = texts(lang)
+    if not n:
+        return t["keep"]
+    return t["keep_trip" if trip["date_from"] else "keep_weekly"].format(days=day_count(n, lang))
 
 
 def tr(row: dict, field: str, lang: str) -> str:

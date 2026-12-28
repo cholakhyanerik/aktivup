@@ -11,6 +11,7 @@ from . import db
 YEREVAN = timezone(timedelta(hours=4))  # в Армении нет летнего времени
 ACTIVE = ("new", "ok")  # эти заявки занимают места
 MAX_SEATS = 6
+KEEP_DAYS = range(7, 3651)  # меньше недели нельзя: на еженедельный поход записываются заранее
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # без похожих 0/O, 1/I/L
 
 
@@ -38,6 +39,11 @@ def set_setting(key: str, value: str) -> None:
         (key, value),
     )
     g.pop("settings", None)
+
+
+def keep_days() -> int | None:
+    """Через сколько дней после похода стирать имена и телефоны. None: клуб срок не задал."""
+    return int(settings().get("keep_days") or 0) or None
 
 
 # ---------- походы ----------
@@ -198,6 +204,8 @@ def set_status(row_id: int, status: str) -> None:
     """Меняет статус. Из очереди или отмены в активные переводит, только если хватает мест."""
     with db.transaction() as conn:
         item = booking(row_id)
+        if not item["phone"] and (status == "wait" or item["status"] not in ACTIVE):
+            return  # данные стёрты, пока страница клуба была открыта: место отдать некому
         if status in ACTIVE and item["status"] not in ACTIVE:
             free = trip(item["trip_id"])["free"]
             if free is not None and item["seats"] > free:
@@ -211,6 +219,23 @@ def set_paid(row_id: int, paid: bool) -> None:
 
 def delete_booking(row_id: int) -> None:
     db.get().execute("DELETE FROM bookings WHERE id = ?", (row_id,))
+
+
+# Срок идёт от конца похода, но не раньше самой заявки: у похода может не быть даты или быть
+# опечатка в годе. created_at в UTC, поэтому +4 часа до Еревана.
+# Человеку без телефона место уже не предложить, поэтому из очереди он выходит.
+FORGET = """
+UPDATE bookings SET name = '', phone = '', status = CASE status WHEN 'wait' THEN 'off' ELSE status END
+WHERE phone != '' AND ? >= MAX(
+    date(created_at, '+4 hours'),
+    (SELECT COALESCE(date_to, date_from, '') FROM trips WHERE trips.id = bookings.trip_id))
+"""
+
+
+def forget_old() -> None:
+    """Стирает имена и телефоны, срок которых вышел. Сами заявки остаются: по ним считаются места."""
+    if days := keep_days():
+        db.get().execute(FORGET, ((today() - timedelta(days=days)).isoformat(),))
 
 
 def queue_position(item: dict) -> int:

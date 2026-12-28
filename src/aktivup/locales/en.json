@@ -110,7 +110,11 @@
   "lead": "Say how many spots you need and leave your contacts. No account needed.",
   "lead_wait": "This trip is full. Leave your contacts and we will write in order when a spot opens.",
   "note": "The request is saved on the site, then you send it to the club on WhatsApp or Instagram.",
-  "privacy": "The site stores your name, your phone number and the request itself, so the club can confirm your spot and write to you about the trip. Only the club sees them. They stay on the site until the club deletes them, even if you cancel the request. If you want them deleted, write to us.",
+  "privacy": "The site stores your name, your phone number and the request itself, so the club can confirm your spot and write to you about the trip. Only the club sees them.",
+  "keep": "They stay on the site until the club deletes them, even if you cancel the request. If you want them deleted, write to us.",
+  "keep_trip": "The site deletes your name and phone number {days} after the trip, not when you cancel the request. If you want them deleted sooner, write to us.",
+  "keep_weekly": "The site deletes your name and phone number {days} after you send the request, not when you cancel it. If you want them deleted sooner, write to us.",
+  "erased": "The name and phone number are deleted.",
   "total": "Total",
   "direct_text": "For questions, or if you would rather skip the form.",
   "footer": "Questions? Write or call:",
@@ -225,6 +229,10 @@
     "ig": "Instagram (username)",
     "pay": "How to pay (details, Idram)",
     "pay_help": "Visitors see this text after a request. There is no card payment on the site.",
+    "keep": "How many days after the hike to delete names and phone numbers",
+    "keep_help": "Leave it empty and the site deletes nothing by itself. For a hike without a date, the days are counted from the request. A new period applies at once, to past hikes too. Deleted data cannot be brought back. Visitors see this period when they book: if you make it longer, it also becomes longer for those who were promised less.",
+    "keep_sure": "Save this period? Names and phone numbers whose time is over are deleted at once and cannot be brought back.",
+    "badkeep": "Not saved. Enter a number of days from {min} to {max}, or leave the field empty.",
     "m_new": "Hello, {name}! We have your request: {trip}, spots: {n}.",
     "m_ok": "Hello, {name}! Your spot is confirmed: {trip}, spots: {n}.{meet}{sum}{pay}",
     "m_wait": "Hello, {name}! You are on the waitlist: {trip}. Your number in line: {pos}. We will write when a spot opens.",
@@ -271,6 +279,7 @@
     "hasbook": "People have already signed up for this event, so it cannot be deleted. Write to the club.",
     "need_title": "Enter the event name.",
     "need_date": "Choose a valid date.",
-    "past_date": "This date has already passed."
+    "past_date": "This date has already passed.",
+    "over": "This event is over and people signed up for it, so it can no longer be changed. To hold it again, press Repeat."
   }
 }

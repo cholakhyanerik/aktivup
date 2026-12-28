@@ -60,11 +60,14 @@ def test_server_passes_what_the_proxy_says(tmp_path, monkeypatch):
             return app(environ, start_response)
 
         server = waitress.create_server(spy, **options | {"port": 0})
-        Thread(target=server.run, daemon=True).start()
+        thread = Thread(target=server.run, daemon=True)
+        thread.start()
         said = {"X-Forwarded-For": "203.0.113.7", "X-Forwarded-Proto": "https"}
         with urlopen(Request(f"http://127.0.0.1:{server.effective_port}/", headers=said), timeout=10) as page:
             seen["headers"] = page.headers
-        server.close()
+        server.trigger.pull_trigger(server.close)  # закрывает его же поток, иначе гонка на сокете
+        thread.join(10)
+        assert not thread.is_alive()
 
     monkeypatch.setenv("AKTIVUP_PROXY", "1")
     monkeypatch.setenv("AKTIVUP_DATA", str(tmp_path))
@@ -115,7 +118,8 @@ def test_filter_by_country(visitor):
 def test_form_says_what_happens_to_personal_data(visitor, trip, lang):
     visitor.get(f"/lang/{lang}")
     [form] = re.findall(r'<form class="order".*?</form>', visitor.html(f"/book?trip={trip}"), re.DOTALL)
-    assert i18n.texts(lang)["privacy"] in form
+    texts = i18n.texts(lang)
+    assert f"{texts['privacy']} {texts['keep']}" in form
 
 
 def test_booking_is_saved_and_takes_seats(visitor, rows):

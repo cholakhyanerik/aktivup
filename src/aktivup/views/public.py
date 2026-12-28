@@ -180,5 +180,6 @@ def booking_page(trips: list[dict], chosen: dict, form: dict, errors: dict) -> s
         form=form,
         errors=errors,
         limit=limit,
+        kept=i18n.kept(chosen, store.keep_days(), g.lang),
         mine=my_requests(),
     )

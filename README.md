@@ -65,6 +65,7 @@ Copy `.env.example` to `.env`, then start with `uv run --env-file .env aktivup`.
 
 ## Data
 
+- Names and phones: Admin → Settings, how many days after a trip they are deleted. Empty: never.
 - Backup: stop the site and copy `instance/`.
 - Update: replace everything except `instance/`. The database updates itself at the start.
 - `instance/` needs a permanent disk. Never put it in git.
@@ -74,6 +75,7 @@ Copy `.env.example` to `.env`, then start with `uv run --env-file .env aktivup`.
 - [ ] https is on and `AKTIVUP_PROXY=1`
 - [ ] The club agreed, then `AKTIVUP_DEMO=0`
 - [ ] The club checked seats, prices and packing lists
+- [ ] The club chose when names and phones are deleted (Admin → Settings)
 - [ ] There is permission to publish photos with people
 - [ ] One process only: the spam counters live in its memory
 

@@ -1,12 +1,13 @@
 """Разбор формы похода. Её используют и управление клуба, и страница помощников."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from flask import request
 
-from . import i18n, images
+from . import i18n, images, store
 
 KINDS = {"day": "img/trip-weekly.svg", "trek": "img/trip-annapurna.svg", "climb": "img/trip-kackar.svg"}
+FARTHEST = timedelta(days=3 * 366)
 
 
 def text(field: str, limit: int) -> str:
@@ -39,12 +40,15 @@ def trip_basics() -> dict:
 
 
 def good_dates(start: str | None, end: str | None) -> bool:
+    """Только ГГГГ-ММ-ДД: база сравнивает даты как текст. От даты похода считается и срок хранения
+    телефонов, поэтому слишком далёкую не берём."""
     if not start:
         return True
     try:
-        return date.fromisoformat(start) <= date.fromisoformat(end)
+        first, last = date.fromisoformat(start), date.fromisoformat(end)
     except ValueError:
         return False
+    return first <= last <= store.today() + FARTHEST and [start, end] == [f"{first}", f"{last}"]
 
 
 def picture(old: str, kind: str) -> str:

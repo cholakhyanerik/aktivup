@@ -12,4 +12,12 @@
   <p class="note">{{ a.pay_help }}</p>
   <div class="actions"><button class="btn">{{ a.save }}</button></div>
 </form>
+
+{# Отдельная форма: удаление нельзя отменить, поэтому обычное сохранение настроек его не запускает #}
+<form class="card" method="post" action="{{ url_for('admin.keep') }}">
+  {{ csrf_field(csrf) }}
+  {{ field('keep_days', a.keep, club.keep_days, 'number', min=period[0], max=period[-1], **{'aria-describedby': 'h-keep'}) }}
+  <p class="note" id="h-keep">{{ a.keep_help }}</p>
+  <div class="actions"><button class="btn" data-confirm="{{ a.keep_sure }}">{{ a.save }}</button></div>
+</form>
 {% endblock %}

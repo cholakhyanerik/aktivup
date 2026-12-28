@@ -6,7 +6,7 @@ globs: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 # Security
 
 - Every POST form starts with `{{ csrf_field(csrf) }}` from `macros.html`. `create_app` checks it for all routes, there are no exceptions.
-- GET never changes data.
+- GET never changes data for a visitor. The one exception is the daily `store.forget_old()`.
 - `/admin`: `@club_only`. The session stores a mark of the password hash, so a new password logs everyone out.
 - `/events`: `@helper_only`. A helper sees and edits only their own events (someone else's event is 404) and never sees bookings, names or phones.
 - Helper codes are stored as SHA-256 only and shown once.
@@ -15,7 +15,7 @@ globs: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 - Redirects use only paths of this site, see `public.language`.
 - Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates and anything that is not a picture. Never save the original file or its name.
 - Jinja escapes everything. Do not use `|safe` for data.
-- The text `privacy` in `locales/` promises what a booking stores, who sees it and for how long. Change it together with the code, in all three languages.
+- The texts `privacy` and `keep*` in `locales/` promise what a booking stores, who sees it and for how long. Change them together with the code, in all three languages.
 - Names and phones never go to logs, error pages, URLs or tests.
 - `CSP` in `__init__.py` allows own files and Google Fonts only. Never add `unsafe-inline` or a foreign host for comfort.
 - `Strict-Transport-Security` goes out only with `AKTIVUP_PROXY=1` and over https. Do not add `includeSubDomains` or `preload`: they decide for other sites of the domain.

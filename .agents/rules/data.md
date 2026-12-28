@@ -14,6 +14,13 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql, src/akt
 - Reading free seats and writing a booking happen inside one `db.transaction()` (`BEGIN IMMEDIATE`). Otherwise two people can take one seat.
 - Moving from `wait` or `off` back to an active status checks the seats again.
 
+**Personal data**
+
+- `store.forget_old()` empties `name` and `phone` of a booking when the setting `keep_days` has passed since the end of the trip, but never earlier than that many days after the request. A trip without a date counts from the request. It runs with the first request of a day and when the setting is saved.
+- An empty `phone` means "deleted": pages show the text `erased`, there is nobody to write to, `wait` becomes `off`.
+- The current setting works for all requests, old ones too. A trip date moves the deadline: `forms.good_dates` limits dates, helpers cannot edit a past event with requests.
+- `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (`user_version` 1). A new table or column with personal data must be added to `FORGET`.
+
 **SQLite**
 
 - `isolation_level=None`: transactions are opened only by `db.transaction()`. A single statement needs none.

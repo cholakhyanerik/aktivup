@@ -67,6 +67,8 @@ def new():
 @helper_only
 def edit(trip_id):
     event = own(trip_id)
+    if event["past"] and event["requests"]:  # новая дата продлила бы хранение телефонов
+        return done("over")
     return event_form(event, event) if request.method == "GET" else save(event, event)
 
 

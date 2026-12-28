@@ -8,13 +8,14 @@
   <div class="two">
     <div class="result">
       <h2>{{ t.req_wait_title if item.status == 'wait' else t.req_title.format(seats=item.seats|spots) }}</h2>
-      <p>{% if item.status == 'new' %}{{ t.req_saved }}{% elif item.status == 'wait' %}{{ t.req_saved_wait.format(pos=position) }}{% elif item.status == 'ok' %}{{ t.req_ok }}{% else %}{{ t.req_off }}{% endif %}</p>
+      <p>{% if not item.phone %}{{ t.erased }}{% elif item.status == 'new' %}{{ t.req_saved }}{% elif item.status == 'wait' %}{{ t.req_saved_wait.format(pos=position) }}{% elif item.status == 'ok' %}{{ t.req_ok }}{% else %}{{ t.req_off }}{% endif %}</p>
       <dl class="facts">
         <dt>{{ t.status }}</dt><dd>{{ t.st[item.status] }}</dd>
         <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip.date_from[:4] }}{% endif %}</dd>
         <dt>{{ t.msg_code }}</dt><dd>{{ item.code }}</dd>
-        {% if trip.price and item.status in ('new', 'ok') %}<dt>{{ t.total }}</dt><dd>{{ (trip.price * item.seats)|money }}. {{ t.pay_after }} {{ club.payment }}</dd>{% endif %}
+        {% if item.phone and trip.price and item.status in ('new', 'ok') %}<dt>{{ t.total }}</dt><dd>{{ (trip.price * item.seats)|money }}. {{ t.pay_after }} {{ club.payment }}</dd>{% endif %}
       </dl>
+      {% if item.phone %}
       <p class="message pre" id="message">{{ text }}</p>
       <div class="actions">
         {% if item.channel == 'ig' %}
@@ -32,6 +33,7 @@
         {{ csrf_field(csrf) }}
         <button class="link" data-confirm="{{ t.cancel_sure }}">{{ t.cancel }}</button>
       </form>
+      {% endif %}
       {% endif %}
     </div>
     {{ direct(t, club, wa, ig) }}

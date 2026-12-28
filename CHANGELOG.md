@@ -2,6 +2,22 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.6.0 - 2026-12-28
+
+### Added
+
+- Settings: the club chooses how many days after a trip names and phones are deleted. The requests stay, so seats and payments are still counted. While the field is empty, nothing is deleted. The period has its own form and asks before saving, because deletion cannot be undone.
+- Booking: the text under the form names this period.
+
+### Fixed
+
+- A deleted name or phone number no longer stays inside the database file. The first start cleans what older versions left there.
+
+### Changed
+
+- Helpers: a past event with requests can no longer be edited, only repeated. A new date would keep the phone numbers longer.
+- Trip dates: at most three years ahead. An upcoming trip with requests cannot be moved to a past date.
+
 ## 0.5.0 - 2026-12-28
 
 ### Added

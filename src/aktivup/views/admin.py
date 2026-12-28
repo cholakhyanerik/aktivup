@@ -64,6 +64,8 @@ def bookings():
         items, position = store.bookings(trip["id"]), 0
         for item in items:
             position += item["status"] == "wait"
+            if not item["phone"]:  # срок хранения вышел, писать некому
+                continue
             text = links.reply_text(item, trip, payment, position, g.lang)
             item["reply"] = links.whatsapp(item["phone"], text)
         groups.append({"trip": trip, "items": items, "next": store.next_in_queue(trip, items)})
@@ -131,6 +133,10 @@ def trip(trip_id=None):
     values = read_trip(values)
     if not values["name_hy"] or not forms.good_dates(values["date_from"], values["date_to"]):
         flash(g.t["adm"]["badtrip"])
+        return trip_form(current, values), 422
+    upcoming = current and current["requests"] and not current["past"]
+    if upcoming and values["date_to"] and values["date_to"] < store.today().isoformat():
+        flash(g.t["ev"]["past_date"])  # опечатка в годе стёрла бы телефоны записавшихся
         return trip_form(current, values), 422
     try:
         values["image"] = forms.picture(values["image"], values["kind"])
@@ -239,7 +245,7 @@ def change_photo(row_id):
 @club_only
 def settings():
     if request.method == "GET":
-        return render_template("admin/settings.html")
+        return render_template("admin/settings.html", period=store.KEEP_DAYS)
     if len(phone := i18n.digits(request.form.get("whatsapp", ""))) >= 10:
         store.set_setting("whatsapp", phone)
     # принимаем и ник, и @ник, и ссылку на профиль
@@ -247,4 +253,17 @@ def settings():
     if name := name.split("/")[0].split("?")[0]:
         store.set_setting("instagram", name[:60])
     store.set_setting("payment", request.form.get("payment", "").strip()[:400])
+    return done(".settings")
+
+
+@bp.post("/settings/keep")
+@club_only
+def keep():
+    """Срок хранения имён и телефонов. Пустое поле: сайт сам ничего не удаляет."""
+    days = forms.number("keep_days")
+    if forms.text("keep_days", 10) and days not in store.KEEP_DAYS:
+        flash(g.t["adm"]["badkeep"].format(min=store.KEEP_DAYS[0], max=store.KEEP_DAYS[-1]))
+        return redirect(url_for(".settings"), 303)
+    store.set_setting("keep_days", str(days or ""))
+    store.forget_old()
     return done(".settings")

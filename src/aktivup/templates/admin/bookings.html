@@ -16,15 +16,15 @@
   <ul class="requests">
     {% for item in group['items'] %}
     <li class="{{ item.status }}">
-      <div class="who"><b>{{ item.name }}</b><small>{{ item.phone|phone }} · {{ item.code }}{% if item.first_time %} · {{ a.first }}{% endif %}{% if item.channel %} · {{ 'Instagram' if item.channel == 'ig' else 'WhatsApp' }}{% endif %}</small></div>
+      <div class="who">{% if item.phone %}<b>{{ item.name }}</b>{% else %}<span class="muted">{{ t.erased }}</span>{% endif %}<small>{% if item.phone %}{{ item.phone|phone }} · {% endif %}{{ item.code }}{% if item.first_time %} · {{ a.first }}{% endif %}{% if item.channel %} · {{ 'Instagram' if item.channel == 'ig' else 'WhatsApp' }}{% endif %}</small></div>
       <b class="count">{{ item.seats }}</b>
       <form method="post" action="{{ url_for('admin.change_booking', row_id=item.id) }}">
         {{ csrf_field(csrf) }}<input type="hidden" name="row" value="1">
-        <select name="status" aria-label="{{ t.status }}" data-submit>{% for status in statuses %}<option value="{{ status }}"{% if status == item.status %} selected{% endif %}>{{ t.st[status] }}</option>{% endfor %}</select>
+        <select name="status" aria-label="{{ t.status }}" data-submit>{% for status in statuses if item.phone or status != 'wait' %}<option value="{{ status }}"{% if status == item.status %} selected{% endif %}>{{ t.st[status] }}</option>{% endfor %}</select>
         <label class="check"><input type="checkbox" name="paid" value="1" data-submit{% if item.paid %} checked{% endif %}>{{ a.paid }}</label>
         <button class="btn small outline" data-nojs>{{ a.save }}</button>
       </form>
-      <a class="btn small outline" href="{{ item.reply }}" target="_blank" rel="noopener">{{ a.write }}</a>
+      {% if item.phone %}<a class="btn small outline" href="{{ item.reply }}" target="_blank" rel="noopener">{{ a.write }}</a>{% endif %}
       <form method="post" action="{{ url_for('admin.delete_booking', row_id=item.id) }}">{{ csrf_field(csrf) }}<button class="btn small outline" data-confirm="{{ a.sure }}">{{ a.delete }}</button></form>
     </li>
     {% endfor %}

@@ -5,7 +5,7 @@ Board in Jira/Trello style. Rules:
 - One task is one small result, S is under an hour, M is half a day. Bigger tasks get split.
 - P1 blocks version 1.0, P2 should be in it, P3 can wait.
 - Move a card to "In progress" when you start. **Delete it when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-37**.
+- New ids go on from the last number. Last used: **AKT-38**.
 
 ## In progress
 
@@ -15,7 +15,6 @@ Nothing.
 
 ### Security
 
-- [ ] **AKT-6** · P1 · M · Delete names and phones some time after the trip. Done when: the club sets the number of days in settings, old bookings lose personal data, and the text `privacy` under the booking form names the period.
 - [ ] **AKT-7** · P2 · S · Keep the helper id and a mark of the code in the session instead of the code itself.
 
 ### Hosting
@@ -52,6 +51,7 @@ The club decides these. Prepare everything around them, do not invent the answer
 - [ ] **AKT-27** · P1 · S · Real seat numbers, prices, heights and packing lists.
 - [ ] **AKT-28** · P1 · S · Permission to publish photos with people. Then bring back `sign.jpg` and `yeranos.jpg` (on the owner's computer, listed in `.gitignore`): `seed.json`, the home page, its caption `cCap`.
 - [ ] **AKT-29** · P1 · S · Payment text for the reply message (bank, IDram or cash).
+- [ ] **AKT-38** · P1 · S · How many days after a trip names and phones are kept. Then enter the number in Admin → Settings.
 
 ## After 1.0
 

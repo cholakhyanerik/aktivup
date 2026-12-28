@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from conftest import Browser
 
-from aktivup import create_app, store
+from aktivup import create_app, i18n, store
 
 
 @pytest.fixture
@@ -159,3 +159,39 @@ def test_old_database_is_upgraded(tmp_path):
     app = create_app({"TESTING": True, "DATA_DIR": tmp_path})
     with app.app_context():
         assert store.trip("sis")["price"] == 777 and store.trip("sis")["author"] is None
+
+
+@pytest.mark.parametrize("day", ["9999-12-31", "2027-W27-3", "20270701"])
+def test_strange_dates_are_refused(app, helper, event, day):
+    """От даты зависит, когда сотрутся телефоны, а сравнивает её база как текст."""
+    assert helper.post("/events/new", event | {"date_from": day}).status_code == 422
+    assert added(app) == []
+
+
+def test_past_event_with_requests_is_not_moved(app, helper, visitor, event, monkeypatch):
+    helper.post("/events/new", event)
+    [before] = added(app)
+    visitor.post("/book", {"trip": before["id"], "name": "Ani", "phone": "094112233", "seats": "1"})
+    later = store.today() + timedelta(days=30)
+    monkeypatch.setattr(store, "today", lambda: later)
+    page = helper.post(f"/events/{before['id']}", event | {"date_from": later.isoformat()})
+    assert i18n.texts("hy")["ev"]["over"] in page.get_data(as_text=True)
+    assert added(app)[0]["date_from"] == before["date_from"]
+    page = helper.html("/events/")
+    assert f'href="/events/{before["id"]}"' not in page and f"/events/new?from={before['id']}" in page
+
+
+def test_names_deleted_by_an_old_version_leave_the_file(tmp_path):
+    """Прошлые версии удаляли заявки без secure_delete: имя оставалось в файле."""
+    create_app({"TESTING": True, "DATA_DIR": tmp_path})
+    file = tmp_path / "aktivup.db"
+    conn = sqlite3.connect(file)
+    conn.executescript("""
+        PRAGMA secure_delete = OFF; PRAGMA user_version = 0;
+        INSERT INTO bookings (code, token, trip_id, name, phone, seats, status)
+        VALUES ('AU-1', 't', 'sis', 'Old Name', '094112233', 1, 'new');
+        DELETE FROM bookings;""")
+    conn.close()
+    assert b"Old Name" in file.read_bytes()
+    create_app({"TESTING": True, "DATA_DIR": tmp_path})
+    assert b"Old Name" not in file.read_bytes()

@@ -62,6 +62,16 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(admin.bp)
     app.register_blueprint(events.bp)
 
+    forgotten = None
+
+    @app.before_request
+    def forget():
+        """Раз в день, с первым запросом: ни cron, ни второго процесса у сайта нет."""
+        nonlocal forgotten
+        if forgotten != (today := store.today()):
+            store.forget_old()
+            forgotten = today
+
     @app.before_request
     def prepare():
         g.lang = i18n.pick(session.get("lang"))
