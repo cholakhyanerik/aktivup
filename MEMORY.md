@@ -10,6 +10,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 - Writes in Russian. Answer in Russian, briefly. Project documents stay in English.
 - Has a Microsoft Store developer account with one published app.
 - Buys only at Cloudflare. Does not want a server of another company and does not want the site to run on his computer.
+- Prefers to pay for a year at once where it is possible. The Cloudflare docs show Workers Paid only by the month (checked on 2026-12-28), look at the payment page again before buying. The yearly Pro and Business plans of a domain are something else and are not needed.
 - Many repositories share his free GitHub Actions minutes.
 
 ## Product
