@@ -10,6 +10,13 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from . import cli, db, i18n, links, store
 from .views import admin, events, public
 
+# только свои файлы и Google Fonts; {nonce} пропускает <style> с ключом этой страницы
+CSP = (
+    "default-src 'self'; style-src 'self' https://fonts.googleapis.com{nonce}; "
+    "font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'self'"
+)
+
 
 def data_dir() -> Path:
     """Папка для базы, загруженных фото и секретного ключа."""
@@ -76,6 +83,7 @@ def create_app(config: dict | None = None) -> Flask:
             "ig": links.instagram(club["instagram"]),
             "demo": app.config["DEMO"],
             "csrf": csrf_token,
+            "nonce": style_nonce,
             "is_admin": bool(session.get("admin")),
             "is_helper": bool(session.get("helper")),
         }
@@ -94,6 +102,8 @@ def create_app(config: dict | None = None) -> Flask:
 
     @app.after_request
     def headers(response):
+        nonce = f" 'nonce-{g.nonce}'" if "nonce" in g else ""
+        response.headers.setdefault("Content-Security-Policy", CSP.format(nonce=nonce))
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -110,6 +120,13 @@ def csrf_token() -> str:
     if "csrf" not in session:
         session["csrf"] = secrets.token_urlsafe(24)
     return session["csrf"]
+
+
+def style_nonce() -> str:
+    """Одноразовый ключ для <style>: без него браузер такой блок не применит."""
+    if "nonce" not in g:
+        g.nonce = secrets.token_urlsafe(16)
+    return g.nonce
 
 
 def error_page(error):

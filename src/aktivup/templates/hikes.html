@@ -2,6 +2,15 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import calendar, spots_mark %}
 {% block title %}{{ t.nHikes }}{% endblock %}
+{% block head %}
+{% if peaks %}
+<style nonce="{{ nonce() }}">
+  {% for trip in peaks %}
+  .range a:nth-of-type({{ loop.index }}) { left: {{ trip.peak_x }}%; top: {{ trip.peak_y }}%; }
+  {% endfor %}
+</style>
+{% endif %}
+{% endblock %}
 {% block main %}
 <section class="wrap page">
   <h1>{{ t.hH }}</h1>
@@ -39,7 +48,7 @@
     <div>
       <img src="{{ url_for('static', filename='img/peaks.svg') }}" alt="">
       {% for trip in peaks %}
-      <a href="{{ url_for('public.trip', trip_id=trip.id) }}" style="left: {{ trip.peak_x }}%; top: {{ trip.peak_y }}%"><b>{{ trip|tr('short') or trip|tr('name') }}</b>{% if trip.height %}{{ trip.height }} {{ t.metre }}, {% endif %}{{ trip|dates }}</a>
+      <a href="{{ url_for('public.trip', trip_id=trip.id) }}"><b>{{ trip|tr('short') or trip|tr('name') }}</b>{% if trip.height %}{{ trip.height }} {{ t.metre }}, {% endif %}{{ trip|dates }}</a>
       {% endfor %}
     </div>
   </div>

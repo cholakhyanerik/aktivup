@@ -17,6 +17,7 @@ paths: "src/aktivup/templates/**, src/aktivup/static/**"
 
 - The page works without JavaScript. `site.js` only adds comfort. `[data-nojs]` and `[data-js]` show the right version.
 - No inline scripts and no `onclick`. Behaviour is attached through `data-*` attributes.
+- No `style=` in tags, the browser blocks it (`CSP`). Values from the database go to `<style nonce="{{ nonce() }}">` in the `head` block, see `hikes.html`.
 - One stylesheet, one script, no build step, no framework.
 
 **Pitfalls**

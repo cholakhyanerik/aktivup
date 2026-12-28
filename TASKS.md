@@ -13,14 +13,9 @@ Nothing.
 
 ## To do for 1.0
 
-### Repository
-
-- [ ] **AKT-2** · P1 · S · Run the tests and the site on Windows. Done when: `uv run pytest` passes and the agent hooks start there.
-
 ### Security
 
-- [ ] **AKT-3** · P1 · S · Send `Content-Security-Policy`: own files and Google Fonts only. Done when: every page works and a test checks the header.
-- [ ] **AKT-4** · P1 · S · Send `Strict-Transport-Security` when `AKTIVUP_PROXY=1`.
+- [ ] **AKT-4** · P1 · S · Send `Strict-Transport-Security` when `AKTIVUP_PROXY=1`. Done when: a test sees it behind the proxy and does not see it without.
 - [ ] **AKT-5** · P1 · S · Short privacy note under the booking form: what is stored, why, for how long. Three languages.
 - [ ] **AKT-6** · P1 · M · Delete names and phones some time after the trip. Done when: the club sets the number of days in settings and old bookings lose personal data.
 - [ ] **AKT-7** · P2 · S · Keep the helper id and a mark of the code in the session instead of the code itself.
@@ -40,7 +35,7 @@ Nothing.
 
 - [ ] **AKT-16** · P1 · S · Open Graph tags: a trip link in WhatsApp shows its photo, name and dates.
 - [ ] **AKT-17** · P1 · S · Friendly page for errors 405 and 500 in three languages.
-- [ ] **AKT-18** · P2 · S · Host the fonts on the site instead of Google Fonts: faster and more private.
+- [ ] **AKT-18** · P2 · S · Host the fonts on the site instead of Google Fonts: faster and more private. Then remove both Google addresses from `CSP` in `__init__.py`.
 - [ ] **AKT-19** · P2 · S · Smaller copies of photos for phones (`srcset`).
 - [ ] **AKT-20** · P2 · S · Keyboard and screen reader check of the booking path.
 - [ ] **AKT-21** · P2 · S · `robots.txt` and `sitemap.xml`, closed in demo mode.

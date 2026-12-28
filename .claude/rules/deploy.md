@@ -10,6 +10,7 @@ paths: ".github/**, pyproject.toml, .python-version, .env.example, src/aktivup/c
 - Default plan: a small server with a disk, Cloudflare Tunnel in front of it, the domain in Cloudflare. HTTPS is automatic and no port is open.
 - Cloudflare only: bookings move to D1 or a Durable Object and photos to R2. It is a big change of `db.py` and `images.py`, decide it as a separate task.
 - `AKTIVUP_PROXY=1` behind Cloudflare. The app trusts exactly one proxy: the tunnel must talk to waitress directly, without nginx or Caddy between them, or the spam limits will see one address for everyone.
+- Keep Rocket Loader and Web Analytics off in Cloudflare: they add scripts to the pages, and `CSP` blocks them.
 - One process only. `AKTIVUP_DEMO=0` only after the club agrees.
 
 **GitHub Actions**

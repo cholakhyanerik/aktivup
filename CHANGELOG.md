@@ -2,6 +2,23 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.3.0 - 2026-12-28
+
+### Added
+
+- Security: the browser runs only the files of the site and Google Fonts (`Content-Security-Policy`). A script or style from outside is blocked.
+- Tests: the exact policy, and that no template contains anything it blocks.
+
+### Changed
+
+- Trips: the positions of the peak labels moved from the tags to one style block with a one-time key. The page looks the same.
+- Checked on Windows: tests, the site and the agent hooks work there.
+
+### Fixed
+
+- Trips: a tap on the flag or the top of a peak opens the trip, as the text promises. Before, only the label did.
+- Trips on a phone: peak labels are high enough for a finger, Armenian labels do not touch the mountains or the edge of the picture.
+
 ## 0.2.2 - 2026-12-27
 
 ### Fixed

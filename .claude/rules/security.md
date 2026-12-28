@@ -15,4 +15,5 @@ paths: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 - Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates and anything that is not a picture. Never save the original file or its name.
 - Jinja escapes everything. Do not use `|safe` for data.
 - Names and phones never go to logs, error pages, URLs or tests.
+- `CSP` in `__init__.py` allows own files and Google Fonts only. Never add `unsafe-inline` or a foreign host for comfort.
 - Pages with personal data send `X-Robots-Tag: noindex`.

@@ -1,8 +1,10 @@
 import re
+from pathlib import Path
 from urllib.parse import unquote
 
 import pytest
 
+import aktivup
 from aktivup import i18n, store
 
 ANI = {"trip": "elbrus", "name": "Անի Թեստ", "phone": "094 11 22 33", "seats": "2", "channel": "wa"}
@@ -23,6 +25,33 @@ def test_pages_open_in_every_language(visitor, url, lang):
 def test_every_picture_is_in_the_project(visitor, url):
     pictures = set(re.findall(r'src="(/static/img/[^"]+)"', visitor.html(url)))
     assert pictures and all(visitor.get(picture).status_code == 200 for picture in pictures)
+
+
+def test_policy_allows_only_own_files_and_google_fonts(visitor):
+    assert visitor.get("/").headers["Content-Security-Policy"] == (
+        "default-src 'self'; style-src 'self' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'self'"
+    )
+
+
+def test_templates_have_nothing_the_policy_blocks():
+    """Шаблоны, а не страницы: так видны и те части, которые появляются только с данными."""
+    blocked = re.compile(
+        r"""\s(style|on\w+)=|<script(?! src="{{ url_for\('static')|<style(?! nonce="{{ nonce\(\) }}">)"""
+    )
+    files = list((Path(aktivup.__file__).parent / "templates").rglob("*.html"))
+    assert files and [file.name for file in files if blocked.search(file.read_text(encoding="utf-8"))] == []
+
+
+def test_style_key_matches_the_policy_and_is_new_every_time(visitor):
+    keys = set()
+    for _ in range(2):
+        response = visitor.get("/hikes")
+        [key] = re.findall(r'<style nonce="([^"]+)">', response.get_data(as_text=True))
+        assert f"'nonce-{key}'" in response.headers["Content-Security-Policy"]
+        keys.add(key)
+    assert len(keys) == 2
 
 
 def test_texts_do_not_clash_with_dict_methods(visitor):
