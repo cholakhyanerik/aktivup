@@ -35,4 +35,5 @@ def main() -> None:
     port = int(os.environ.get("AKTIVUP_PORT", "8000"))
     app = create_app()
     print(f"Сайт: http://{host}:{port}   Управление: http://{host}:{port}/admin", flush=True)
-    serve(app, host=host, port=port)
+    # waitress сам вырезает X-Forwarded-*; верить им или нет, решает ProxyFix в create_app
+    serve(app, host=host, port=port, clear_untrusted_proxy_headers=False)

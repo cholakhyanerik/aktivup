@@ -53,7 +53,8 @@ def create_app(config: dict | None = None) -> Flask:
     )
     app.config.update(config or {})
     if behind_proxy:
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+        # X-Forwarded-Host не берём: его может прислать посетитель, а туннель и так передаёт Host
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     db.init_app(app)
     cli.init_app(app)
@@ -107,6 +108,9 @@ def create_app(config: dict | None = None) -> Flask:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # год только https; без includeSubDomains: про другие сайты домена мы ничего не знаем
+        if behind_proxy and request.is_secure:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         if app.config["DEMO"] or request.path.startswith(("/admin", "/events", "/request")):
             response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response

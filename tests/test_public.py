@@ -1,11 +1,14 @@
 import re
 from pathlib import Path
+from threading import Thread
 from urllib.parse import unquote
+from urllib.request import Request, urlopen
 
 import pytest
+import waitress
 
 import aktivup
-from aktivup import i18n, store
+from aktivup import cli, create_app, i18n, store
 
 ANI = {"trip": "elbrus", "name": "Անի Թեստ", "phone": "094 11 22 33", "seats": "2", "channel": "wa"}
 
@@ -33,6 +36,43 @@ def test_policy_allows_only_own_files_and_google_fonts(visitor):
         "font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; "
         "form-action 'self'; frame-ancestors 'self'"
     )
+
+
+@pytest.mark.parametrize(
+    ("proxy", "scheme", "expected"),
+    [("1", "https", "max-age=31536000"), ("1", "http", None), ("0", "https", None)],
+)
+def test_https_is_remembered_only_behind_the_proxy(tmp_path, monkeypatch, proxy, scheme, expected):
+    monkeypatch.setenv("AKTIVUP_PROXY", proxy)
+    http = create_app({"TESTING": True, "DATA_DIR": tmp_path}).test_client()
+    for url in ("/", "/trip/none", "/static/css/site.css"):
+        response = http.get(url, headers={"X-Forwarded-Proto": scheme})
+        assert response.headers.get("Strict-Transport-Security") == expected, url
+
+
+def test_server_passes_what_the_proxy_says(tmp_path, monkeypatch):
+    """Через настоящий waitress: сам он вырезает X-Forwarded-*, и все посетители стали бы одним адресом."""
+    seen = {}
+
+    def serve(app, **options):
+        def spy(environ, start_response):
+            seen["environ"] = environ
+            return app(environ, start_response)
+
+        server = waitress.create_server(spy, **options | {"port": 0})
+        Thread(target=server.run, daemon=True).start()
+        said = {"X-Forwarded-For": "203.0.113.7", "X-Forwarded-Proto": "https"}
+        with urlopen(Request(f"http://127.0.0.1:{server.effective_port}/", headers=said), timeout=10) as page:
+            seen["headers"] = page.headers
+        server.close()
+
+    monkeypatch.setenv("AKTIVUP_PROXY", "1")
+    monkeypatch.setenv("AKTIVUP_DATA", str(tmp_path))
+    monkeypatch.setenv("AKTIVUP_HOST", "127.0.0.1")
+    monkeypatch.setattr(waitress, "serve", serve)
+    cli.main()
+    assert seen["environ"]["REMOTE_ADDR"] == "203.0.113.7"
+    assert "Strict-Transport-Security" in seen["headers"]
 
 
 def test_templates_have_nothing_the_policy_blocks():

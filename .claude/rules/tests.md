@@ -10,5 +10,5 @@ paths: "tests/**"
 - Every test has its own database in `tmp_path`. `instance/` is never touched.
 - Dates come from `store.today()`. A fixed date breaks the tests a month later.
 - A fixed bug gets a test that failed before the fix.
-- `limits.check` is off while testing.
+- `limits.check` is off while testing, only the `clock` fixture in `test_limits.py` turns it on.
 - `test_agents.py` checks the agent files: size, equal copies, frontmatter, hooks.

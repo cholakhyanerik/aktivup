@@ -22,6 +22,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-28: `Strict-Transport-Security` lasts one year, without `includeSubDomains` and `preload`: the domain is not bought yet and may get other sites.
 - 2026-12-27: the GitHub repository is public, the owner decided so. Everything in git is visible to everyone, this file too.
 - 2026-12-27: photos where a face can be recognised stay out of git until the club allows them (AKT-28): a public history cannot be taken back.
 - 2026-12-27: `uv audit` reports GHSA-rr9w-vmjp-9cg9 in Pillow 13.0.0, there is no fixed version. The site does not use `ImageMath`, so it is not affected. Update Pillow when a fix appears.

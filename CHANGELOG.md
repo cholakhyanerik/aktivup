@@ -2,6 +2,19 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.4.0 - 2026-12-28
+
+### Added
+
+- Security: behind Cloudflare the browser remembers for a year that the site opens only over https (`Strict-Transport-Security`). Without `AKTIVUP_PROXY=1` nothing changes.
+- Tests: a request through the real server, not only through the test client.
+
+### Fixed
+
+- `AKTIVUP_PROXY=1` had no effect with `uv run aktivup`: the server removed the headers of the proxy. All visitors would share one spam limit, and links for helpers would start with `http://`.
+- The link in the message for a helper always has the address of the site. A forged `X-Forwarded-Host` is ignored.
+- Limits for logins and bookings count a whole IPv6 network (/64) as one visitor. Before, a new address for every attempt went around them. Old counters no longer stay in memory.
+
 ## 0.3.0 - 2026-12-28
 
 ### Added

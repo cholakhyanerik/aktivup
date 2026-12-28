@@ -46,6 +46,14 @@ def added(app):
         return [trip for trip in store.trips() if trip["author_id"]]
 
 
+def test_helper_link_ignores_the_address_a_visitor_sends(request, monkeypatch):
+    monkeypatch.setenv("AKTIVUP_PROXY", "1")
+    club = request.getfixturevalue("club")
+    sent = {"X-Forwarded-Host": "evil.example", "X-Forwarded-Proto": "https"}
+    page = club.post("/admin/helpers", {"name": "Karen"}, headers=sent).get_data(as_text=True)
+    assert "https://localhost/events/" in page and "evil.example" not in page
+
+
 def test_helper_adds_an_event(app, helper, visitor, event):
     assert helper.post("/events/new", event).status_code == 200
     page = visitor.html("/hikes")

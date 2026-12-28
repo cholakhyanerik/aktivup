@@ -15,11 +15,9 @@ Nothing.
 
 ### Security
 
-- [ ] **AKT-4** · P1 · S · Send `Strict-Transport-Security` when `AKTIVUP_PROXY=1`. Done when: a test sees it behind the proxy and does not see it without.
 - [ ] **AKT-5** · P1 · S · Short privacy note under the booking form: what is stored, why, for how long. Three languages.
 - [ ] **AKT-6** · P1 · M · Delete names and phones some time after the trip. Done when: the club sets the number of days in settings and old bookings lose personal data.
 - [ ] **AKT-7** · P2 · S · Keep the helper id and a mark of the code in the session instead of the code itself.
-- [ ] **AKT-8** · P2 · S · Do not trust `X-Forwarded-Host` from visitors: it is used for the link in the helper message.
 
 ### Hosting
 
