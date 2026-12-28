@@ -2,6 +2,7 @@
 
 import hashlib
 import secrets
+import sqlite3
 from datetime import UTC, date, datetime, timedelta, timezone
 
 from flask import g
@@ -32,8 +33,8 @@ def settings() -> dict:
     return g.settings
 
 
-def set_setting(key: str, value: str) -> None:
-    db.get().execute(
+def set_setting(key: str, value: str, conn: sqlite3.Connection | None = None) -> None:
+    (conn or db.get()).execute(
         "INSERT INTO settings (key, value) VALUES (?, ?)"
         " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
         (key, value),
@@ -232,10 +233,14 @@ WHERE phone != '' AND ? >= MAX(
 """
 
 
-def forget_old() -> None:
+def forget(conn: sqlite3.Connection, days: int) -> None:
     """Стирает имена и телефоны, срок которых вышел. Сами заявки остаются: по ним считаются места."""
+    conn.execute(FORGET, ((today() - timedelta(days=days)).isoformat(),))
+
+
+def forget_old() -> None:
     if days := keep_days():
-        db.get().execute(FORGET, ((today() - timedelta(days=days)).isoformat(),))
+        forget(db.get(), days)
 
 
 def queue_position(item: dict) -> int:

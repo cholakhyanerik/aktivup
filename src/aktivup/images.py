@@ -1,11 +1,13 @@
 """Загруженные фото: проверяем, поворачиваем, уменьшаем и сохраняем как JPEG."""
 
+import re
 import secrets
 
 from flask import current_app
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_SIDE = 1600
+UPLOADED = re.compile(r"uploads/[0-9a-f]{24}\.jpg")  # так save() называет файлы, других мы не трогаем
 
 
 class BadImage(Exception):
@@ -26,5 +28,5 @@ def save(upload) -> str:
 
 
 def remove(file: str | None) -> None:
-    if file and file.startswith("uploads/"):
+    if file and UPLOADED.fullmatch(file):
         (current_app.config["UPLOADS"] / file.removeprefix("uploads/")).unlink(missing_ok=True)

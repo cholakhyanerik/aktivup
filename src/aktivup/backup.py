@@ -1,15 +1,24 @@
-"""Резервная копия: база и загруженные фото в одном zip."""
+"""Резервная копия: база и загруженные фото в одном zip. И восстановление из неё."""
 
 import os
 import sqlite3
+import zlib
 from contextlib import closing, suppress
 from datetime import datetime
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
-from flask import current_app
+import click
+from flask import current_app, g
 
-from . import db, store
+from . import db, images, store
+
+DATABASE = "aktivup.db"
+
+
+def check(conn: sqlite3.Connection) -> None:
+    if (state := conn.execute("PRAGMA quick_check").fetchone()[0]) != "ok":
+        raise sqlite3.DatabaseError(state)
 
 
 def snapshot() -> bytes:
@@ -19,8 +28,7 @@ def snapshot() -> bytes:
     """
     with closing(sqlite3.connect(":memory:")) as copy:
         db.get().backup(copy)
-        if (state := copy.execute("PRAGMA quick_check").fetchone()[0]) != "ok":
-            raise sqlite3.DatabaseError(state)
+        check(copy)
         return copy.serialize()
 
 
@@ -47,7 +55,7 @@ def save(folder: Path | None = None) -> Path:
     with open(part, "xb", opener=private) as file:  # x: чужой файл с таким именем не трогаем
         try:
             with ZipFile(file, "w", ZIP_DEFLATED) as archive:
-                archive.writestr("aktivup.db", data)
+                archive.writestr(DATABASE, data)
                 for photo in uploads.iterdir():
                     with suppress(FileNotFoundError):  # клуб удалил фото, пока шла копия
                         archive.write(photo, f"uploads/{photo.name}", ZIP_STORED)  # JPEG уже сжат
@@ -56,3 +64,95 @@ def save(folder: Path | None = None) -> Path:
             part.unlink()
             raise
     return part.rename(target)
+
+
+def unzip(file: str) -> ZipFile:
+    try:
+        return ZipFile(file)
+    except (RuntimeError, ValueError) as error:  # так zipfile отвечает на часть испорченных файлов
+        raise BadZipFile(str(error)) from error
+
+
+def read(archive: ZipFile) -> sqlite3.Connection:
+    """База из копии: проверенная, дополненная до нынешней версии сайта и только в памяти."""
+    try:
+        if damaged := archive.testzip():
+            raise BadZipFile(f"{damaged} повреждён")
+        if DATABASE not in archive.namelist():
+            raise BadZipFile(f"внутри нет {DATABASE}")
+        data = bytearray(archive.read(DATABASE))
+        if not data.startswith(b"SQLite format 3\0"):  # на пустом файле deserialize даёт MemoryError
+            raise BadZipFile(f"{DATABASE} не база SQLite")
+    except (zlib.error, EOFError, RuntimeError, ValueError) as error:  # RuntimeError: zip с паролем
+        raise BadZipFile(str(error)) from error
+    # В памяти нет WAL, и с его отметкой в заголовке SQLite базу не откроет. Менять эти два байта
+    # советует документация sqlite3_deserialize, иначе телефоны пришлось бы класть во временный файл.
+    if data[18:20] == b"\2\2":
+        data[18:20] = b"\1\1"
+    copy = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        copy.row_factory = sqlite3.Row
+        copy.deserialize(data)
+        copy.execute("PRAGMA secure_delete = ON")
+        check(copy)
+        parts = {(kind, name) for kind, name in copy.execute("SELECT type, name FROM sqlite_master")}
+        ours = {("table", name) for name in ("settings", "trips", "photos", "bookings")}
+        # триггеров на сайте нет: подложенный в чужую копию мог бы выносить телефоны на страницы
+        if not ours <= parts or any(kind in ("trigger", "view") for kind, _ in parts):
+            raise BadZipFile(f"{DATABASE} не от этого сайта")
+        db.migrate(copy)
+    except BaseException:
+        copy.close()
+        raise
+    return copy
+
+
+def apply_term(copy: sqlite3.Connection) -> None:
+    """Стирает в копии имена, срок которых вышел, пока она лежала.
+
+    Срок остаётся нынешний: он действует и для старых заявок. Из копии он нужен только новому сайту,
+    где его ещё не задавали. Иначе чужая копия сменила бы срок, и отмена стёрла бы лишние имена.
+    """
+    if (days := store.settings().get("keep_days")) is not None:
+        store.set_setting("keep_days", days, copy)
+    elif row := copy.execute("SELECT value FROM settings WHERE key = 'keep_days'").fetchone():
+        days = row["value"]
+    if days:
+        store.forget(copy, int(days))
+
+
+def version(conn: sqlite3.Connection) -> int:
+    """Меняется, только когда в базу пишет кто-то другой."""
+    return conn.execute("PRAGMA data_version").fetchone()[0]
+
+
+def restore(archive: ZipFile, copy: sqlite3.Connection) -> tuple[int, int]:
+    """Заменяет базу и фото. Возвращает, сколько фото вернулось и сколько их должно быть."""
+    uploads, conn = current_app.config["UPLOADS"], db.get()
+    apply_term(copy)
+    seen = version(conn)
+    old = {photo.name for photo in uploads.iterdir()}  # до save(): удалим только то, что в неё попало
+    click.echo(f"Прежние данные: {save()}. Внутри имена и телефоны: проверь сайт и удали этот файл.")
+    files = copy.execute("SELECT file FROM photos UNION SELECT image FROM trips")
+    used = {file.removeprefix("uploads/") for (file,) in files if images.UPLOADED.fullmatch(file)}
+    names = set(archive.namelist())
+    found = {name for name in used if f"uploads/{name}" in names}
+    extra = found - old  # не вышло: убираем фото, которые успели добавить
+    try:
+        # сначала фото, потом база: если прервать посередине, прежний сайт останется целым
+        for name in found:
+            photo, data = uploads / name, archive.read(f"uploads/{name}")
+            if not photo.exists() or photo.read_bytes() != data:
+                photo.write_bytes(data)
+        # если базу кто-то держит, здесь будет ошибка через 10 секунд, а backup() ждал бы вечно
+        with db.transaction():
+            if version(conn) != seen:
+                raise sqlite3.OperationalError("сайт успел принять изменения. Останови его и повтори")
+        copy.backup(conn)  # одна транзакция: сайт видит или прежнюю базу, или новую
+        g.pop("settings", None)
+        extra = old - used
+    finally:
+        for name in extra:
+            with suppress(OSError):  # Windows не удаляет файл, который сейчас кто-то смотрит
+                (uploads / name).unlink()
+    return len(found), len(used)

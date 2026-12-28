@@ -20,7 +20,6 @@ Nothing.
 
 ### Hosting
 
-- [ ] **AKT-10** · P1 · S · Command that restores a zip of `flask backup`, with a test: backup, restore, same bookings. Take only `aktivup.db` and `uploads/<name>.jpg` from the zip, never a path. Check the database as a file: `deserialize()` fails on it because of WAL. The zip has no `secret_key`: keep the one on the server. Requests deleted after the copy come back, say so.
 - [ ] **AKT-11** · P1 · S · Page `/healthz` that checks the database, for the server and the tunnel.
 - [ ] **AKT-12** · P1 · S · Start the app as a service after a reboot. Done when: the steps are in the `deploy.md` rules.
 - [ ] **AKT-13** · P1 · S · Cloudflare Tunnel to the app, `AKTIVUP_PROXY=1`. Done when: the log shows different visitor addresses, not one.

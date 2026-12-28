@@ -1,8 +1,10 @@
-"""Команды: запуск сервера, пароль для управления и резервная копия."""
+"""Команды: запуск сервера, пароль для управления, резервная копия и восстановление."""
 
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
+from zipfile import BadZipFile
 
 import click
 from flask import Flask, current_app
@@ -15,6 +17,7 @@ MIN_PASSWORD = 10
 def init_app(app: Flask) -> None:
     app.cli.add_command(set_password)
     app.cli.add_command(make_backup)
+    app.cli.add_command(restore_backup)
 
 
 @click.command("set-password")
@@ -50,6 +53,40 @@ def make_backup(folder: str | None) -> None:
     requests = sum(trip["requests"] for trip in store.trips())
     click.echo(f"База: {current_app.config['DATABASE']}, заявок: {requests}")
     click.echo("Внутри имена и телефоны: храни копию в закрытом месте и удаляй старые.")
+
+
+@click.command("restore")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False))
+@click.option("--yes", is_flag=True, help="Не спрашивать.")
+@with_appcontext
+def restore_backup(file: str, yes: bool) -> None:
+    """Вернуть базу и фото из копии, которую сделала команда backup.
+
+    Нынешние данные сначала сохраняются в такую же копию. На это время останови сайт.
+    """
+    from . import backup, db, store
+
+    try:
+        backup.check(db.get())
+    except sqlite3.Error as error:
+        folder = current_app.config["DATA_DIR"]
+        raise click.ClickException(
+            f"Повреждена нынешняя база, а не копия. Убери файлы aktivup.db* из {folder} и повтори."
+        ) from error
+    try:
+        with backup.unzip(file) as archive, closing(backup.read(archive)) as copy:
+            [requests] = copy.execute("SELECT COUNT(*) FROM bookings").fetchone()
+            now = sum(trip["requests"] for trip in store.trips())
+            click.echo(f"База: {current_app.config['DATABASE']}")
+            click.echo(f"Заявок сейчас: {now}, в копии: {requests}")
+            click.echo("Вернутся и удалённые с тех пор заявки и фото, и прежние пароль и коды помощников.")
+            click.echo("Меняли их из-за утечки? Сразу после восстановления поменяй ещё раз.")
+            if not yes:
+                click.confirm("Заменить все данные сайта данными из копии?", abort=True)
+            photos, expected = backup.restore(archive, copy)
+    except (OSError, sqlite3.Error, BadZipFile) as error:
+        raise click.ClickException(f"Восстановить не удалось: {error}") from error
+    click.echo(f"Готово. Заявок: {requests}, фото: {photos} из {expected}")
 
 
 def main() -> None:

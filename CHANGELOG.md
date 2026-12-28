@@ -2,6 +2,12 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.8.0 - 2026-12-28
+
+### Added
+
+- Command `flask restore`: brings back the database and photos from a zip of `flask backup`. It shows how many requests are on the site and in the copy, asks first, and saves the current data to `instance/backups/`, so a restore can be undone. A damaged or foreign zip changes nothing. Names and phones whose period has passed do not come back.
+
 ## 0.7.0 - 2026-12-28
 
 ### Added

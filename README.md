@@ -68,6 +68,9 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 
 - Names and phones: Admin → Settings, how many days after a trip they are deleted. Empty: never.
 - Backup: `uv run flask --app aktivup backup [folder]`, the site keeps working. Without a folder the zip goes to `instance/backups/`: copy it to another disk.
+- Restore: stop the site, then `uv run flask --app aktivup restore <zip>`. The current data is first saved to `instance/backups/`, delete that zip when everything is fine.
+- Everything is as on the day of the copy again: the old password and helper codes, deleted requests and photos. If you changed the password or codes because of a leak, change them again at once.
+- The database is broken and commands fail: move `aktivup.db*` out of `instance/`, then restore.
 - The zip has names and phones inside. Keep it private, delete old copies.
 - A copy got into wrong hands: set a new password and create new codes for helpers. The links of visitors to their requests are in the copy too.
 - Update: replace everything except `instance/`. The database updates itself at the start.

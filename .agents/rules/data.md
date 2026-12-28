@@ -21,13 +21,20 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql, src/akt
 - The current setting works for all requests, old ones too. A trip date moves the deadline: `forms.good_dates` limits dates, helpers cannot edit a past event with requests.
 - `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (`user_version` 1). A new table or column with personal data must be added to `FORGET`.
 
-**Backup**
+**Backup and restore**
 
 - `backup.py`: the database through the SQLite backup API into memory, then photos. This order matters: a photo added during the copy cannot be in the database without its file.
 - The command prints which database it copied: without `--env-file` or `AKTIVUP_DATA` it is another one.
-- `secret_key` is not in the zip: together with the password mark from the database it opens `/admin`. After a restore everyone signs in again.
+- `secret_key` is not in the zip: together with the password mark from the database it opens `/admin`. After a restore on a new server everyone signs in again.
 - A copy never goes into `uploads/` or `static/`: the site shows these folders to everyone.
-- New files in `instance/` that cannot be made again must be added to `backup.save()`.
+- New files in `instance/` that cannot be made again must be added to `backup.save()` and `backup.restore()`.
+- `restore()` first calls `save()`, then writes photos, then the database in one transaction. Stopped halfway, the old site still works and the added photos are removed. Only files that got into that saved copy are deleted from `uploads/`.
+- The database of a copy is opened in memory, so phones never lie in a temporary file. Memory has no WAL: `read()` changes bytes 18 and 19 of the header, as the SQLite documentation of `sqlite3_deserialize` advises.
+- `read()` checks everything before anything changes and brings an old copy to the current schema with `db.migrate()`.
+- `apply_term()` keeps the current `keep_days` of the site, the one from the copy is only for a new site. Otherwise a wrong copy with a short period would erase names when the restore is undone. Expired names are erased while the copy is still in memory: after the swap they would stay in the `-wal` file of a running site.
+- A write of the running site during the restore stops it (`PRAGMA data_version`), otherwise a new booking would be in neither database. `Connection.backup()` waits for a lock forever, so `db.transaction()` goes first.
+- From a zip only `aktivup.db` and photos with names of `images.save` are taken, and only photos the database uses. A database with triggers or views is refused: a new trigger or view in `schema.sql` needs a change in `read()`.
+- `secret_key` stays, the old password hash comes back, so old `/admin` sessions work again. The command warns about it before the question.
 
 **SQLite**
 

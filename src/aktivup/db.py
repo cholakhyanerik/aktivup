@@ -47,7 +47,6 @@ def init_app(app: Flask) -> None:
 
     conn = connect(app.config["DATABASE"])
     try:
-        conn.executescript((HERE / "schema.sql").read_text(encoding="utf-8"))
         migrate(conn)
         if not conn.execute("SELECT 1 FROM settings").fetchone():
             seed(conn)
@@ -56,7 +55,8 @@ def init_app(app: Flask) -> None:
 
 
 def migrate(conn: sqlite3.Connection) -> None:
-    """Дополняет базу, созданную прошлой версией сайта. Данные не трогает."""
+    """Создаёт таблицы или дополняет базу прошлой версии сайта. Данные не трогает."""
+    conn.executescript((HERE / "schema.sql").read_text(encoding="utf-8"))
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}
     if "author_id" not in columns:
         conn.execute("ALTER TABLE trips ADD COLUMN author_id INTEGER REFERENCES helpers (id)")

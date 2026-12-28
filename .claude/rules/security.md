@@ -12,7 +12,7 @@ paths: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 - Check length, range and allowed values on the server, even if HTML already limits them.
 - `limits.check()` protects logins and bookings. A new public form that writes data needs it too. One visitor is an IPv4 address or an IPv6 /64 network.
 - Redirects use only paths of this site, see `public.language`.
-- Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates and anything that is not a picture. Never save the original file or its name.
+- Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates and anything that is not a picture. Never save the original file or its name. `images.UPLOADED` is the only allowed form of a name: a path from a restored database must not delete a file outside `uploads/`.
 - Jinja escapes everything. Do not use `|safe` for data.
 - The texts `privacy`, `keep*` and `copies` in `locales/` promise what a booking stores, who sees it and for how long. Change them together with the code, in all three languages.
 - Names and phones never go to logs, error pages, URLs or tests.
