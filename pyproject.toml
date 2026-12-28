@@ -1,6 +1,6 @@
 [project]
 name = "aktivup"
-version = "0.9.0"
+version = "0.10.0"
 description = "Website of the Aktiv Up hiking club: trips, bookings, gallery and club admin"
 readme = "README.md"
 requires-python = ">=3.15.3"

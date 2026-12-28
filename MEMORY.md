@@ -22,6 +22,8 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-28: the server is Ubuntu or Debian with systemd, without Docker: one process and one folder with data do not need it. The restart check is a systemd timer with curl, not code inside the app: it also works when the whole process hangs.
+- 2026-12-28: there is no Linux on the owner's computer. Changes in `deploy/` were checked on GitHub: a temporary branch with its own `ci.yml`, started by `gh workflow run ci.yml --ref <branch>`, then deleted. It ran the steps of `deploy.md`, then killed, froze and stopped the site. A real reboot was not tested, only that the units are enabled.
 - 2026-12-28: `flask restore` brings back everything as on the day of the copy, also the old password and helper codes, and says so before it asks. Keeping some new values would give a mix nobody can predict. One exception is `keep_days`: the current period of the site stays, because it works for all requests, old ones too. The current data is always saved first, because a wrong zip is an easy mistake.
 - 2026-12-28: a backup zip has no `secret_key` and is not encrypted. With the key anyone who finds the copy could enter `/admin`; without it the copy still has names, phones and the links of visitors to their requests (AKT-39). The standard library cannot write encrypted zips, so keep copies in a private place.
 - 2026-12-28: automatic deletion of names and phones is off until the club chooses the number of days (AKT-38): it cannot be undone. Requests stay without a name, because seats and payments are counted from them.

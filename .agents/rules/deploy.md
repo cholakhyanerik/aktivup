@@ -1,7 +1,7 @@
 ---
 description: "Hosting on Cloudflare, GitHub Actions minutes, versions"
 trigger: glob
-globs: ".github/**, pyproject.toml, .python-version, .env.example, src/aktivup/cli.py"
+globs: "deploy/**, .github/**, pyproject.toml, .python-version, .env.example, src/aktivup/cli.py"
 ---
 # Deploy
 
@@ -19,6 +19,44 @@ globs: ".github/**, pyproject.toml, .python-version, .env.example, src/aktivup/c
 - `/healthz`: on the server ask `http://127.0.0.1:8000/healthz` (the app), from outside `https://<domain>/healthz` (the app and the tunnel). 503 means the database, no answer means the app or the tunnel. Allow 5 seconds for the answer: a locked database is an error after one.
 - A check every few minutes also runs the daily `store.forget_old()` on days without visitors.
 - One process only. `AKTIVUP_DEMO=0` only after the club agrees.
+
+**Server**
+
+Ubuntu or Debian with systemd. The code is in `/opt/aktivup`, the data in `/var/lib/aktivup`, settings in `/opt/aktivup/.env`. Install, as root:
+
+```sh
+apt-get install -y curl git sudo
+curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
+useradd --system --home-dir /var/lib/aktivup --shell /usr/sbin/nologin aktivup
+git clone https://github.com/cholakhyanerik/aktivup /opt/aktivup
+cd /opt/aktivup
+cp .env.example .env
+UV_PYTHON_INSTALL_DIR=/opt/python uv sync --locked --no-dev --compile-bytecode
+systemctl link /opt/aktivup/deploy/aktivup-health.service
+systemctl enable --now /opt/aktivup/deploy/aktivup.service /opt/aktivup/deploy/aktivup-health.timer
+```
+
+Commands (`set-password`, `backup`, `restore`) run as the user of the site. As root they leave files the site cannot write. After the installation run `set-password` first:
+
+```sh
+cd /opt/aktivup && sudo -u aktivup AKTIVUP_DATA=/var/lib/aktivup .venv/bin/flask --app aktivup backup
+```
+
+Update, after a backup:
+
+```sh
+cd /opt/aktivup && git pull --ff-only &&
+UV_PYTHON_INSTALL_DIR=/opt/python uv sync --locked --no-dev --compile-bytecode &&
+systemctl daemon-reload && systemctl restart aktivup
+```
+
+- The site starts after a reboot and 5 seconds after a crash. Every minute `aktivup-health.timer` asks `/healthz`: no answer three times in a row means a restart, a hung site is back in one or two minutes. 503 is an answer, a restart does not repair a database.
+- A restart clears the counters of `limits.py`, so nobody outside may be able to cause one. That is why waitress accepts 500 connections: cloudflared alone keeps up to 100 open.
+- `/opt/aktivup` belongs to root, never `chown` it to `aktivup`: root runs the units from there and puts values from `.env` into a shell command. Secrets in `.env` need `chmod 600`.
+- `systemctl stop aktivup` keeps the site stopped, the timer does not start it again. Do this before `restore`, then `systemctl start aktivup`.
+- Always give `UV_PYTHON_INSTALL_DIR`. Otherwise uv puts Python into `/root`, where the service cannot read it.
+- The units are links into `/opt/aktivup/deploy`, so `git pull` updates them.
+- The log: `journalctl -u aktivup -u aktivup-health`. Change `.env`, then `systemctl restart aktivup`.
 
 **GitHub Actions**
 

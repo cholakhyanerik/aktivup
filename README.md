@@ -77,6 +77,11 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 - Update: replace everything except `instance/`. The database updates itself at the start.
 - `instance/` needs a permanent disk. Never put it in git.
 
+## Server
+
+- Ubuntu or Debian: the steps to install and update are in [deploy.md](.claude/rules/deploy.md), section Server.
+- The site starts after a reboot and restarts when it does not answer.
+
 ## Before going public
 
 - [ ] https is on and `AKTIVUP_PROXY=1`
@@ -110,5 +115,6 @@ GitHub Actions runs the same checks for pull requests and pushes to `main`.
 src/aktivup/   application, templates, texts, styles
 tests/         tests
 scripts/       tools for AI agents
+deploy/        systemd service for a Linux server
 instance/      data, created at the first start
 ```

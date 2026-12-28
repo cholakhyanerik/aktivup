@@ -1,0 +1,32 @@
+# Сайт как служба systemd. Установка: .claude/rules/deploy.md, раздел Server.
+[Unit]
+Description=Aktiv Up website
+# падает снова и снова: всё равно пробуем, пока причину не исправят
+StartLimitIntervalSec=0
+
+[Service]
+User=aktivup
+WorkingDirectory=/opt/aktivup
+Environment=AKTIVUP_DATA=/var/lib/aktivup
+EnvironmentFile=/opt/aktivup/.env
+ExecStart=/opt/aktivup/.venv/bin/aktivup
+Restart=always
+RestartSec=5
+# как Ctrl+C: waitress сначала отвечает на уже принятые запросы
+KillSignal=SIGINT
+TimeoutStopSec=15
+
+# имена и телефоны читает только сайт, а сам он пишет только в свою папку
+StateDirectory=aktivup
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

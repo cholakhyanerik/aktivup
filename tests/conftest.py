@@ -1,10 +1,12 @@
 import re
 from datetime import timedelta
+from threading import Thread
 
 import pytest
+import waitress
 from werkzeug.security import generate_password_hash
 
-from aktivup import create_app, db, store
+from aktivup import cli, create_app, db, store
 
 PASSWORD = "gagat-na-meste"
 
@@ -68,3 +70,27 @@ def rows(app):
             return store.bookings()
 
     return read
+
+
+@pytest.fixture
+def real_server(tmp_path, monkeypatch):
+    """Запускает cli.main() на настоящем waitress и вызывает ask(server), пока он работает."""
+
+    def run(ask):
+        def serve(app, **options):
+            server = waitress.create_server(app, **options | {"port": 0})
+            thread = Thread(target=server.run, daemon=True)
+            thread.start()
+            try:
+                ask(server)
+            finally:
+                server.trigger.pull_trigger(server.close)  # закрывает его же поток, иначе гонка на сокете
+                thread.join(10)
+            assert not thread.is_alive()
+
+        monkeypatch.setattr(waitress, "serve", serve)
+        monkeypatch.setenv("AKTIVUP_DATA", str(tmp_path))
+        monkeypatch.setenv("AKTIVUP_HOST", "127.0.0.1")
+        cli.main()
+
+    return run

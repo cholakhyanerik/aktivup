@@ -75,7 +75,7 @@ Path rules load by themselves in Claude Code and Antigravity. In Gemini CLI open
 | `frontend.md` | `templates/`, `static/` |
 | `texts.md` | `locales/`, `i18n.py`, `links.py` |
 | `tests.md` | `tests/` |
-| `deploy.md` | `.github/`, `pyproject.toml`, `cli.py`, `.env.example` |
+| `deploy.md` | `deploy/`, `.github/`, `pyproject.toml`, `cli.py`, `.env.example` |
 | `agent-files.md` | this file, `.claude/`, `.agents/`, `.gemini/`, `scripts/` |
 
 - Skills: `finish-task`, `update-deps`, `check-site`.

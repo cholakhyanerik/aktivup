@@ -1,0 +1,16 @@
+# Сайт запущен, но не отвечает: перезапускаем. Ошибка 503 это тоже ответ, базу перезапуск не починит.
+[Unit]
+Description=Check that the Aktiv Up website answers
+# без curl каждая проверка кончалась бы перезапуском
+ConditionFileIsExecutable=/usr/bin/curl
+
+[Service]
+Type=oneshot
+Environment=AKTIVUP_HOST=127.0.0.1 AKTIVUP_PORT=8000
+EnvironmentFile=/opt/aktivup/.env
+# сайт остановили нарочно, например для restore: не трогаем
+ExecCondition=/usr/bin/systemctl is-active --quiet aktivup.service
+# три попытки: закрытый порт это около 20 секунд, сайт мог только что запуститься
+ExecStart=/bin/sh -c '/usr/bin/curl -s -o /dev/null -m 10 --retry 2 --retry-delay 10 --retry-connrefused http://${AKTIVUP_HOST}:${AKTIVUP_PORT}/healthz || { echo "<3>Сайт не отвечает, перезапускаю"; systemctl try-restart aktivup.service; }'
+# иначе в журнале три строки каждую минуту
+LogLevelMax=notice

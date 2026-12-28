@@ -2,6 +2,17 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.10.0 - 2026-12-28
+
+### Added
+
+- Files for a Linux server in `deploy/`: the site starts after a reboot, comes back 5 seconds after a crash and is restarted when it does not answer. Only the site can read its data.
+- Steps to install, update and restore on a server. Checked on Ubuntu 26.04.
+
+### Changed
+
+- The server accepts 500 open connections instead of 100, so a burst of visitors does not hide the site from the check.
+
 ## 0.9.0 - 2026-12-28
 
 ### Added

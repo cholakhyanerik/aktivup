@@ -100,4 +100,6 @@ def main() -> None:
     app = create_app()
     print(f"Сайт: http://{host}:{port}   Управление: http://{host}:{port}/admin", flush=True)
     # waitress сам вырезает X-Forwarded-*; верить им или нет, решает ProxyFix в create_app
-    serve(app, host=host, port=port, clear_untrusted_proxy_headers=False)
+    # Туннель держит до 100 открытых соединений. При обычном пределе 100 проверка /healthz не получила бы
+    # ответа и перезапустила бы рабочий сайт, а с ним обнулились бы счётчики в limits.py
+    serve(app, host=host, port=port, clear_untrusted_proxy_headers=False, connection_limit=500)

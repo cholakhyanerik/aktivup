@@ -1,14 +1,14 @@
 import re
+from contextlib import ExitStack, closing
+from http.client import HTTPConnection
 from pathlib import Path
-from threading import Thread
 from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 import pytest
-import waitress
 
 import aktivup
-from aktivup import cli, create_app, i18n, store
+from aktivup import create_app, i18n, store
 
 ANI = {"trip": "elbrus", "name": "Անի Թեստ", "phone": "094 11 22 33", "seats": "2", "channel": "wa"}
 
@@ -50,32 +50,41 @@ def test_https_is_remembered_only_behind_the_proxy(tmp_path, monkeypatch, proxy,
         assert response.headers.get("Strict-Transport-Security") == expected, url
 
 
-def test_server_passes_what_the_proxy_says(tmp_path, monkeypatch):
+def test_server_passes_what_the_proxy_says(real_server, monkeypatch):
     """Через настоящий waitress: сам он вырезает X-Forwarded-*, и все посетители стали бы одним адресом."""
     seen = {}
 
-    def serve(app, **options):
+    def ask(server):
+        app = server.application
+
         def spy(environ, start_response):
             seen["environ"] = environ
             return app(environ, start_response)
 
-        server = waitress.create_server(spy, **options | {"port": 0})
-        thread = Thread(target=server.run, daemon=True)
-        thread.start()
+        server.application = spy
         said = {"X-Forwarded-For": "203.0.113.7", "X-Forwarded-Proto": "https"}
         with urlopen(Request(f"http://127.0.0.1:{server.effective_port}/", headers=said), timeout=10) as page:
             seen["headers"] = page.headers
-        server.trigger.pull_trigger(server.close)  # закрывает его же поток, иначе гонка на сокете
-        thread.join(10)
-        assert not thread.is_alive()
 
     monkeypatch.setenv("AKTIVUP_PROXY", "1")
-    monkeypatch.setenv("AKTIVUP_DATA", str(tmp_path))
-    monkeypatch.setenv("AKTIVUP_HOST", "127.0.0.1")
-    monkeypatch.setattr(waitress, "serve", serve)
-    cli.main()
+    real_server(ask)
     assert seen["environ"]["REMOTE_ADDR"] == "203.0.113.7"
     assert "Strict-Transport-Security" in seen["headers"]
+
+
+def test_open_connections_do_not_hide_the_site_from_the_check(real_server):
+    """Туннель держит соединения после всплеска посетителей, а проверка всегда приходит по новому."""
+    answers = []
+
+    def ask(server):
+        with ExitStack() as opened:
+            for _ in range(110):
+                visitor = opened.enter_context(closing(HTTPConnection("127.0.0.1", server.effective_port, 5)))
+                visitor.request("GET", "/healthz")
+                answers.append(visitor.getresponse().read())
+
+    real_server(ask)
+    assert answers == [b"ok\n"] * 110
 
 
 def test_templates_have_nothing_the_policy_blocks():
