@@ -1,9 +1,12 @@
-"""Команды: запуск сервера и пароль для управления."""
+"""Команды: запуск сервера, пароль для управления и резервная копия."""
 
 import os
+import sqlite3
+from pathlib import Path
 
 import click
-from flask import Flask
+from flask import Flask, current_app
+from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
 
 MIN_PASSWORD = 10
@@ -11,6 +14,7 @@ MIN_PASSWORD = 10
 
 def init_app(app: Flask) -> None:
     app.cli.add_command(set_password)
+    app.cli.add_command(make_backup)
 
 
 @click.command("set-password")
@@ -23,6 +27,29 @@ def set_password(password: str) -> None:
         raise click.ClickException(f"Нужно не меньше {MIN_PASSWORD} символов.")
     store.set_setting("password", generate_password_hash(password))
     click.echo("Готово. Вход: /admin")
+
+
+@click.command("backup")
+@click.argument("folder", required=False, type=click.Path(file_okay=False))
+@with_appcontext
+def make_backup(folder: str | None) -> None:
+    """Сложить базу и фото в один zip. Сайт можно не останавливать.
+
+    FOLDER: куда положить копию. По умолчанию backups/ в папке с данными.
+    """
+    from . import backup, store
+
+    if folder == "":  # пустая переменная в скрипте: копия с телефонами легла бы в текущую папку
+        raise click.BadParameter("пустой путь к папке")
+    try:
+        file = backup.save(Path(folder) if folder else None)
+    except (OSError, sqlite3.Error) as error:
+        raise click.ClickException(f"Копия не сделана: {error}") from error
+    click.echo(f"Готово: {file} ({file.stat().st_size / 1024:.0f} КБ)")
+    # без --env-file команда возьмёт другую базу: пусть это будет видно
+    requests = sum(trip["requests"] for trip in store.trips())
+    click.echo(f"База: {current_app.config['DATABASE']}, заявок: {requests}")
+    click.echo("Внутри имена и телефоны: храни копию в закрытом месте и удаляй старые.")
 
 
 def main() -> None:

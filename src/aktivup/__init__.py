@@ -38,7 +38,8 @@ def secret_key(folder: Path) -> str:
 def create_app(config: dict | None = None) -> Flask:
     app = Flask(__name__)
     folder = Path((config or {}).get("DATA_DIR") or data_dir())
-    (folder / "uploads").mkdir(parents=True, exist_ok=True)
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)  # внутри имена и телефоны
+    (folder / "uploads").mkdir(exist_ok=True)
 
     behind_proxy = os.environ.get("AKTIVUP_PROXY", "0") == "1"
     app.config.update(

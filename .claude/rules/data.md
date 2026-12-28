@@ -20,6 +20,14 @@ paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql, src/akt
 - The current setting works for all requests, old ones too. A trip date moves the deadline: `forms.good_dates` limits dates, helpers cannot edit a past event with requests.
 - `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (`user_version` 1). A new table or column with personal data must be added to `FORGET`.
 
+**Backup**
+
+- `backup.py`: the database through the SQLite backup API into memory, then photos. This order matters: a photo added during the copy cannot be in the database without its file.
+- The command prints which database it copied: without `--env-file` or `AKTIVUP_DATA` it is another one.
+- `secret_key` is not in the zip: together with the password mark from the database it opens `/admin`. After a restore everyone signs in again.
+- A copy never goes into `uploads/` or `static/`: the site shows these folders to everyone.
+- New files in `instance/` that cannot be made again must be added to `backup.save()`.
+
 **SQLite**
 
 - `isolation_level=None`: transactions are opened only by `db.transaction()`. A single statement needs none.

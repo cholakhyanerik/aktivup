@@ -3,6 +3,13 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 instance/
+# copies made by `flask backup`: names and phones inside
+aktivup-*.zip
+aktivup-*.part
+aktivup-*/
+*.db
+*.db-wal
+*.db-shm
 # faces, no permission to publish yet: AKT-28
 src/aktivup/static/img/sign.jpg
 src/aktivup/static/img/yeranos.jpg

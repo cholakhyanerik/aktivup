@@ -2,6 +2,13 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.7.0 - 2026-12-28
+
+### Added
+
+- Command `flask backup`: the database and photos in one zip, while the site keeps working.
+- Booking: the text under the form says that deleted data stays in backup copies until the club deletes them.
+
 ## 0.6.0 - 2026-12-28
 
 ### Added

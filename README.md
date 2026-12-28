@@ -54,6 +54,7 @@ The site does not send messages by itself and does not take card payments.
 ## Settings
 
 Copy `.env.example` to `.env`, then start with `uv run --env-file .env aktivup`.
+All commands need the same: `uv run --env-file .env flask --app aktivup backup`. Without it they take the database in `instance/`.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -66,7 +67,9 @@ Copy `.env.example` to `.env`, then start with `uv run --env-file .env aktivup`.
 ## Data
 
 - Names and phones: Admin → Settings, how many days after a trip they are deleted. Empty: never.
-- Backup: stop the site and copy `instance/`.
+- Backup: `uv run flask --app aktivup backup [folder]`, the site keeps working. Without a folder the zip goes to `instance/backups/`: copy it to another disk.
+- The zip has names and phones inside. Keep it private, delete old copies.
+- A copy got into wrong hands: set a new password and create new codes for helpers. The links of visitors to their requests are in the copy too.
 - Update: replace everything except `instance/`. The database updates itself at the start.
 - `instance/` needs a permanent disk. Never put it in git.
 

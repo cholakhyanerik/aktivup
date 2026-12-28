@@ -119,7 +119,7 @@ def test_form_says_what_happens_to_personal_data(visitor, trip, lang):
     visitor.get(f"/lang/{lang}")
     [form] = re.findall(r'<form class="order".*?</form>', visitor.html(f"/book?trip={trip}"), re.DOTALL)
     texts = i18n.texts(lang)
-    assert f"{texts['privacy']} {texts['keep']}" in form
+    assert f"{texts['privacy']} {texts['keep']} {texts['copies']}" in form
 
 
 def test_booking_is_saved_and_takes_seats(visitor, rows):

@@ -5,7 +5,7 @@ Board in Jira/Trello style. Rules:
 - One task is one small result, S is under an hour, M is half a day. Bigger tasks get split.
 - P1 blocks version 1.0, P2 should be in it, P3 can wait.
 - Move a card to "In progress" when you start. **Delete it when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-38**.
+- New ids go on from the last number. Last used: **AKT-39**.
 
 ## In progress
 
@@ -16,16 +16,16 @@ Nothing.
 ### Security
 
 - [ ] **AKT-7** · P2 · S · Keep the helper id and a mark of the code in the session instead of the code itself.
+- [ ] **AKT-39** · P2 · S · Store only a hash of the booking `token`, like helper codes: then a leaked copy does not open or cancel requests. Old links must still work.
 
 ### Hosting
 
-- [ ] **AKT-9** · P1 · S · Command `flask backup`: a safe copy of the database (SQLite backup API) and uploads into one zip. A deleted request stays in old copies: check the text `privacy`.
-- [ ] **AKT-10** · P1 · S · Command that restores such a zip, with a test: backup, restore, same bookings.
+- [ ] **AKT-10** · P1 · S · Command that restores a zip of `flask backup`, with a test: backup, restore, same bookings. Take only `aktivup.db` and `uploads/<name>.jpg` from the zip, never a path. Check the database as a file: `deserialize()` fails on it because of WAL. The zip has no `secret_key`: keep the one on the server. Requests deleted after the copy come back, say so.
 - [ ] **AKT-11** · P1 · S · Page `/healthz` that checks the database, for the server and the tunnel.
 - [ ] **AKT-12** · P1 · S · Start the app as a service after a reboot. Done when: the steps are in the `deploy.md` rules.
 - [ ] **AKT-13** · P1 · S · Cloudflare Tunnel to the app, `AKTIVUP_PROXY=1`. Done when: the log shows different visitor addresses, not one.
 - [ ] **AKT-14** · P1 · S · Connect the domain, turn on "Always use HTTPS".
-- [ ] **AKT-15** · P2 · S · Daily automatic backup to R2, keep the last 14. Then the text `privacy` says how long a deleted request stays in the copies.
+- [ ] **AKT-15** · P2 · S · Daily automatic `flask backup` to R2 with the same `AKTIVUP_DATA` as the site, keep the last 14. Then the text `copies` under the booking form says 14 days.
 
 ### Pages
 

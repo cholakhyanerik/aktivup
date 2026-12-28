@@ -22,6 +22,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-28: a backup zip has no `secret_key` and is not encrypted. With the key anyone who finds the copy could enter `/admin`; without it the copy still has names, phones and the links of visitors to their requests (AKT-39). The standard library cannot write encrypted zips, so keep copies in a private place.
 - 2026-12-28: automatic deletion of names and phones is off until the club chooses the number of days (AKT-38): it cannot be undone. Requests stay without a name, because seats and payments are counted from them.
 - 2026-12-28: `Strict-Transport-Security` lasts one year, without `includeSubDomains` and `preload`: the domain is not bought yet and may get other sites.
 - 2026-12-27: the GitHub repository is public, the owner decided so. Everything in git is visible to everyone, this file too.
