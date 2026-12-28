@@ -39,6 +39,16 @@ def transaction():
     conn.execute("COMMIT")
 
 
+def probe() -> None:
+    """Ошибка, если в базу нельзя писать. Сама ничего не меняет.
+
+    Именно UPDATE: для файла «только чтение» BEGIN IMMEDIATE молча открывает чтение и ошибки не даёт.
+    """
+    conn = get()
+    conn.execute("PRAGMA busy_timeout = 1000")  # иначе у занятой базы четыре проверки заняли бы все потоки
+    conn.execute("UPDATE bookings SET paid = paid WHERE id = -1")
+
+
 def init_app(app: Flask) -> None:
     @app.teardown_appcontext
     def close(_error=None):

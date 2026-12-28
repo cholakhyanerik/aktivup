@@ -20,8 +20,7 @@ Nothing.
 
 ### Hosting
 
-- [ ] **AKT-11** · P1 · S · Page `/healthz` that checks the database, for the server and the tunnel.
-- [ ] **AKT-12** · P1 · S · Start the app as a service after a reboot. Done when: the steps are in the `deploy.md` rules.
+- [ ] **AKT-12** · P1 · S · Start the app as a service after a reboot, restart it when `/healthz` does not answer. Done when: the steps are in the `deploy.md` rules.
 - [ ] **AKT-13** · P1 · S · Cloudflare Tunnel to the app, `AKTIVUP_PROXY=1`. Done when: the log shows different visitor addresses, not one.
 - [ ] **AKT-14** · P1 · S · Connect the domain, turn on "Always use HTTPS".
 - [ ] **AKT-15** · P2 · S · Daily automatic `flask backup` to R2 with the same `AKTIVUP_DATA` as the site, keep the last 14. Then the text `copies` under the booking form says 14 days.

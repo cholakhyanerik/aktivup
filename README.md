@@ -27,6 +27,7 @@ Notes:
 
 - The first start fills the database from `src/aktivup/seed.json`.
 - uv does not know Python 3.15.3: run `uv self update`.
+- Monitoring: `/healthz` answers `ok`, or error 503 when the site cannot save bookings. The reason is in the log.
 - Development with reload: `uv run flask --app aktivup run --debug`
 
 ## Who can do what

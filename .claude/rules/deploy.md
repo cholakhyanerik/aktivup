@@ -15,6 +15,8 @@ paths: ".github/**, pyproject.toml, .python-version, .env.example, src/aktivup/c
 - The site takes its address from `Host`. Do not set another `httpHostHeader` in the tunnel, `X-Forwarded-Host` is ignored.
 - Turn on `AKTIVUP_PROXY=1` only when https works for good: browsers that saw `Strict-Transport-Security` refuse plain http for a year. HSTS in the Cloudflare panel stays off, the app sends it.
 - Keep Rocket Loader and Web Analytics off in Cloudflare: they add scripts to the pages, and `CSP` blocks them.
+- `/healthz`: on the server ask `http://127.0.0.1:8000/healthz` (the app), from outside `https://<domain>/healthz` (the app and the tunnel). 503 means the database, no answer means the app or the tunnel. Allow 5 seconds for the answer: a locked database is an error after one.
+- A check every few minutes also runs the daily `store.forget_old()` on days without visitors.
 - One process only. `AKTIVUP_DEMO=0` only after the club agrees.
 
 **GitHub Actions**

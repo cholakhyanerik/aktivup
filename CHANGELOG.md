@@ -2,6 +2,12 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.9.0 - 2026-12-28
+
+### Added
+
+- Page `/healthz` for the server and monitoring: `ok` when the site can save a booking, error 503 when the database is broken, missing, locked or read-only. The reason is only in the log.
+
 ## 0.8.0 - 2026-12-28
 
 ### Added

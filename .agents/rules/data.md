@@ -40,6 +40,8 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql, src/akt
 
 - `isolation_level=None`: transactions are opened only by `db.transaction()`. A single statement needs none.
 - The connection lives for one request in `g`. Foreign keys are on, the journal is WAL.
+- `BEGIN IMMEDIATE` on a read-only file gives no error, SQLite silently opens a reading transaction. To find out if writing works, write: see `db.probe()`.
+- On Linux `-wal` and `-shm` get the permissions of the database file. After a read-only disk or a wrong `chmod` fix all three files, not only `aktivup.db`.
 - Values always go through `?`. Only table and column names from the code may be put into the SQL text.
 - One query for a list, no query per row. `TRIPS` in `store.py` already counts seats, queue and payments.
 

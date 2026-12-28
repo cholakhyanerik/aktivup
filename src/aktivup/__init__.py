@@ -8,7 +8,7 @@ from flask import Flask, abort, g, render_template, request, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import cli, db, i18n, links, store
-from .views import admin, events, public
+from .views import admin, events, health, public
 
 # только свои файлы и Google Fonts; {nonce} пропускает <style> с ключом этой страницы
 CSP = (
@@ -62,6 +62,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(public.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(events.bp)
+    app.register_blueprint(health.bp)
 
     forgotten = None
 
