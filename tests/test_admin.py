@@ -79,7 +79,9 @@ def test_new_trip_with_picture_appears_on_the_site(app, club, visitor):
     assert "Արագած" in page and "10\u00a0000\u00a0֏" in page
     [file] = app.config["UPLOADS"].iterdir()
     assert max(Image.open(file).size) == 1600
-    assert visitor.get(f"/uploads/{file.name}").status_code == 200
+    response = visitor.get(f"/uploads/{file.name}")
+    assert response.status_code == 200
+    assert response.cache_control.s_maxage == 3600, "удалённое фото исчезает из Cloudflare за час"
 
 
 def test_trip_with_wrong_dates_is_refused(club):

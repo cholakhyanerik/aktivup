@@ -15,6 +15,8 @@ RestartSec=5
 # как Ctrl+C: waitress сначала отвечает на уже принятые запросы
 KillSignal=SIGINT
 TimeoutStopSec=15
+# адрес /request/… это личная ссылка посетителя, в журнале ей не место
+LogFilterPatterns=~/request/
 
 # имена и телефоны читает только сайт, а сам он пишет только в свою папку
 StateDirectory=aktivup

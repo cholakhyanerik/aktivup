@@ -41,8 +41,8 @@ Nothing.
 
 Only the owner can buy. First look in the Cloudflare account if a domain is already there. Everything else is ready and checked with a temporary tunnel: follow `deploy.md`, sections Server and Cloudflare.
 
-- [ ] **AKT-13** · P1 · S · Server and tunnel. Needs a small server with Ubuntu (1 GB of memory is enough, Cloudflare does not sell such servers), and access to it. The Cloudflare account is connected, see `MEMORY.md`. Done when: `https://<domain>/healthz` says `ok`.
-- [ ] **AKT-14** · P1 · S · Settings of the domain, items 2 to 7 of section Cloudflare. Needs a domain in Cloudflare. Done when: `scripts/check_live.py` says OK on the server with `--limits` and then on another computer.
+- [ ] **AKT-13** · P1 · S · Server. Needs a small server with Ubuntu (1 GB of memory is enough, Cloudflare does not sell such servers) and access to it. The Cloudflare account is connected, see `MEMORY.md`. Done when: section Server is done and `/healthz` says `ok` on the server itself. Do not open the address yet.
+- [ ] **AKT-14** · P1 · S · Domain and tunnel, section Cloudflare, steps 1 to 10 in this order. Needs a domain in Cloudflare. Done when: `scripts/check_live.py` says OK on the server with `--limits` and then on another computer.
 
 ## Waiting for the club
 

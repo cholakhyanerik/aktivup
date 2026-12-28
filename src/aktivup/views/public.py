@@ -144,7 +144,9 @@ def language(code):
 
 @bp.get("/uploads/<name>")
 def upload(name):
-    return send_from_directory(current_app.config["UPLOADS"], name, max_age=31536000)
+    response = send_from_directory(current_app.config["UPLOADS"], name, max_age=31536000)
+    response.cache_control.s_maxage = 3600  # иначе Cloudflare год показывал бы фото, которое клуб удалил
+    return response
 
 
 # ---------- помощники ----------

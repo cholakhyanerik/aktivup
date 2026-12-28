@@ -2,6 +2,18 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.11.1 - 2026-12-28
+
+### Fixed
+
+- A photo deleted by the club leaves Cloudflare within an hour, not within a year.
+- Private links of visitors no longer get into the log of the server when a request fails.
+- `scripts/check_live.py` no longer says OK when the login page is broken. It also checks that Cloudflare stops a flood of requests.
+
+### Changed
+
+- Steps for the domain: the site is opened last, when https and all protection already work. New steps against slow requests and for a leaked token.
+
 ## 0.11.0 - 2026-12-28
 
 ### Added

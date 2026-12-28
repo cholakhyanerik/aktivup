@@ -3,19 +3,21 @@
     uv run python scripts/check_live.py https://example.com
     uv run python scripts/check_live.py https://example.com --limits
 
---limits also types 11 wrong helper codes: this address cannot log in for 15 minutes. Run it on the
-server, then run the plain check on another computer. If its login is closed too, the site sees all
-visitors as one address.
+--limits also types 11 wrong helper codes and asks 80 pages at once: this address cannot log in for
+15 minutes. Run it on the server, then within 15 minutes and without a restart of the site run the
+plain check on another computer. If its login is closed too, the site sees all visitors as one address.
 """
 
 import re
 import sys
-from urllib.error import HTTPError
+from concurrent.futures import ThreadPoolExecutor
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 LOGIN = "/events/login"
 ATTEMPTS = 11  # one more than views/events.py allows
+FLOOD = 80  # twice the rate limiting rule of Cloudflare
 
 
 class Stay(HTTPRedirectHandler):
@@ -60,6 +62,8 @@ def checks(site: Site, limits: bool = False):
     if host.count(".") == 1:
         www = site.ask("/hikes", base=f"https://www.{host}")
         yield "www leads to the main address", moved(www, f"https://{host}/hikes")
+    else:
+        yield f"(www is not checked: {host} is not a main domain)", True
     status, headers, page = site.ask("/book")
     yield (
         "AKTIVUP_PROXY=1 and nobody changes our https header",
@@ -71,18 +75,25 @@ def checks(site: Site, limits: bool = False):
     if limits:
         # a new false address every time: only the last one, written by Cloudflare, may count
         answers = [site.wrong_code(**{"X-Forwarded-For": f"203.0.113.{n}"}) for n in range(ATTEMPTS)]
-        yield "guessing codes stops, a false address does not help", answers[0] != 429 and answers[-1] == 429
+        yield "guessing codes stops, a false address does not help", (answers[0], answers[-1]) == (200, 429)
+        with ThreadPoolExecutor(20) as visitors:  # the site itself never answers 429 here
+            flood = [*visitors.map(lambda _: site.ask("/healthz")[0], range(FLOOD))]
+        yield "Cloudflare stops a flood of requests", 429 in flood
     else:
-        yield "login is open for this address", site.wrong_code() != 429
+        yield "login is open for this address", site.wrong_code() == 200
 
 
 def main() -> int:
     match sys.argv[1:]:
         case [base] | [base, "--limits"] if base.startswith("https://"):
             fine = True
-            for name, good in checks(Site(base), limits="--limits" in sys.argv):
-                print("OK  " if good else "FAIL", name, flush=True)
-                fine &= good
+            try:
+                for name, good in checks(Site(base), limits="--limits" in sys.argv):
+                    print("OK  " if good else "FAIL", name, flush=True)
+                    fine &= good
+            except (URLError, TimeoutError) as error:
+                print("FAIL no answer:", error)
+                return 1
             return 0 if fine else 1
     print(__doc__)
     return 2

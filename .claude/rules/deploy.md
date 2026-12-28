@@ -13,7 +13,7 @@ paths: "deploy/**, scripts/check_live.py, .github/**, pyproject.toml, .python-ve
 - waitress removes `X-Forwarded-*` by default, `cli.py` turns that off and `ProxyFix` decides whom to trust. The test client skips waitress: check proxy changes through `cli.main()`, as `test_server_passes_what_the_proxy_says` does.
 - With `AKTIVUP_PROXY=1` keep `AKTIVUP_HOST=127.0.0.1`: whoever reaches waitress past the tunnel can forge an address and go around the limits.
 - The site takes its address from `Host`. Do not set another `httpHostHeader` in the tunnel, `X-Forwarded-Host` is ignored.
-- Turn on `AKTIVUP_PROXY=1` only when https works for good: browsers that saw `Strict-Transport-Security` refuse plain http for a year. HSTS in the Cloudflare panel stays off, the app sends it.
+- `AKTIVUP_PROXY=1` belongs to a domain where https works for good: browsers that saw `Strict-Transport-Security` refuse plain http for a year. The app sends it only over https. HSTS in the Cloudflare panel stays off.
 - Keep Rocket Loader and Web Analytics off in Cloudflare: they add scripts to the pages, and `CSP` blocks them.
 - `/healthz`: on the server ask `http://127.0.0.1:8000/healthz` (the app), from outside `https://<domain>/healthz` (the app and the tunnel). 503 means the database, no answer means the app or the tunnel. Allow 5 seconds for the answer: a locked database is an error after one.
 - A check every few minutes also runs the daily `store.forget_old()` on days without visitors.
@@ -21,7 +21,7 @@ paths: "deploy/**, scripts/check_live.py, .github/**, pyproject.toml, .python-ve
 
 **Server**
 
-Ubuntu or Debian with systemd. The code is in `/opt/aktivup`, the data in `/var/lib/aktivup`, settings in `/opt/aktivup/.env`. Install, as root:
+Ubuntu 24.04, Debian 13 or newer. The code is in `/opt/aktivup`, the data in `/var/lib/aktivup`, settings in `/opt/aktivup/.env`. Install, as root:
 
 ```sh
 apt-get install -y curl git sudo
@@ -59,7 +59,20 @@ systemctl daemon-reload && systemctl restart aktivup
 
 **Cloudflare**
 
-The tunnel is managed in Cloudflare (dashboard or API), the server has only its token. After the Server section, as root:
+The tunnel is managed in Cloudflare (dashboard or API), the server has only its token. **The address is opened last:** before that a password would travel without https, and all visitors would share one limit.
+
+1. The domain is in Cloudflare and its Universal certificate is Active. A new domain waits from 15 minutes to 24 hours.
+2. SSL/TLS, Edge Certificates: "Always Use HTTPS" on, HSTS off.
+3. Rate limiting rule (the free plan has one, 10 seconds): `not starts_with(http.request.uri.path, "/static/") and not starts_with(http.request.uri.path, "/uploads/")`, 40 requests in 10 seconds from one IP, block for 10 seconds.
+4. Configuration rule for all requests: Request Body Buffering "Full". Otherwise about 500 unfinished requests fill waitress, and the health check restarts the site.
+5. `www`: a proxied DNS record `AAAA www 100::` and a redirect rule, wildcard `https://www.*` to `https://${1}`, 301, keep the query string.
+6. Off, because they change pages or add scripts: Rocket Loader, Web Analytics, Bot Fight Mode, Email Address Obfuscation (on by default).
+7. "Remove visitor IP headers" and "Pseudo IPv4" stay off: the limits need the real address.
+8. On the server `AKTIVUP_PROXY=1` in `/opt/aktivup/.env` and `systemctl restart aktivup`.
+9. A tunnel `aktivup` without routes, its token on the server, see below.
+10. The last step opens the site: published application `<domain>` to `http://127.0.0.1:8000`. Leave every other option of the route empty.
+
+Install the tunnel after the Server section, as root:
 
 ```sh
 curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
@@ -74,21 +87,19 @@ Paste the token of the tunnel, press Enter and Ctrl+D. The last command fails if
 systemctl enable --now /opt/aktivup/deploy/aktivup-tunnel.service
 ```
 
-Settings of the domain, in this order:
+Then check the site from outside, all lines must be OK on both computers:
 
-1. Tunnel `aktivup`, published application `<domain>` to `http://127.0.0.1:8000`. Leave every other option of the route empty.
-2. SSL/TLS, Edge Certificates: "Always Use HTTPS" on, HSTS off. A new domain waits for its certificate, open `https://<domain>/healthz` first.
-3. `AKTIVUP_PROXY=1` in `/opt/aktivup/.env`, `systemctl restart aktivup`. Not before https works: see `Strict-Transport-Security` above.
-4. `www`: a proxied DNS record `AAAA www 100::` and a redirect rule, wildcard `https://www.*` to `https://${1}`, 301, keep the query string.
-5. Rate limiting rule (the free plan has one, 10 seconds): `not starts_with(http.request.uri.path, "/static/") and not starts_with(http.request.uri.path, "/uploads/")`, 40 requests in 10 seconds from one IP, block for 10 seconds.
-6. Off, because they add scripts and `CSP` blocks them: Rocket Loader, Web Analytics, Bot Fight Mode.
-7. "Remove visitor IP headers" and "Pseudo IPv4" stay off: the limits need the real address.
+- On the server: `cd /opt/aktivup && .venv/bin/python scripts/check_live.py https://<domain> --limits`. Never `uv run` there: it installs the development packages into the live site.
+- On another computer within 15 minutes, without a restart in between: `uv run python scripts/check_live.py https://<domain>`.
+- Once on the real domain: hold 505 POST requests with an unfinished body, `/healthz` must still answer. A quick tunnel cannot show this, it allows 200 requests.
 
-Then check it from outside: `uv run python scripts/check_live.py https://<domain>`. With `--limits` on the server first, without it on another computer after that: all lines must be OK on both.
+Later:
 
 - Never use `cloudflared service install <token>`: the token stays in the command line, every user of the server sees it.
-- The token leaked: refresh it in the settings of the tunnel, put the new one into the file, `systemctl restart aktivup-tunnel`.
-- Update: `apt-get install -y --only-upgrade cloudflared && systemctl restart aktivup-tunnel`.
+- The token leaked: a thief can serve a false copy of the site. "Rotate token" with "Also disconnect existing replicas" (API: rotate, then `DELETE .../cfd_tunnel/<id>/connections`), a new token file, `systemctl restart aktivup-tunnel`. Then a new club password and new helper codes.
+- Update: `apt-get update && apt-get install -y --only-upgrade cloudflared && systemctl restart aktivup-tunnel`.
+- A photo deleted by the club leaves Cloudflare within an hour (`s-maxage`). Faster: Purge Cache, Custom Purge, its address.
+- `LogFilterPatterns` in both units keeps private links `/request/<token>` out of the journal. It needs systemd 253: Ubuntu 24.04 or Debian 13, not older.
 
 **GitHub Actions**
 

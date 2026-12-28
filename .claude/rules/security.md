@@ -15,7 +15,8 @@ paths: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 - Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates and anything that is not a picture. Never save the original file or its name. `images.UPLOADED` is the only allowed form of a name: a path from a restored database must not delete a file outside `uploads/`.
 - Jinja escapes everything. Do not use `|safe` for data.
 - The texts `privacy`, `keep*` and `copies` in `locales/` promise what a booking stores, who sees it and for how long. Change them together with the code, in all three languages.
-- Names and phones never go to logs, error pages, URLs or tests.
+- Names and phones never go to logs, error pages, URLs or tests. The same for private links `/request/<token>`.
+- Personal data and photos in a cache outlive a deletion: `s-maxage` of `/uploads/` is one hour.
 - `CSP` in `__init__.py` allows own files and Google Fonts only. Never add `unsafe-inline` or a foreign host for comfort.
 - `Strict-Transport-Security` goes out only with `AKTIVUP_PROXY=1` and over https. Do not add `includeSubDomains` or `preload`: they decide for other sites of the domain.
 - Pages with personal data send `X-Robots-Tag: noindex`.
