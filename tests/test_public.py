@@ -110,6 +110,14 @@ def test_filter_by_country(visitor):
     assert "/trip/kazbek" in page and '<h2><a href="/trip/elbrus"' not in page
 
 
+@pytest.mark.parametrize("lang", ["hy", "ru", "en"])
+@pytest.mark.parametrize("trip", ["elbrus", "kazbek"], ids=["free", "full"])
+def test_form_says_what_happens_to_personal_data(visitor, trip, lang):
+    visitor.get(f"/lang/{lang}")
+    [form] = re.findall(r'<form class="order".*?</form>', visitor.html(f"/book?trip={trip}"), re.DOTALL)
+    assert i18n.texts(lang)["privacy"] in form
+
+
 def test_booking_is_saved_and_takes_seats(visitor, rows):
     page = visitor.post("/book", ANI).get_data(as_text=True)
     [item] = rows()

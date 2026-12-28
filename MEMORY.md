@@ -22,6 +22,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-28: the privacy text names no number of days, because nothing is deleted automatically yet and the club has not chosen a period (AKT-6). It says what is true now: until the club deletes the data.
 - 2026-12-28: `Strict-Transport-Security` lasts one year, without `includeSubDomains` and `preload`: the domain is not bought yet and may get other sites.
 - 2026-12-27: the GitHub repository is public, the owner decided so. Everything in git is visible to everyone, this file too.
 - 2026-12-27: photos where a face can be recognised stay out of git until the club allows them (AKT-28): a public history cannot be taken back.

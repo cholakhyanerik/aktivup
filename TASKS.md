@@ -15,19 +15,18 @@ Nothing.
 
 ### Security
 
-- [ ] **AKT-5** · P1 · S · Short privacy note under the booking form: what is stored, why, for how long. Three languages.
-- [ ] **AKT-6** · P1 · M · Delete names and phones some time after the trip. Done when: the club sets the number of days in settings and old bookings lose personal data.
+- [ ] **AKT-6** · P1 · M · Delete names and phones some time after the trip. Done when: the club sets the number of days in settings, old bookings lose personal data, and the text `privacy` under the booking form names the period.
 - [ ] **AKT-7** · P2 · S · Keep the helper id and a mark of the code in the session instead of the code itself.
 
 ### Hosting
 
-- [ ] **AKT-9** · P1 · S · Command `flask backup`: a safe copy of the database (SQLite backup API) and uploads into one zip.
+- [ ] **AKT-9** · P1 · S · Command `flask backup`: a safe copy of the database (SQLite backup API) and uploads into one zip. A deleted request stays in old copies: check the text `privacy`.
 - [ ] **AKT-10** · P1 · S · Command that restores such a zip, with a test: backup, restore, same bookings.
 - [ ] **AKT-11** · P1 · S · Page `/healthz` that checks the database, for the server and the tunnel.
 - [ ] **AKT-12** · P1 · S · Start the app as a service after a reboot. Done when: the steps are in the `deploy.md` rules.
 - [ ] **AKT-13** · P1 · S · Cloudflare Tunnel to the app, `AKTIVUP_PROXY=1`. Done when: the log shows different visitor addresses, not one.
 - [ ] **AKT-14** · P1 · S · Connect the domain, turn on "Always use HTTPS".
-- [ ] **AKT-15** · P2 · S · Daily automatic backup to R2, keep the last 14.
+- [ ] **AKT-15** · P2 · S · Daily automatic backup to R2, keep the last 14. Then the text `privacy` says how long a deleted request stays in the copies.
 
 ### Pages
 

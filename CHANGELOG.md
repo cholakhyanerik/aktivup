@@ -2,6 +2,12 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.0 - 2026-12-28
+
+### Added
+
+- Booking: a short text under the form says what personal data the site stores, why, who sees it, for how long and how to have it deleted. In Armenian, Russian and English.
+
 ## 0.4.0 - 2026-12-28
 
 ### Added

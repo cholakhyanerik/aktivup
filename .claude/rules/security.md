@@ -14,6 +14,7 @@ paths: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 - Redirects use only paths of this site, see `public.language`.
 - Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates and anything that is not a picture. Never save the original file or its name.
 - Jinja escapes everything. Do not use `|safe` for data.
+- The text `privacy` in `locales/` promises what a booking stores, who sees it and for how long. Change it together with the code, in all three languages.
 - Names and phones never go to logs, error pages, URLs or tests.
 - `CSP` in `__init__.py` allows own files and Google Fonts only. Never add `unsafe-inline` or a foreign host for comfort.
 - `Strict-Transport-Security` goes out only with `AKTIVUP_PROXY=1` and over https. Do not add `includeSubDomains` or `preload`: they decide for other sites of the domain.
