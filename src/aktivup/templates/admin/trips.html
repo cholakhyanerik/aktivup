@@ -8,7 +8,7 @@
   {% for trip in trips %}
   <li>
     <img src="{{ trip.image|image }}" alt="">
-    <div><b>{{ trip|tr('name') }}</b><small>{{ trip|dates }}{% if trip.date_from %} {{ trip.date_from[:4] }}{% endif %} · {{ trip.price|money if trip.price else t.tbc }} · {{ trip|left }}{% if trip.past %} · {{ a.past }}{% endif %}{% if trip.hidden %} · {{ a.hidden }}{% endif %}{% if trip.author %} · {{ a.h_by.format(name=trip.author) }}{% endif %}</small></div>
+    <div><b>{{ trip|tr('name') }}</b><small>{{ trip|dates }}{% if trip.date_from %} {{ trip|years }}{% endif %} · {{ trip.price|money if trip.price else t.tbc }} · {{ trip|left }}{% if trip.past %} · {{ a.past }}{% endif %}{% if trip.hidden %} · {{ a.hidden }}{% endif %}{% if trip.author %} · {{ a.h_by.format(name=trip.author) }}{% endif %}</small></div>
     <a class="btn small outline" href="{{ url_for('admin.trip', trip_id=trip.id) }}">{{ a.edit }}</a>
   </li>
   {% endfor %}

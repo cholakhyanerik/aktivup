@@ -2,6 +2,7 @@
 
 import sqlite3
 from contextlib import contextmanager
+from hashlib import sha256
 from pathlib import Path
 
 from flask import Flask, current_app, g
@@ -9,6 +10,21 @@ from flask import Flask, current_app, g
 HERE = Path(__file__).parent
 # Новый сайт пустой: походы, фото и новости клуб добавляет сам. Без контактов не работали бы кнопки чатов
 CONTACTS = {"whatsapp": "37494807615", "instagram": "aktivup_hiking_club", "payment": ""}
+
+# До 0.13.0 новый сайт создавался с примерами походов. Это отпечатки их записей, см. drop_samples()
+SAMPLES = {
+    "544a4d899e17dbb2",
+    "3ea340070ba5c906",
+    "31f1142bce06f914",
+    "d56932cba792ef88",
+    "2077da9dbc6b9a90",
+    "2664be11b5e6f2af",
+    "cef6490ceef26a96",
+    "495a499f57234e5b",
+    "4884516b7e7810b8",
+}
+SAMPLE_FIELDS = """id, name_hy, name_ru, name_en, short_hy, short_ru, short_en, country, country_other, kind,
+    date_from, date_to, height, price, capacity, held, meet, plan, image, peak_x, peak_y, hidden, author_id"""
 
 
 def connect(path) -> sqlite3.Connection:
@@ -67,7 +83,7 @@ def init_app(app: Flask) -> None:
 
 
 def migrate(conn: sqlite3.Connection) -> None:
-    """Создаёт таблицы или дополняет базу прошлой версии сайта. Данные не трогает."""
+    """Создаёт таблицы или дополняет базу прошлой версии сайта. Данные клуба не трогает."""
     conn.executescript((HERE / "schema.sql").read_text(encoding="utf-8"))
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}
     if "author_id" not in columns:
@@ -75,6 +91,27 @@ def migrate(conn: sqlite3.Connection) -> None:
     if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
         conn.execute("VACUUM")  # до secure_delete удалённые имена оставались в файле, один раз вычищаем
         conn.execute("PRAGMA user_version = 1")
+    if conn.execute("PRAGMA user_version").fetchone()[0] < 2:
+        drop_samples(conn)
+
+
+def drop_samples(conn: sqlite3.Connection) -> None:
+    """Один раз убирает примеры прошлых версий.
+
+    Совпасть должно каждое поле: поход, который клуб хоть немного изменил, уже не пример. Поход с заявкой
+    тоже остаётся. Своих рисунков у примеров больше нет, оставшиеся получают рисунок по типу похода.
+    """
+    conn.execute("BEGIN IMMEDIATE")
+    free = "NOT EXISTS (SELECT 1 FROM bookings WHERE trip_id = trips.id)"
+    for row in conn.execute(f"SELECT {SAMPLE_FIELDS} FROM trips WHERE {free}").fetchall():
+        if sha256(repr(tuple(row)).encode()).hexdigest()[:16] in SAMPLES:
+            conn.execute("DELETE FROM trips WHERE id = ?", (row["id"],))
+    conn.execute("""UPDATE trips SET image = CASE kind WHEN 'trek' THEN 'img/trip-annapurna.svg'
+                    WHEN 'climb' THEN 'img/trip-kackar.svg' ELSE 'img/trip-weekly.svg' END
+                    WHERE image LIKE 'img/trip-%'""")
+    conn.execute("DELETE FROM photos WHERE file IN ('img/lake.jpg', 'img/sunset.jpg')")
+    conn.execute("PRAGMA user_version = 2")
+    conn.execute("COMMIT")
 
 
 # Имена таблиц и колонок в этих двух функциях приходят только из кода, не от пользователя.

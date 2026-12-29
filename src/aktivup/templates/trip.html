@@ -2,6 +2,9 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import calendar %}
 {% block title %}{{ trip|tr('name') }}{% endblock %}
+{% set year = ' ' ~ trip|years if trip.date_from else '' %}
+{% set about = [trip|dates ~ year, trip|country, t.kind[trip.kind], trip.price|money if trip.price else '']|select|join(' · ') %}
+{% set shared = trip.image %}
 {% set pack = {
   'day': ['boots', 'jacket', 'water', 'snack'],
   'trek': ['pass', 'boots', 'jacket', 'water', 'lamp'],
@@ -14,7 +17,7 @@
     <a class="back" href="{{ url_for('public.hikes') }}">{{ t.back }}</a>
     <h1>{{ trip|tr('name') }}</h1>
     <dl class="facts large">
-      <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip.date_from[:4] }}{% endif %}</dd>
+      <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip|years }}{% endif %}</dd>
       <dt>{{ t.what }}</dt><dd>{{ t.kind[trip.kind] }}{% if trip.date_from %}, {{ trip|days }}{% endif %}</dd>
       <dt>{{ t.where }}</dt><dd>{{ trip|country }}</dd>
       {% if trip.height %}<dt>{{ t.high }}</dt><dd>{{ trip.height }} {{ t.metre }}</dd>{% endif %}

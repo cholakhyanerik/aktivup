@@ -30,10 +30,9 @@ def test_every_picture_is_in_the_project(visitor, url):
     assert pictures and all(visitor.get(picture).status_code == 200 for picture in pictures)
 
 
-def test_policy_allows_only_own_files_and_google_fonts(visitor):
+def test_policy_allows_only_own_files(visitor):
     assert visitor.get("/").headers["Content-Security-Policy"] == (
-        "default-src 'self'; style-src 'self' https://fonts.googleapis.com; "
-        "font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; "
+        "default-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; "
         "form-action 'self'; frame-ancestors 'self'"
     )
 

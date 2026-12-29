@@ -6,7 +6,7 @@
 {% set trip = group.trip %}
 <section class="card">
   <h2>{{ trip|tr('name') }}</h2>
-  <p class="muted">{{ trip|dates }}{% if trip.date_from %} {{ trip.date_from[:4] }}{% endif %}. {{ a.summary.format(taken=trip.taken, cap=trip.capacity if trip.capacity is not none else '?', wait=trip.waiting, paid=((trip.price or 0) * trip.paid_seats)|money) }}{% if trip.held %}, {{ a.held.format(n=trip.held) }}{% endif %}</p>
+  <p class="muted">{{ trip|dates }}{% if trip.date_from %} {{ trip|years }}{% endif %}. {{ a.summary.format(taken=trip.taken, cap=trip.capacity if trip.capacity is not none else '?', wait=trip.waiting, paid=((trip.price or 0) * trip.paid_seats)|money) }}{% if trip.held %}, {{ a.held.format(n=trip.held) }}{% endif %}</p>
   {% if group.next %}
   <form class="flash" method="post" action="{{ url_for('admin.change_booking', row_id=group.next.id) }}">
     {{ csrf_field(csrf) }}<input type="hidden" name="status" value="ok">
@@ -15,7 +15,7 @@
   {% endif %}
   <ul class="requests">
     {% for item in group['items'] %}
-    <li class="{{ item.status }}">
+    <li class="{{ item.status }}" id="b{{ item.id }}" tabindex="-1">
       <div class="who">{% if item.phone %}<b>{{ item.name }}</b>{% else %}<span class="muted">{{ t.erased }}</span>{% endif %}<small>{% if item.phone %}{{ item.phone|phone }} · {% endif %}{{ item.code }}{% if item.first_time %} · {{ a.first }}{% endif %}{% if item.channel %} · {{ 'Instagram' if item.channel == 'ig' else 'WhatsApp' }}{% endif %}</small></div>
       <b class="count">{{ item.seats }}</b>
       <form method="post" action="{{ url_for('admin.change_booking', row_id=item.id) }}">

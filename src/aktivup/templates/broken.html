@@ -1,0 +1,21 @@
+{# Страница ошибки 500. Без base.html: шапке нужны контакты из базы, а сломаться могла она #}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t.err['500'] }} · aktivup</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body class="no-quick">
+  <header class="bar"><div class="wrap"><a class="logo" href="{{ url_for('public.home') }}" aria-label="aktivup">aktiv<b>up</b></a></div></header>
+  <main>
+    <section class="wrap page">
+      <h1>{{ t.err['500'] }}</h1>
+      <p>{{ t.err['500p'] }}</p>
+      <div class="actions"><a class="btn" href="{{ url_for('public.home') }}">{{ t.nHome }}</a></div>
+    </section>
+  </main>
+</body>
+</html>

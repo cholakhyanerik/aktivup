@@ -69,8 +69,8 @@ def fill(app):
                 "peak_y": peak and peak[1],
             }
             db.insert(db.get(), "trips", values | more)
-        store.add_photo("img/lake.jpg")
-        store.add_photo("img/sunset.jpg")
+        store.add_photo("img/share.png")
+        store.add_photo("img/peaks.svg")
     return app
 
 

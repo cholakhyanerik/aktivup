@@ -291,6 +291,16 @@ def open_news(page: int) -> tuple[list[dict], bool]:
     return found[:NEWS_PAGE], len(found) > NEWS_PAGE
 
 
+def latest_news() -> tuple[list[dict], bool]:
+    """Три новости для главной и есть ли ещё."""
+    found = _news("WHERE NOT hidden", limit=4)
+    return found[:3], len(found) > 3
+
+
+def open_news_ids() -> list[str]:
+    return [row["id"] for row in db.get().execute("SELECT id FROM news WHERE NOT hidden")]
+
+
 def all_news() -> list[dict]:
     return _news()
 

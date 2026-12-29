@@ -7,7 +7,7 @@ paths: "deploy/**, scripts/check_live.py, .github/**, pyproject.toml, .python-ve
 **Hosting**
 
 - `instance/` needs a permanent disk. The disk of Cloudflare Containers is erased when the container sleeps, so SQLite and uploads cannot live there.
-- **Plan since 2026-12-28: Cloudflare Workers without a server**, tasks AKT-41 to AKT-50, what is known is in section Workers. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
+- **Plan since 2026-12-28: Cloudflare Workers without a server**, epics AKT-59 to AKT-61, what is known is in section Workers. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
 - One Durable Object with SQLite, not D1: its SQL is synchronous and it is one process, like the site now. D1 has neither, `store.py` would have to change. Photos go to R2.
 - `AKTIVUP_PROXY=1` behind Cloudflare. The app trusts exactly one proxy: the tunnel must talk to waitress directly, without nginx or Caddy between them, or the spam limits will see one address for everyone.
 - waitress removes `X-Forwarded-*` by default, `cli.py` turns that off and `ProxyFix` decides whom to trust. The test client skips waitress: check proxy changes through `cli.main()`, as `test_server_passes_what_the_proxy_says` does.

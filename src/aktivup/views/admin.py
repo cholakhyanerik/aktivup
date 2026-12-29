@@ -107,7 +107,7 @@ def change_booking(row_id):
         return done(".bookings", "nospots")
     if "row" in request.form:  # форма строки целиком; у кнопки «Дать место» отметки об оплате нет
         store.set_paid(row_id, "paid" in request.form)
-    return done(".bookings")
+    return done(".bookings", _anchor=f"b{row_id}")
 
 
 @bp.post("/bookings/<int:row_id>/delete")

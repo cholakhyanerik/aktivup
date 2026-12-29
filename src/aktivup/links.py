@@ -18,6 +18,13 @@ def image(file: str) -> str:
     return url_for("static", filename=file or "img/trip-weekly.svg")
 
 
+def preview(file: str) -> str:
+    """Картинка для ссылки, которую прислали в чат. Рисунки SVG чаты не показывают, вместо них логотип."""
+    if file.startswith("uploads/"):
+        return url_for("public.upload", name=file.removeprefix("uploads/"), _external=True)
+    return url_for("static", filename="img/share.png", _external=True)
+
+
 LONG_RUN = re.compile(r"([.,)>]{20})[.,)>]+")
 ARMENIAN = re.compile("([«»։՝])")  # эти знаки urlize считает частью адреса, и ссылка не открывается
 
@@ -43,8 +50,7 @@ def instagram(username: str) -> str:
 
 
 def _title(trip: dict, lang: str) -> str:
-    year = trip["date_from"][:4] if trip["date_from"] else ""
-    return f"{i18n.tr(trip, 'name', lang)}, {i18n.dates(trip, lang)} {year}".strip()
+    return f"{i18n.tr(trip, 'name', lang)}, {i18n.dates(trip, lang)} {i18n.years(trip)}".strip()
 
 
 def request_text(item: dict, trip: dict, lang: str) -> str:

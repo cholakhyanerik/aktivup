@@ -24,9 +24,21 @@
 {% macro field(name, label, value='', type='text', error='') %}
 <div class="field">
   <label for="f-{{ name }}">{{ label }}</label>
-  <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"{% if error %} aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}{{ kwargs|xmlattr }}>
+  <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"{% if error %} aria-invalid="true" aria-describedby="e-{{ name }}" autofocus{% endif %}{{ kwargs|xmlattr }}>
   {% if error %}<p class="error" id="e-{{ name }}">{{ error }}</p>{% endif %}
 </div>
+{% endmacro %}
+
+{% macro post_card(post, tag='h2') %}
+{% set code = post|written_in('title') %}
+<li class="card">
+  {% if post.image %}<img src="{{ post.image|image }}" alt="" loading="lazy">{% endif %}
+  <div>
+    <time datetime="{{ post.day }}">{{ post.day|full_date }}</time>
+    <{{ tag }} lang="{{ code }}"><a href="{{ url_for('public.news_post', post_id=post.id) }}">{{ post['title_' ~ code] }}</a></{{ tag }}>
+    <p lang="{{ code }}">{{ post['text_' ~ code]|truncate(180, end='…') }}</p>
+  </div>
+</li>
 {% endmacro %}
 
 {# Новость на трёх языках. Открыт язык сайта и те, где уже есть текст. #}
@@ -41,7 +53,7 @@
     {{ field('title_' ~ code, n.title, v['title_' ~ code], error=errors['title_' ~ code], maxlength=120, lang=code) }}
     <div class="field">
       <label for="f-{{ text }}">{{ n.text }}</label>
-      <textarea id="f-{{ text }}" name="{{ text }}" rows="8" maxlength="10000" lang="{{ code }}"{% if problem %} aria-invalid="true" aria-describedby="e-{{ text }}"{% endif %}>{{ v[text] }}</textarea>
+      <textarea id="f-{{ text }}" name="{{ text }}" rows="8" maxlength="10000" lang="{{ code }}"{% if problem %} aria-invalid="true" aria-describedby="e-{{ text }}" autofocus{% endif %}>{{ v[text] }}</textarea>
       {% if problem %}<p class="error" id="e-{{ text }}">{{ problem }}</p>{% endif %}
     </div>
   </div>
@@ -51,7 +63,7 @@
   {% if v.image %}<img class="thumb" src="{{ v.image|image }}" alt="">{% endif %}
   <div class="field">
     <label for="f-image">{{ t.ev.photo }}</label>
-    <input id="f-image" name="image" type="file" accept="image/*"{% if errors.image %} aria-invalid="true" aria-describedby="e-image"{% endif %}>
+    <input id="f-image" name="image" type="file" accept="image/*"{% if errors.image %} aria-invalid="true" aria-describedby="e-image" autofocus{% endif %}>
     {% if errors.image %}<p class="error" id="e-image">{{ errors.image }}</p>{% endif %}
   </div>
   {% if v.image %}<label class="check"><input type="checkbox" name="no_image" value="1">{{ n.no_image }}</label>{% endif %}

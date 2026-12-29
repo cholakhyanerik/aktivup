@@ -1,3 +1,10 @@
+/* Шрифты лежат на сайте. Браузер берёт только те, чьи буквы есть на странице. Новый файл – новое имя: старый хранится год */
+@font-face { font-family: 'Noto Sans'; font-weight: 400 900; font-stretch: 62.5% 100%; font-display: swap; src: url(../fonts/noto-latin-ext-47.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Noto Sans'; font-weight: 400 900; font-stretch: 62.5% 100%; font-display: swap; src: url(../fonts/noto-cyrillic-42.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Noto Sans'; font-weight: 400 900; font-stretch: 62.5% 100%; font-display: swap; src: url(../fonts/noto-armenian-47.woff2) format('woff2'); unicode-range: U+0308, U+0530-058F, U+2010, U+2024, U+25CC, U+FB13-FB17; }
+@font-face { font-family: 'Noto Sans'; font-weight: 400 900; font-stretch: 62.5% 100%; font-display: swap; src: url(../fonts/noto-latin-42.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Montserrat; font-weight: 800; font-display: swap; src: url(../fonts/logo-31.woff2) format('woff2'); }
+
 /* Цвета логотипа: чёрный, лайм, белый. Остальное – их оттенки. */
 :root {
   color-scheme: dark;
@@ -13,8 +20,8 @@
 
 /* ---------- основа ---------- */
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
-html { background: var(--black); }
-body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--black); color: var(--white); font: 17px/1.6 'Noto Sans Armenian', 'Noto Sans', system-ui, sans-serif; overflow-x: clip; }
+html { background: var(--black); scroll-padding-block: 80px 24px; } /* шапка не закрывает то, к чему перешли */
+body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--black); color: var(--white); font: 17px/1.6 'Noto Sans', system-ui, sans-serif; overflow-x: clip; }
 main { flex: 1 0 auto; } /* на короткой странице подвал остаётся внизу */
 h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -26,6 +33,10 @@ h1, h2, .big { font-weight: 800; font-stretch: 72%; line-height: 1.08; text-wrap
 h1 { font-size: clamp(36px, 5vw, 60px); }
 h2 { font-size: clamp(28px, 3.6vw, 44px); }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; box-shadow: 0 0 0 3px var(--black); }
+
+main:focus, .requests li:focus { outline: none; box-shadow: none; }
+.skip { position: absolute; z-index: 40; top: 8px; left: 8px; }
+.skip:not(:focus) { left: -9999px; }
 
 .wrap { max-width: 1208px; margin-inline: auto; padding-inline: 24px; }
 .page { padding-block: 44px 96px; }
@@ -58,7 +69,7 @@ h2 { font-size: clamp(28px, 3.6vw, 44px); }
 .field label { display: block; font-size: 15px; font-weight: 600; }
 .field input:not([type=file]), .field select, .field textarea, .requests select { width: 100%; min-height: 50px; padding: 8px 14px; border: 1.5px solid var(--edge); border-radius: 4px; background: var(--black); }
 .field input[type=file] { width: 100%; padding-block: 10px; }
-.field [aria-invalid] { border-color: #ffb4a0; }
+.field :is(input, select, textarea)[aria-invalid]:not([type=file]), .stepper:has([aria-invalid]) { border-color: #ffb4a0; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 input[type=checkbox] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--lime); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 18px; align-items: end; margin-top: 14px; }
@@ -129,9 +140,13 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .how .wrap { padding-block: 64px 72px; }
 .how h2 { margin-bottom: 42px; }
 .how ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 36px 0; }
-.how li { padding-right: 24px; border-top: 3px dashed var(--black); }
+.how li { position: relative; padding-right: 24px; border-top: 3px dashed var(--black); }
 .how li::before { content: ""; display: block; width: 18px; height: 26px; margin-top: -15px; background: var(--black); }
 .how h3 { margin: 16px 0 6px; font-size: 21px; line-height: 1.3; }
+.how h3 a::after { content: ""; position: absolute; inset: 0; } /* нажимается весь шаг */
+
+.latest .wrap { padding-block: 64px; }
+.latest h2 { margin-bottom: 28px; }
 
 /* ---------- походы ---------- */
 .columns, .hikes > li { display: grid; grid-template-columns: 226px minmax(0, 1fr) 124px 152px 186px; gap: 10px 26px; align-items: center; }
@@ -152,7 +167,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .do { display: grid; gap: 8px; }
 .do .btn { width: 100%; min-height: 44px; padding-inline: 8px; font-size: 15px; }
 .all { margin-top: 18px; }
-.all a { color: var(--lime); font-weight: 600; }
+.all a { display: inline-block; color: var(--lime); font-weight: 600; line-height: 46px; }
 
 .cal { position: relative; }
 .cal summary { width: 100%; list-style: none; }
@@ -230,11 +245,12 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .news img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .news div { padding: 18px 20px 22px; }
 .news time, .post time { color: var(--lime); font-size: 15px; font-weight: 700; }
-.news h2 { margin: 4px 0 8px; }
-.news h2 a { text-decoration: none; }
-.news h2 a::after { content: ""; position: absolute; inset: 0; } /* нажимается вся карточка */
+.news :is(h2, h3) { margin: 4px 0 8px; }
+.news h3 { font-size: 26px; font-weight: 800; font-stretch: 72%; line-height: 1.08; }
+.news :is(h2, h3) a { text-decoration: none; }
+.news :is(h2, h3) a::after { content: ""; position: absolute; inset: 0; } /* нажимается вся карточка */
 .news p { color: var(--muted); font-size: 16px; }
-.news h2, .news p, .post h1, .post .pre, .items b, .admin .card h2, .slim h1 { overflow-wrap: anywhere; }
+.news :is(h2, h3), .news p, .post h1, .post .pre, .items b, .admin .card h2, .slim h1 { overflow-wrap: anywhere; }
 .page > .news + .actions { margin-top: 28px; }
 .post { max-width: 808px; }
 .page.post > h1 { margin: 8px 0 12px; }
@@ -318,6 +334,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
   .club .wrap { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
+  html { scroll-padding-bottom: 90px; }
   body { padding-bottom: 70px; }
   .quick { position: fixed; z-index: 30; right: 0; bottom: 0; left: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--black); }
   .quick .btn { flex: 1; min-height: 48px; font-size: 16px; }

@@ -13,7 +13,7 @@
     <img src="{{ event.image|image }}" alt="">
     <div>
       <b>{% if event.open %}<a href="{{ url_for('public.trip', trip_id=event.id) }}">{{ event|tr('name') }}</a>{% else %}{{ event|tr('name') }}{% endif %}</b>
-      <small>{{ event|dates }}{% if event.date_from %} {{ event.date_from[:4] }}{% endif %} · {{ event|left }}{% if event.past %} · {{ t.adm.past }}{% endif %}{% if event.hidden %} · {{ t.adm.hidden }}{% endif %}</small>
+      <small>{{ event|dates }}{% if event.date_from %} {{ event|years }}{% endif %} · {{ event|left }}{% if event.past %} · {{ t.adm.past }}{% endif %}{% if event.hidden %} · {{ t.adm.hidden }}{% endif %}</small>
     </div>
     <span class="pair">
       {% if not (event.past and event.requests) %}<a class="btn small outline" href="{{ url_for('events.edit', trip_id=event.id) }}">{{ t.adm.edit }}</a>{% endif %}

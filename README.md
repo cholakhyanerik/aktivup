@@ -27,6 +27,7 @@ Notes:
 
 - A new site is empty, only the contacts of the club are there. Trips, photos and news are added in `/admin`.
 - The first two photos of the gallery are also on the home page.
+- Fonts are part of the site, their licence is in `src/aktivup/static/fonts/OFL.txt`.
 - uv does not know Python 3.15.3: run `uv self update`.
 - Monitoring: `/healthz` answers `ok`, or error 503 when the site cannot save bookings. The reason is in the log.
 - Development with reload: `uv run flask --app aktivup run --debug`
@@ -98,7 +99,7 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 - [ ] The club knows: photos with people only with their permission
 - [ ] One process only: the spam counters live in its memory
 
-All open work is in [TASKS.md](TASKS.md).
+All open work is in [TASKS.md](TASKS.md), as epics: one epic is one session.
 
 ## Checks
 

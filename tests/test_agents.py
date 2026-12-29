@@ -58,9 +58,16 @@ def test_versions_agree():
     assert re.search(r"^## (\S+)", text(ROOT, "CHANGELOG.md"), re.M)[1] == project["project"]["version"]
 
 
-def test_task_ids_are_unique():
-    ids = re.findall(r"^- \[.\] \*\*(AKT-\d+)\*\*", text(ROOT, "TASKS.md"), re.M)
+def test_board_has_whole_epics():
+    """У каждого эпика есть номер, цель, список работ и признак готовности, а номер последнего верный."""
+    board = text(ROOT, "TASKS.md")
+    epics = re.split(r"^### ", board, flags=re.M)[1:]
+    ids = [re.match(r"AKT-(\d+) · P[1-3] · \S", epic)[1] for epic in epics]
     assert ids and len(ids) == len(set(ids))
+    for epic in epics:
+        assert all(part in epic for part in ("**Goal.**", "**To do", "**Done when")), epic.splitlines()[0]
+    last = int(re.search(r"Last used: \*\*AKT-(\d+)\*\*", board)[1])
+    assert max(map(int, ids)) <= last
 
 
 @pytest.mark.parametrize("name", [".claude/settings.json", ".gemini/settings.json", ".agents/hooks.json"])

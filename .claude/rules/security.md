@@ -17,7 +17,10 @@ paths: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 - Names of helpers are for the club only, never on public pages.
 - The texts `privacy`, `keep*` and `copies` in `locales/` promise what a booking stores, who sees it and for how long. Change them together with the code, in all three languages.
 - Names and phones never go to logs, error pages, URLs or tests. The same for private links `/request/<token>`.
+- The log gets the pattern of an address, not the address: `log_error` in `__init__.py`.
+- A small file can be a huge picture: `MAX_IMAGE_PIXELS` in `images.py` refuses more than 60 megapixels.
 - Personal data and photos in a cache outlive a deletion: `s-maxage` of `/uploads/` is one hour.
-- `CSP` in `__init__.py` allows own files and Google Fonts only. Never add `unsafe-inline` or a foreign host for comfort.
+- `CSP` in `__init__.py` allows own files only. Never add `unsafe-inline` or a foreign host for comfort.
 - `Strict-Transport-Security` goes out only with `AKTIVUP_PROXY=1` and over https. Do not add `includeSubDomains` or `preload`: they decide for other sites of the domain.
-- Pages with personal data send `X-Robots-Tag: noindex`.
+- Pages with personal data send `X-Robots-Tag: noindex`. Do not name them in `robots.txt`: a search engine that may not open a page never sees `noindex`.
+- `broken.html` (error 500) works without the database and shows no details, they are in the log.

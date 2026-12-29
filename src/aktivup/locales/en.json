@@ -104,6 +104,9 @@
   "every_week": "Every week",
   "date_tbc": "Date to be confirmed",
   "menu": "Menu",
+  "skip": "Skip to content",
+  "spots_less": "Fewer spots",
+  "spots_more": "More spots",
   "book": "Book",
   "waitlist": "Waitlist",
   "more": "Details",
@@ -161,6 +164,10 @@
     "csrf": "This page is out of date. Refresh it and try again.",
     "404": "This page does not exist",
     "404p": "The hike may be over, the post may have been deleted, or the address has a mistake.",
+    "405": "This page does not open like that",
+    "405p": "Only a button on the site leads here, not an address.",
+    "500": "Something broke on the site",
+    "500p": "It is our fault, not yours. Try again in a few minutes.",
     "413": "The file is too large"
   },
   "adm": {
@@ -291,6 +298,7 @@
   "nw": {
     "back": "← All news",
     "none": "No news yet.",
+    "all": "All news",
     "older": "Older →",
     "newer": "← Newer",
     "add": "Add a news post",

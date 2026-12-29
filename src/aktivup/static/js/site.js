@@ -19,9 +19,21 @@ document.addEventListener('click', (event) => {
   document.querySelectorAll('.cal[open]').forEach((menu) => { if (!menu.contains(event.target)) menu.open = false; });
 });
 
-// выбор в списке или отметка сразу отправляет форму
+// выбор в списке или отметка сразу отправляет форму. Стрелки на клавиатуре меняют закрытый список на каждом
+// шаге, поэтому тогда ждём, пока человек уйдёт со списка: показанное и отправленное всегда совпадают
 document.querySelectorAll('[data-submit]').forEach((control) => {
-  control.addEventListener('change', () => control.form.requestSubmit());
+  let stepping = false;
+  let changed = false;
+  control.addEventListener('keydown', (event) => {
+    const opens = event.altKey || ['Enter', ' ', 'F4'].includes(event.key);
+    stepping = control.matches('select') && !opens;
+  });
+  control.addEventListener('pointerdown', () => { stepping = false; });
+  control.addEventListener('change', () => {
+    if (stepping) changed = true;
+    else control.form.requestSubmit();
+  });
+  control.addEventListener('blur', () => { if (changed) control.form.requestSubmit(); });
 });
 
 // вопрос перед удалением и отменой
@@ -48,22 +60,27 @@ document.querySelectorAll('[data-stepper]').forEach((input) => {
   const price = Number(input.form.dataset.price);
   const box = document.createElement('div');
   box.className = 'stepper';
+  const spoken = document.createElement('span'); // новое число для тех, кто слушает страницу
+  spoken.className = 'trap';
+  spoken.setAttribute('role', 'status');
   input.replaceWith(box);
   const refresh = () => {
     if (total) total.textContent = `${(price * (Number(input.value) || 1)).toLocaleString('fr').replace(/\s/g, '\u00a0')}\u00a0֏`;
   };
-  const step = (sign, delta) => {
+  const step = (sign, delta, label) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = sign;
-    button.setAttribute('aria-label', sign);
+    button.setAttribute('aria-label', label);
     button.addEventListener('click', () => {
       input.value = Math.min(Number(input.max), Math.max(1, (Number(input.value) || 1) + delta));
+      spoken.textContent = input.value;
       refresh();
     });
     return button;
   };
-  box.append(step('−', -1), input, step('+', 1));
+  box.append(step('−', -1, input.dataset.less), input, step('+', 1, input.dataset.more), spoken);
+  if (input.autofocus) input.focus(); // при переносе в новый блок поле теряет фокус
   input.addEventListener('input', refresh);
 });
 

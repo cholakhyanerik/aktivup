@@ -2,6 +2,8 @@
 {% extends 'base.html' %}
 {% set code = post|written_in('title') %}
 {% block title %}{{ post|tr('title') }}{% endblock %}
+{% set about = post['text_' ~ code]|truncate(180, end='…') %}
+{% set shared = post.image %}
 {% block main %}
 <article class="wrap page post">
   <a class="back" href="{{ url_for('public.news') }}">{{ t.nw.back }}</a>

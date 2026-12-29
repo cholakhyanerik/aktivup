@@ -54,7 +54,8 @@ paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 
 - Change `schema.sql` and add a step to `db.migrate()`: it must be safe to run twice and must not touch existing data.
 - Add a test that opens a database of the previous version.
+- A step needs a database that can be written: on a read-only disk only a database of the current version starts.
 - A trip with bookings is never deleted, it is hidden.
 - A new database is empty, only `db.CONTACTS` is written. Never put sample trips or photos into the code: the club fills the site itself. Tests have theirs in `conftest.fill`.
-- Databases older than 0.13.0 name the sample pictures in `static/img/`: a deleted file is a hole on their pages.
+- `drop_samples()` is the one step of `migrate()` that deletes: once, the sample trips of versions before 0.13.0. A row must equal the sample in every field (`SAMPLES` are fingerprints) and have no bookings. Never make this looser: one changed field is work of the club.
 - "Today" is `store.today()`, Yerevan time. Never `date.today()`: the server may be in another time zone.

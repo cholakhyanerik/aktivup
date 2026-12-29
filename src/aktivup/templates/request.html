@@ -11,7 +11,7 @@
       <p>{% if not item.phone %}{{ t.erased }}{% elif item.status == 'new' %}{{ t.req_saved }}{% elif item.status == 'wait' %}{{ t.req_saved_wait.format(pos=position) }}{% elif item.status == 'ok' %}{{ t.req_ok }}{% else %}{{ t.req_off }}{% endif %}</p>
       <dl class="facts">
         <dt>{{ t.status }}</dt><dd>{{ t.st[item.status] }}</dd>
-        <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip.date_from[:4] }}{% endif %}</dd>
+        <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip|years }}{% endif %}</dd>
         <dt>{{ t.msg_code }}</dt><dd>{{ item.code }}</dd>
         {% if item.phone and trip.price and item.status in ('new', 'ok') %}<dt>{{ t.total }}</dt><dd>{{ (trip.price * item.seats)|money }}. {{ t.pay_after }} {{ club.payment }}</dd>{% endif %}
       </dl>
@@ -25,7 +25,7 @@
         <a class="btn black" href="{{ wa_text }}" target="_blank" rel="noopener">{{ t.open_wa }}</a>
         <a class="btn black-outline" href="{{ ig }}" target="_blank" rel="noopener" data-copy="#message">{{ t.open_ig }}</a>
         {% endif %}
-        <button class="btn black-outline" type="button" data-copy="#message" data-copied="{{ t.copied }}">{{ t.copy_text }}</button>
+        <button class="btn black-outline" type="button" data-copy="#message" data-copied="{{ t.copied }}" aria-live="polite">{{ t.copy_text }}</button>
       </div>
       <p class="hint">{{ t.ig_hint }}</p>
       {% if item.status != 'off' %}

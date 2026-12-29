@@ -4,12 +4,14 @@ description: Close a finished task. Use it at the end of every task, before the 
 ---
 # Finish a task
 
+A task is an epic from `TASKS.md`. Everything in its "Done when" must be true: finish the rest first, do not close half of it.
+
 1. **Checks.** `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`. Fix everything, also bugs you noticed on the way.
 2. **Review.** Changed Python: `code-reviewer`. Changed access, forms or uploads: `security-reviewer`. Changed pages: `ui-reviewer` and the `check-site` skill.
 3. **Version** in `pyproject.toml`: fix = patch, feature = minor. Then `uv lock`.
 4. **`CHANGELOG.md`**: a new entry on top, what changed for people first.
 5. **`README.md`**: only if running, settings or features changed. Short lists.
-6. **`TASKS.md`**: delete the finished task, add what you discovered, split big tasks.
+6. **`TASKS.md`**: delete the finished epic, put new ideas into the epic they belong to, make two epics of one that does not fit into a session.
 7. **`MEMORY.md`**: decisions and facts that the code does not show.
 8. **Rules**: a new pitfall goes to the rules file of its area. Main files change only when a rule or the architecture changes.
 9. `uv run python scripts/agents_sync.py` prints `Agent files: OK`.

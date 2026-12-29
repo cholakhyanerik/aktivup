@@ -1,5 +1,7 @@
 {% set page = 'home' %}
 {% extends 'base.html' %}
+{% from 'macros.html' import post_card %}
+{% set shared = photos[0].file if photos else '' %}
 {% block main %}
 {# Фото клуб меняет в галерее: первое наверху, второе рядом с рассказом о клубе #}
 {% set cover, side = photos[0], photos[1] %}
@@ -16,7 +18,7 @@
   <div class="wrap">
     <h2>{{ t.next }}</h2>
     <dl>
-      <div><dt>{{ t.when }}</dt><dd>{{ next_trip|dates }} {{ next_trip.date_from[:4] }}</dd></div>
+      <div><dt>{{ t.when }}</dt><dd>{{ next_trip|dates }} {{ next_trip|years }}</dd></div>
       <div><dt>{{ t.where }}</dt><dd>{{ next_trip|country }}</dd></div>
       <div><dt>{{ t.what }}</dt><dd>{{ next_trip|tr('name') }}</dd></div>
     </dl>
@@ -45,12 +47,27 @@
   </div>
 </section>
 
+{% if posts %}
+<section class="latest">
+  <div class="wrap">
+    <h2>{{ t.nNews }}</h2>
+    <ul class="news">
+      {% for post in posts %}
+      {{ post_card(post, 'h3') }}
+      {% endfor %}
+    </ul>
+    {% if more %}<p class="all"><a href="{{ url_for('public.news') }}">{{ t.nw.all }}</a></p>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% set pages = {'s1': 'public.hikes', 's2': 'public.book'} %}
 <section class="how">
   <div class="wrap">
     <h2>{{ t.sH }}</h2>
     <ul>
       {% for step in ('s1', 's2', 's3', 's4') %}
-      <li><h3>{{ t[step] }}</h3><p>{{ t[step ~ 'p'] }}</p></li>
+      <li><h3>{% if step in pages %}<a href="{{ url_for(pages[step]) }}">{{ t[step] }}</a>{% else %}{{ t[step] }}{% endif %}</h3><p>{{ t[step ~ 'p'] }}</p></li>
       {% endfor %}
     </ul>
   </div>

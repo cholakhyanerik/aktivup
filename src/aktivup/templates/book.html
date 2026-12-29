@@ -10,18 +10,19 @@
       {% if trip %}
       <div class="card">
         {# Смена похода: обычный GET-запрос, скрипт только нажимает кнопку сам #}
-        <form class="pick" action="{{ url_for('public.book') }}" method="get">
+        <form class="pick" action="{{ url_for('public.book', _anchor='pick') }}" method="get">
           <div class="field">
             <label for="pick">{{ t.pick }}</label>
-            <select id="pick" name="trip" data-submit>
+            <select id="pick" name="trip" data-submit{% if errors.trip %} aria-invalid="true" aria-describedby="e-trip" autofocus{% endif %}>
               {% for item in trips %}<option value="{{ item.id }}"{% if item.id == trip.id %} selected{% endif %}>{{ item|tr('name') }}, {{ item|dates }}</option>{% endfor %}
             </select>
           </div>
           <button class="btn outline" data-nojs>{{ t.show }}</button>
         </form>
-        {% if errors.trip %}<p class="error">{{ errors.trip }}</p>{% endif %}
+        {% if errors.trip %}<p class="error" id="e-trip">{{ errors.trip }}</p>{% endif %}
+        <h2 data-nojs>{{ trip|tr('name') }}</h2>
         <dl class="facts pairs">
-          <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip.date_from[:4] }}{% endif %}</dd>
+          <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip|years }}{% endif %}</dd>
           <dt>{{ t.where }}</dt><dd>{{ trip|country }}</dd>
           <dt>{{ t.spots }}</dt><dd>{{ trip|left }}</dd>
           <dt>{{ t.price }}</dt><dd>{{ trip.price|money if trip.price else t.tbc }}</dd>
@@ -34,13 +35,13 @@
           <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
           <div class="field seats">
             <label for="f-seats">{{ t.qty }}</label>
-            <input id="f-seats" name="seats" type="number" min="1" max="{{ limit }}" value="{{ form.seats or 1 }}" required inputmode="numeric" data-stepper{% if errors.seats %} aria-invalid="true" aria-describedby="e-seats"{% endif %}>
+            <input id="f-seats" name="seats" type="number" min="1" max="{{ limit }}" value="{{ form.seats or 1 }}" required inputmode="numeric" data-stepper data-less="{{ t.spots_less }}" data-more="{{ t.spots_more }}"{% if errors.seats %} aria-invalid="true" aria-describedby="e-seats" autofocus{% endif %}>
             {% if errors.seats %}<p class="error" id="e-seats">{{ errors.seats }}</p>{% endif %}
           </div>
           {{ field('name', t.name, form.name, error=errors.name, required=true, minlength=2, maxlength=80, autocomplete='name') }}
           {{ field('phone', t.tel, form.phone, 'tel', errors.phone, required=true, maxlength=30, autocomplete='tel', placeholder='+374') }}
           <label class="check"><input type="checkbox" name="first" value="1"{% if form.first %} checked{% endif %}>{{ t.first }}</label>
-          {% if trip.price %}<p class="total">{{ t.total }}: <b data-total>{{ (trip.price * (form.seats or 1))|money }}</b></p>{% endif %}
+          {% if trip.price %}<p class="total" aria-live="polite">{{ t.total }}: <b data-total>{{ (trip.price * (form.seats or 1))|money }}</b></p>{% endif %}
           <button class="btn" name="channel" value="wa">{{ t.wab }}</button>
           <button class="btn outline" name="channel" value="ig">{{ t.igb }}</button>
           <p class="note">{{ t.note }}</p>

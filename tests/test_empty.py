@@ -1,12 +1,13 @@
 """Релиз начинается с пустого сайта: клуб сам добавляет походы, фото и новости в /admin."""
 
 import re
+from contextlib import closing
 from datetime import timedelta
 
 import pytest
 from conftest import picture
 
-from aktivup import create_app, i18n, store
+from aktivup import create_app, db, i18n, store
 
 
 @pytest.fixture
@@ -96,11 +97,65 @@ def test_site_starts_when_the_database_is_read_only(app):
         file.chmod(0o600)
 
 
-def test_pictures_of_old_databases_are_still_here(visitor):
-    """До версии 0.13.0 сайт создавался с примерами, и старые базы помнят эти файлы. Удалить с AKT-56."""
-    names = [f"trip-{name}.svg" for name in ("damavand", "elbrus", "kazbegi", "kazbek", "lycian", "sis")]
-    for name in (*names, "lake.jpg", "sunset.jpg"):
-        assert visitor.get(f"/static/img/{name}").status_code == 200, name
+SIS = {
+    "id": "sis",
+    "name_hy": "Սիս (Փոքր Արարատ)",
+    "name_ru": "Сис (Малый Арарат)",
+    "name_en": "Sis (Little Ararat)",
+    "short_hy": "Սիս",
+    "short_ru": "Сис",
+    "short_en": "Sis",
+    "country": "tr",
+    "kind": "climb",
+    "date_from": "2027-09-19",
+    "date_to": "2027-09-21",
+    "height": 3896,
+    "capacity": 12,
+    "image": "img/trip-sis.svg",
+    "peak_x": 90.8,
+    "peak_y": 37.9,
+}
+
+
+def old_database(app, booked=False, **changed):
+    """База, созданная до 0.13.0: в ней пример похода и два фото, которых на сайте больше нет."""
+    with closing(db.connect(app.config["DATABASE"])) as conn:
+        db.insert(conn, "trips", SIS | changed)
+        for photo in ("img/lake.jpg", "img/sunset.jpg", "uploads/own.jpg"):
+            db.insert(conn, "photos", {"file": photo})
+        if booked:
+            conn.execute("""INSERT INTO bookings (code, token, trip_id, name, phone, seats, status)
+                            VALUES ('AU-1', 't', 'sis', 'Ani', '094112233', 1, 'new')""")
+        conn.execute("PRAGMA user_version = 1")
+    create_app({"TESTING": True, "DATA_DIR": app.config["DATA_DIR"]})
+
+
+def test_samples_of_old_versions_disappear(app):
+    old_database(app)
+    with app.app_context():
+        assert store.trips() == [] and [photo["file"] for photo in store.photos()] == ["uploads/own.jpg"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"name_ru": "Сис"},
+        {"held": 9},
+        {"hidden": 1},
+        {"date_to": "2027-09-22"},
+        {"capacity": 20},
+        {"booked": True},
+    ],
+    ids=lambda change: next(iter(change)),
+)
+def test_sample_the_club_works_with_stays(app, change):
+    old_database(app, **change)
+    with app.app_context():
+        [trip] = store.trips()
+        assert len(store.bookings()) == ("booked" in change)
+        assert all(trip[field] == value for field, value in change.items() if field != "booked")
+    answer = app.test_client().get(f"/static/{trip['image']}")
+    assert answer.status_code == 200, "вместо удалённого рисунка есть другой"
 
 
 def settings(app):

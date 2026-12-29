@@ -2,6 +2,33 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.14.0 - 2026-12-29
+
+### Added
+
+- A link to a trip or a post in a chat shows its photo, name, dates and price. Without an own photo it shows the logo.
+- Home page: the three latest news posts. Without posts there is no block. The first two steps of "How to join us" are links.
+- Friendly pages in three languages for a broken site and for an address that works only as a button.
+- `robots.txt` and `sitemap.xml` for search engines, closed in demo mode.
+- Keyboard and screen reader: a link to skip the menu, names for the buttons minus and plus, the new number of seats is spoken, after a mistake the wrong field is chosen at once.
+
+### Changed
+
+- Fonts come from the site itself, not from Google: faster, and Google does not learn who visits.
+- New photos are at most 300 KB: quick on a phone, and chats show them next to a link.
+- The sample trips and photos of versions before 0.13.0 disappear at the next start. A sample that was changed or booked stays, with a drawing by its type.
+- `TASKS.md` is a board of epics, one epic is one session.
+
+### Fixed
+
+- Choosing a trip or a status with the arrow keys no longer reloads the page at every step. The page changes when the person leaves the list.
+- After a change of a request the admin page stays at this request, not at the top.
+- A field with a mistake has a red border.
+- A trip over New Year shows both years.
+- A small file with a huge picture inside no longer takes a gigabyte of memory: more than 60 megapixels are refused.
+- Private links of visitors no longer get into the log when a page breaks, on any server.
+- An element chosen with Tab no longer hides under the bar with WhatsApp and Instagram on a phone.
+
 ## 0.13.0 - 2026-12-29
 
 ### Changed

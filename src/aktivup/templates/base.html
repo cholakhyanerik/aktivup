@@ -5,10 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ t.nHome }}{% endblock %} · aktivup</title>
   {% if demo %}<meta name="robots" content="noindex, nofollow">{% endif %}
+  {# Так ссылка выглядит в чате и в поиске. Страница может дать свои about и shared #}
+  {% set about, shared = about|default(t.sub), shared|default('') %}
+  <meta name="description" content="{{ about }}">
+  <meta property="og:site_name" content="aktivup">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ about }}">
+  <meta property="og:url" content="{{ request.base_url }}">
+  <meta property="og:image" content="{{ shared|preview }}">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&family=Noto+Sans+Armenian:wdth,wght@62.5..100,400..900&family=Noto+Sans:wdth,wght@62.5..100,400..900&display=swap">
+  {% for name in ['noto-latin-42'] + {'hy': ['noto-armenian-47'], 'ru': ['noto-cyrillic-42']}.get(lang, []) %}
+  <link rel="preload" href="{{ url_for('static', filename='fonts/' ~ name ~ '.woff2') }}" as="font" type="font/woff2" crossorigin>
+  {% endfor %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
   {% block head %}{% endblock %}
@@ -16,6 +26,7 @@
 {% set page = page|default('') %}
 {% set staff = is_helper or is_admin %}
 <body{% if staff or page in ('book', 'admin', 'events') %} class="no-quick"{% endif %}>
+  <a class="skip btn" href="#main">{{ t.skip }}</a>
   {% if demo %}<p class="strip">{{ t.strip }}</p>{% endif %}
   <header class="bar">
     <div class="wrap">
@@ -50,7 +61,7 @@
     </div>
   </header>
 
-  <main>{% block main %}{% endblock %}</main>
+  <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>
 
   <footer class="foot">
     <div class="wrap">

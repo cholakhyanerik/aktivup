@@ -1,87 +1,129 @@
-# Tasks
+# Epics
 
 Board in Jira/Trello style. Rules:
 
-- One task is one small result, S is under an hour, M is half a day. Bigger tasks get split.
-- P1 blocks version 1.0, P2 should be in it, P3 can wait.
-- Move a card to "In progress" when you start. **Delete it when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-58**.
+- A card is an epic: one large finished part of the project with everything about it inside. Not a list of small tasks.
+- It fits into one session. One session takes one epic, from the start to the end. Too big for that: make two epics.
+- P1 blocks version 1.0, P2 should be in it, P3 can wait. The first card that waits for nobody is the next one.
+- A new idea goes into the epic it belongs to. Every session updates and improves the epics.
+- **Delete an epic when it is done**, history is in `CHANGELOG.md`.
+- New ids go on from the last number. Last used: **AKT-68**.
 
-## In progress
+## For version 1.0
 
-Nothing.
+### AKT-59 · P1 · The site runs in Cloudflare Workers, on a computer
 
-## To do for 1.0
+**Goal.** The same site works in a Python Worker with `pywrangler dev`. The site on waitress and all tests keep working. Why Workers: `MEMORY.md`, 2026-12-28. What the trial showed: `deploy.md`, section Workers.
 
-### Security
+**To do**
 
-- [ ] **AKT-7** · P2 · S · Keep the helper id and a mark of the code in the session instead of the code itself.
-- [ ] **AKT-39** · P2 · S · Store only a hash of the booking `token`, like helper codes: then a leaked copy does not open or cancel requests. Old links must still work.
+- Folder `worker/`: entry file with one Durable Object, `wrangler.jsonc`, its own `pyproject.toml` with Python 3.14 and Flask only.
+- `db.py` works with a file as now and with the SQL API of the Durable Object: rows by name and by number, `lastrowid`, `rowcount`, `:name` values. The version of the schema lives in a table. `transactionSync` takes a function, so `with db.transaction()` needs another form.
+- Password: `scrypt` from `node:crypto`, the same hashes as now. There is no command line there, so the first password comes from a secret of the Worker.
+- Styles, script, fonts and pictures as static assets, with a year of cache for `fonts/` only. `sign.jpg` and `yeranos.jpg` lie in that folder on the owner's computer and must not be uploaded.
+- `secret_key` as a secret, `AKTIVUP_*` as variables. Templates, `*.json` and `schema.sql` stay in the Worker.
 
-### Hosting
+**Done when**
 
-Decision of 2026-12-28: no server, the site moves into Cloudflare Workers, see `MEMORY.md`. The site on this computer and all tests keep working at every step.
-The trial of 2026-12-29 worked: pages, booking and saved data. What was learned is in `deploy.md`, section Workers.
+- All public pages, `/admin` and `/events` open with `pywrangler dev` in three languages.
+- A booking is still there after a restart, two people cannot take one seat.
+- Tests pass on the system Python and on 3.14.
 
-- [ ] **AKT-50** · P1 · S · Folder `worker/`: entry file with one Durable Object, `wrangler.jsonc`, its own `pyproject.toml` with Python 3.14 and Flask only. The site itself stays on the system Python. The home page opens with `pywrangler dev`, the tests also pass on 3.14.
-- [ ] **AKT-41** · P1 · M · `db.py` works with the SQL API of the Durable Object and with a file as now: rows by name and by number, `lastrowid`, `rowcount`, `:name` values. The version of the schema lives in a table. `transactionSync` takes a function, so `with db.transaction()` needs another form. Two people still cannot take one seat.
-- [ ] **AKT-49** · P1 · S · Password in the Worker: `scrypt` from `node:crypto`, the same hashes as now. There is no command line there, so the first password comes another way, for example as a secret of the Worker.
-- [ ] **AKT-42** · P1 · S · Photos in R2, shrunk by the Images binding instead of Pillow. The result still has no EXIF. Pillow starts there, but a photo of 12 megapixels took 202 MB of memory and the limit is 128.
-- [ ] **AKT-43** · P1 · S · Styles, scripts and pictures as static assets, `secret_key` as a secret of the Worker, `AKTIVUP_*` as variables. Templates, `*.json` and `schema.sql` stay in the Worker.
-- [ ] **AKT-44** · P1 · S · Daily `store.forget_old()` by an alarm. Counters of `limits.py` survive when the object falls asleep.
-- [ ] **AKT-45** · P1 · S · Backup: Cloudflare can return the database to any moment of the last 30 days. A command for it, a check that it works, and the text `copies` under the booking form says 30 days.
-- [ ] **AKT-46** · P1 · S · First launch on a temporary `workers.dev` address in demo mode, `scripts/check_live.py` says OK. Measure there what a computer cannot show: the cold start and the CPU time.
-- [ ] **AKT-47** · P2 · S · After the move delete what is not needed: `deploy/`, waitress, `flask backup` and `restore`, sections Server and Cloudflare Tunnel.
+### AKT-60 · P1 · Photos and care of data in the Worker
 
-### Launch
+**Goal.** Everything that uses the disk or a timer today works in Cloudflare. After AKT-59.
 
-- [ ] **AKT-51** · P1 · S · Connect `aktivuphiking.com` to the Worker, after AKT-46. Before that: the certificate is Active, `www` leads to the main address, decide if Request Body Buffering is needed without waitress. Done when: `scripts/check_live.py` says OK from two computers.
-- [ ] **AKT-48** · P1 · S · Release: `AKTIVUP_DEMO=0` when the site is on its domain. The database is new and empty, nothing from the trial address (AKT-46) moves there. The club gets its password and starts in `/admin`.
+**To do**
 
-### Pages
+- Photos in R2, made smaller by the Images binding instead of Pillow: a photo of 12 megapixels took 202 MB there and the limit is 128. As now: no EXIF, at most 300 KB.
+- Smaller copies for phones (`srcset`).
+- Daily `store.forget_old()` by an alarm. Counters of `limits.py` survive when the object falls asleep.
+- Backup: Cloudflare can return the database to any moment of the last 30 days. A command for it, and the text `copies` under the booking form says 30 days.
 
-- [ ] **AKT-16** · P1 · S · Open Graph tags: a link to a trip or a news post in WhatsApp shows its photo, name and dates.
-- [ ] **AKT-17** · P1 · S · Friendly page for errors 405 and 500 in three languages.
-- [ ] **AKT-18** · P2 · S · Host the fonts on the site instead of Google Fonts: faster and more private. Then remove both Google addresses from `CSP` in `__init__.py`.
-- [ ] **AKT-19** · P2 · S · Smaller copies of photos for phones (`srcset`).
-- [ ] **AKT-20** · P2 · S · Keyboard and screen reader check of the booking path.
-- [ ] **AKT-21** · P2 · S · `robots.txt` and `sitemap.xml`, closed in demo mode.
-- [ ] **AKT-52** · P2 · S · Home page: the three latest news posts. No posts: no block.
-- [ ] **AKT-58** · P3 · S · Home page: the step "Choose a trip" is a link to `/hikes`, now a page without a next trip has no link to the list. On `/hikes` without trips: buttons WhatsApp and Instagram under the text.
+**Done when**
 
-### Admin
+- A photo can be added, shown, made first and deleted, and a deleted one is gone from R2.
+- A name is erased on time without visitors. Ten wrong passwords close the login also after a sleep.
+- The database was really returned to an earlier moment once.
 
-- [ ] **AKT-22** · P2 · M · Tell the club about a new booking even if the visitor did not press "send" (email or Telegram).
-- [ ] **AKT-57** · P2 · S · Photos: the first two cards say where they stand on the home page, the others get a button "Make second". Then the help text gets shorter.
-- [ ] **AKT-23** · P2 · S · Show the last login of each helper.
-- [ ] **AKT-24** · P2 · S · Participant list of a trip for printing.
+### AKT-61 · P1 · Release on aktivuphiking.com
 
-## Waiting for the owner
+**Goal.** The site is open for everyone, empty, and the club starts to fill it. After AKT-60.
 
-Only the owner can buy, all of it in Cloudflare.
+**Waits for** the owner: plan Workers Paid, 5 USD a month, if the measurement shows that the free plan is not enough. Probably yes: a page takes 13 to 17 ms on a computer, a password check 54, the free plan gives 10.
 
-- [ ] **AKT-13** · P1 · S · Plan Workers Paid, 5 USD a month. Not before AKT-46 shows that it is needed. Probably yes: on a computer a page takes 13 to 17 ms and a password check 54, the free plan gives 10.
+**To do**
 
-## Waiting for the club
+- First launch on a temporary `workers.dev` address in demo mode, without real requests of people. Measure the cold start and the CPU time.
+- Connect the domain: certificate Active, `www` leads to the main address, decide about Request Body Buffering.
+- A new empty database, nothing from the trial moves there. `AKTIVUP_DEMO=0`. The club gets its password.
+- Send a link to a trip and to a post in WhatsApp and look at the card.
+- Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`.
 
-The club decides these. Prepare everything around them, do not invent the answers.
+**Done when**
 
-- [ ] **AKT-26** · P1 · S · Original logo file (SVG or a large PNG).
-- [ ] **AKT-27** · P1 · S · Check of the packing lists, they are in `trip.html` for each type of trip. Seats, prices and heights the club enters itself.
-- [ ] **AKT-29** · P1 · S · Payment text for the reply message (bank, IDram or cash).
-- [ ] **AKT-38** · P1 · S · How many days after a trip names and phones are kept. Then enter the number in Admin → Settings.
-- [ ] **AKT-53** · P2 · S · First trips, photos and news, added by the club in `/admin` right after the release. Until then the pages say that there is nothing yet.
+- `scripts/check_live.py https://aktivuphiking.com` says OK from two computers.
+- The club signed in and added the first trip.
+
+### AKT-62 · P1 · Answers of the club on the site
+
+**Goal.** Nothing on the site is a guess of ours.
+
+**Waits for** the club. Do not invent the answers. The first three questions were given to the owner on 2026-12-29.
+
+**To do**
+
+- The block "The peaks of 2027" on the page Trips. Keep: a place on the picture in the trip form. Not needed: delete the block, `peaks.svg`, `peak_x`, `peak_y` and the texts.
+- Trips without a photo: a simple drawing by type of trip, as now, or no picture.
+- People on photos agree to be published. The club uploads the photos, so it asks them.
+- Original logo, SVG or a large PNG: then also `icon.svg` and `share.png`.
+- Packing lists for each type of trip, now in `trip.html`.
+- Payment text for the reply message: bank, Idram or cash. Admin, Settings.
+- How many days after a trip names and phones are kept. Admin, Settings.
+
+**Done when** every line above has an answer and the site shows it.
+
+### AKT-63 · P2 · A leaked copy of the data opens nothing
+
+**Goal.** Whoever gets the database or a cookie cannot act as a visitor or a helper.
+
+**To do**
+
+- The session of a helper keeps the id and a mark of the code instead of the code itself. A new code ends old sessions, as now.
+- The database keeps only a hash of the booking `token`, like helper codes. Old links still work, old databases are converted once.
+
+**Done when**
+
+- A test finds neither tokens nor codes in the database file and in the cookie.
+- Links to requests made before the change open and cancel.
+
+### AKT-64 · P2 · Admin area for everyday work
+
+**Goal.** The club manages trips from a phone without asking anyone.
+
+**To do**
+
+- A new booking reaches the club even if the visitor did not press "send": email or Telegram.
+- Participant list of a trip for printing and as CSV.
+- Photos: the first two cards say where they stand on the home page, the others get a button "Make second". Then the help text gets shorter.
+- Last login of each helper.
+
+**Done when** a booking made without "send" is noticed, and the list for a trip fits on one printed page.
 
 ## After 1.0
 
-- [ ] **AKT-30** · P3 · S · Optional approval of helper events and news before they appear.
-- [ ] **AKT-31** · P3 · S · Export bookings to CSV.
-- [ ] **AKT-32** · P3 · M · Language in the address (`/ru/hikes`), so search engines see all three.
-- [ ] **AKT-33** · P3 · M · Page of past trips with photos.
-- [ ] **AKT-34** · P3 · S · Copy a finished trip with new dates in the admin area.
-- [ ] **AKT-35** · P3 · M · Reminder text one day before the trip: weather, meeting point, packing list.
-- [ ] **AKT-36** · P3 · M · Reviews after a trip, shown after the club approves them.
-- [ ] **AKT-54** · P3 · S · Several photos in one news post.
-- [ ] **AKT-55** · P3 · S · The picture with peaks on the page Trips is shown only for trips with `peak_x`, and new trips never get it. Ask the club: a place on the picture in the trip form, or delete the block.
-- [ ] **AKT-56** · P3 · S · When no database with the old sample trips is in use: delete `lake.jpg`, `sunset.jpg` and the `trip-*.svg` that `forms.KINDS` does not name.
-- [ ] **AKT-37** · P3 · M · Card payment, only after the club has a merchant contract.
+### AKT-65 · P3 · Trips from season to season
+
+**Goal.** The work put into a trip is used again. **To do:** page of past trips with photos, copy a finished trip with new dates in the admin area, reminder text one day before (weather, meeting point, packing list). **Done when** a trip is repeated in under a minute and visitors see past trips.
+
+### AKT-66 · P3 · More voices on the site
+
+**Goal.** Members take part, the club keeps control. **To do:** several photos in one post, reviews after a trip, optional approval of reviews, events and news before they appear. **Done when** nothing of a visitor is public without the club, and a helper needs no approval unless the club turned it on.
+
+### AKT-67 · P3 · Every language has its own address
+
+**Goal.** Search and links in chats show Russian and English too, now they see only Armenian. **To do:** `/ru/hikes` and `/en/hikes`, `hreflang`, all three in `sitemap.xml`, previews in the language of the link. **Done when** old addresses still work and each language is found.
+
+### AKT-68 · P3 · Card payment
+
+**Goal.** A seat can be paid on the site. **Waits for** a merchant contract of the club with a bank. **To do:** payment page of the bank, status "paid" set by the bank, refund on cancellation. **Done when** a real payment and a refund went through.

@@ -13,6 +13,7 @@ from flask import (
     session,
     url_for,
 )
+from markupsafe import escape
 
 from .. import i18n, limits, links, store
 
@@ -25,7 +26,8 @@ NEAR = {"am", "ge", "tr"}
 @bp.get("/")
 def home():
     big = next((trip for trip in store.open_trips() if trip["date_from"] and not trip["full"]), None)
-    return render_template("home.html", next_trip=big, photos=store.photos(2))
+    posts, more = store.latest_news()
+    return render_template("home.html", next_trip=big, photos=store.photos(2), posts=posts, more=more)
 
 
 @bp.get("/hikes")
@@ -155,6 +157,29 @@ def news_post(post_id):
 @bp.get("/gallery")
 def gallery():
     return render_template("gallery.html", photos=store.photos())
+
+
+@bp.get("/robots.txt")
+def robots():
+    """Личные страницы здесь не названы: их закрывает X-Robots-Tag, а его поиск видит, только если зайдёт."""
+    if current_app.config["DEMO"]:
+        lines = "User-agent: *", "Disallow: /"
+    else:
+        lines = "User-agent: *", "Disallow: /lang/", f"Sitemap: {url_for('.sitemap', _external=True)}"
+    return Response("\n".join(lines) + "\n", mimetype="text/plain")
+
+
+@bp.get("/sitemap.xml")
+def sitemap():
+    if current_app.config["DEMO"]:
+        abort(404)
+    urls = [url_for(f".{page}", _external=True) for page in ("home", "hikes", "book", "news", "gallery")]
+    urls += [url_for(".trip", trip_id=item["id"], _external=True) for item in store.open_trips()]
+    urls += [url_for(".news_post", post_id=post_id, _external=True) for post_id in store.open_news_ids()]
+    rows = "".join(f"<url><loc>{escape(url)}</loc></url>\n" for url in urls)
+    schema = "http://www.sitemaps.org/schemas/sitemap/0.9"
+    body = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="{schema}">\n{rows}</urlset>\n'
+    return Response(body, mimetype="application/xml")
 
 
 @bp.get("/lang/<code>")

@@ -1,5 +1,6 @@
 {% set page = 'news' %}
 {% extends 'base.html' %}
+{% from 'macros.html' import post_card %}
 {% block title %}{{ t.nNews }}{% endblock %}
 {% block main %}
 <section class="wrap page">
@@ -7,15 +8,7 @@
   {% if posts %}
   <ul class="news">
     {% for post in posts %}
-    {% set code = post|written_in('title') %}
-    <li class="card">
-      {% if post.image %}<img src="{{ post.image|image }}" alt="" loading="lazy">{% endif %}
-      <div>
-        <time datetime="{{ post.day }}">{{ post.day|full_date }}</time>
-        <h2 lang="{{ code }}"><a href="{{ url_for('public.news_post', post_id=post.id) }}">{{ post['title_' ~ code] }}</a></h2>
-        <p lang="{{ code }}">{{ post['text_' ~ code]|truncate(180, end='…') }}</p>
-      </div>
-    </li>
+    {{ post_card(post) }}
     {% endfor %}
   </ul>
   {% else %}

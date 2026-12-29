@@ -4,18 +4,18 @@ import os
 import secrets
 from pathlib import Path
 
-from flask import Flask, abort, g, render_template, request, session
+from flask import Flask, abort, current_app, g, render_template, request, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import cli, db, i18n, links, store
 from .views import admin, events, health, public
 
-# только свои файлы и Google Fonts; {nonce} пропускает <style> с ключом этой страницы
+# только свои файлы; {nonce} пропускает <style> с ключом этой страницы
 CSP = (
-    "default-src 'self'; style-src 'self' https://fonts.googleapis.com{nonce}; "
-    "font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; "
+    "default-src 'self'; style-src 'self'{nonce}; object-src 'none'; base-uri 'none'; "
     "form-action 'self'; frame-ancestors 'self'"
 )
+YEAR = 365 * 24 * 3600
 
 
 def data_dir() -> Path:
@@ -56,6 +56,10 @@ def create_app(config: dict | None = None) -> Flask:
     if behind_proxy:
         # X-Forwarded-Host не берём: его может прислать посетитель, а туннель и так передаёт Host
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+
+    # в имени шрифта есть версия, поэтому браузер может хранить его год; стили и скрипт проверяет каждый раз
+    app.get_send_file_max_age = lambda name: YEAR if name and name.endswith(".woff2") else None
+    app.log_exception = lambda exc_info: log_error(app, exc_info)
 
     db.init_app(app)
     cli.init_app(app)
@@ -105,6 +109,7 @@ def create_app(config: dict | None = None) -> Flask:
         money=i18n.money,
         phone=i18n.phone,
         dates=lambda trip: i18n.dates(trip, g.lang),
+        years=i18n.years,
         days=lambda trip: i18n.days(trip, g.lang),
         spots=lambda n: i18n.spots(n, g.lang),
         left=lambda trip: i18n.left(trip, g.lang),
@@ -113,6 +118,7 @@ def create_app(config: dict | None = None) -> Flask:
         full_date=lambda day: i18n.full_date(day, g.lang),
         country=lambda trip: i18n.country(trip, g.lang),
         image=links.image,
+        preview=links.preview,
         linked=links.linked,
     )
 
@@ -125,13 +131,14 @@ def create_app(config: dict | None = None) -> Flask:
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         # год только https; без includeSubDomains: про другие сайты домена мы ничего не знаем
         if behind_proxy and request.is_secure:
-            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+            response.headers.setdefault("Strict-Transport-Security", f"max-age={YEAR}")
         if app.config["DEMO"] or request.path.startswith(("/admin", "/events", "/request")):
             response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
 
-    for status in (400, 404, 413, 429):
+    for status in (400, 404, 405, 413, 429):
         app.register_error_handler(status, error_page)
+    app.register_error_handler(500, broken_page)
     return app
 
 
@@ -152,7 +159,21 @@ def error_page(error):
     err = g.t["err"]
     title, text = {
         404: (err["404"], err["404p"]),
+        405: (err["405"], err["405p"]),
         413: (err["413"], ""),
         429: (err["many"], ""),
     }.get(error.code, (error.description, ""))
-    return render_template("error.html", title=title, text=text), error.code
+    page = render_template("error.html", title=title, text=text, code=error.code)
+    return page, error.code, {"Allow": ", ".join(error.valid_methods)} if error.code == 405 else {}
+
+
+def log_error(app: Flask, exc_info) -> None:
+    """В журнал идёт вид адреса, а не он сам: по личной ссылке /request/… открылась бы чужая заявка."""
+    app.logger.error("Exception on %s [%s]", request.url_rule, request.method, exc_info=exc_info)
+
+
+def broken_page(_error):
+    """Сломаться могла и база, поэтому без render_template: он берёт из неё контакты клуба для шапки."""
+    lang = i18n.pick(session.get("lang"))
+    page = current_app.jinja_env.get_template("broken.html")
+    return page.render(t=i18n.texts(lang), lang=lang), 500

@@ -27,7 +27,7 @@
   <ul class="hikes">
     {% for trip in trips %}
     <li>
-      <div class="when"><b>{{ trip|dates }}</b><small>{% if trip.date_from %}{{ trip.date_from[:4] }}, {{ trip|days }}{% else %}{{ t.date_tbc }}{% endif %}</small></div>
+      <div class="when"><b>{{ trip|dates }}</b><small>{% if trip.date_from %}{{ trip|years }}, {{ trip|days }}{% else %}{{ t.date_tbc }}{% endif %}</small></div>
       <div class="what">
         <h2><a href="{{ url_for('public.trip', trip_id=trip.id) }}">{{ trip|tr('name') }}</a></h2>
         <p>{{ t.kind[trip.kind] }}{% if trip.height %}, {{ trip.height }} {{ t.metre }}{% endif %}{% if trip.price %}, {{ trip.price|money }}{% endif %} · <a href="{{ url_for('public.trip', trip_id=trip.id) }}">{{ t.more }}</a></p>

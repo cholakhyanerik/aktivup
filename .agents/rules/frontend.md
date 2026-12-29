@@ -9,10 +9,12 @@ globs: "src/aktivup/templates/**, src/aktivup/static/**"
 
 - Logo colours only: black, lime `#cbf222`, white, and their shades. Use the variables in `:root` of `site.css`, no new colours. The one exception is `#ffb4a0` for errors.
 - Lime is a background with black text, or an accent on black. Never white text on lime.
-- Headings: weight 800, `font-stretch: 72%`. Text: Noto Sans and Noto Sans Armenian.
+- Headings: weight 800, `font-stretch: 72%`. Text: Noto Sans.
+- Fonts are files in `static/fonts/`, one per alphabet, stored by browsers for a year: a changed font needs a new file name, in `site.css` and in the preload list of `base.html`.
 - Buttons are `.btn` with `.outline`, `.black`, `.black-outline`, `.small`. Touch targets are at least 46 px high.
 - Breakpoints: 1220, 1020, 940 and 600 px. Check every change at 360 px wide.
-- Show keyboard focus, label every field, tie an error to its field.
+- Show keyboard focus, label every field, tie an error to its field and give the wrong field `autofocus`. After a change walk the booking path with Tab, also at 360 px: focus must never hide under the header or the bar with chats.
+- A link in a chat shows `about` and `shared` of the page, see `base.html`. Chats show no SVG and maybe no picture over 300 KB: `links.preview` and `images.SIZES`.
 
 **Templates and JavaScript**
 
@@ -25,6 +27,7 @@ globs: "src/aktivup/templates/**, src/aktivup/static/**"
 
 **Pitfalls**
 
+- Arrow keys change a closed `<select>` at every step, so `data-submit` sends the form only when the person leaves the list. What the list shows and what is sent must never differ: on `/book` that would be a request for another trip. Test it with two presses, not one.
 - `t.copy`, `t.items`, `t.get`, `t.keys`, `t.values`, `t.pop`, `t.update` in Jinja return dict methods, not texts. Pick another key, like `copy_text`.
 - Read `input.form` before `replaceWith`: a detached input has no form.
 - `input[type=file]` is wider than a phone unless it has `width: 100%`.
