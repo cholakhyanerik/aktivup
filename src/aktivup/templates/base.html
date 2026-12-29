@@ -14,7 +14,8 @@
   {% block head %}{% endblock %}
 </head>
 {% set page = page|default('') %}
-<body{% if page in ('book', 'admin', 'events') %} class="no-quick"{% endif %}>
+{% set staff = is_helper or is_admin %}
+<body{% if staff or page in ('book', 'admin', 'events') %} class="no-quick"{% endif %}>
   {% if demo %}<p class="strip">{{ t.strip }}</p>{% endif %}
   <header class="bar">
     <div class="wrap">
@@ -26,7 +27,7 @@
         <nav>
           {% for name, endpoint, label in [
             ('home', 'public.home', t.nHome), ('hikes', 'public.hikes', t.nHikes),
-            ('book', 'public.book', t.nBook), ('gallery', 'public.gallery', t.nGal),
+            ('book', 'public.book', t.nBook), ('news', 'public.news', t.nNews), ('gallery', 'public.gallery', t.nGal),
           ] %}
           <a href="{{ url_for(endpoint) }}"{% if page == name %} aria-current="page"{% endif %}>{{ label }}</a>
           {% endfor %}
@@ -39,10 +40,13 @@
           {% endfor %}
         </div>
       </div>
+      {# Своим писать клубу незачем, а армянское меню с их пунктами рядом с кнопками не помещается #}
+      {% if not staff %}
       <div class="quick">
         <a class="btn" href="{{ wa }}" target="_blank" rel="noopener">WhatsApp</a>
         <a class="btn outline" href="{{ ig }}" target="_blank" rel="noopener">Instagram</a>
       </div>
+      {% endif %}
     </div>
   </header>
 

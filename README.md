@@ -3,9 +3,9 @@
 Website of the Aktiv Up hiking club in Armenian, Russian and English.
 The club approved it, the launch is being prepared.
 
-- Visitors: trips, booking through WhatsApp or Instagram, calendar, gallery.
-- Club: bookings, seats, queue, trips, photos, helpers.
-- Helpers: a simple page to add events.
+- Visitors: trips, booking through WhatsApp or Instagram, calendar, news, gallery.
+- Club: bookings, seats, queue, trips, news, photos, helpers.
+- Helpers: a simple page to add events and news.
 
 Built with Python 3.15, uv, Flask, Jinja and SQLite. Works without JavaScript.
 
@@ -35,12 +35,13 @@ Notes:
 | | Address | Login | Can do |
 |---|---|---|---|
 | Visitor | `/` | none | book, see and cancel their own request |
-| Helper | `/events` | personal code | add, edit and repeat their own events |
+| Helper | `/events` | personal code | add, edit and repeat their own events, write and edit their own news |
 | Club | `/admin` | password | everything |
 
 - The club creates a code in Admin → Helpers. It is shown once.
 - Helpers never see bookings, names or phone numbers.
-- An event of a helper appears on the site at once.
+- An event or a news post of a helper appears on the site at once. The club can hide or delete it.
+- News can be written in one language, translations are optional.
 
 ## How a booking works
 

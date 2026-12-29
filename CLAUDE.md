@@ -7,7 +7,7 @@
 
 ## Project
 
-Website of the Aktiv Up hiking club: trips, bookings, gallery, a club admin area and a page for event helpers.
+Website of the Aktiv Up hiking club: trips, bookings, news, gallery, a club admin area and a page for helpers.
 Flask, Jinja and SQLite on Python 3.15, managed by uv. The server renders the HTML, JavaScript is optional.
 
 ```
@@ -45,12 +45,12 @@ uv run python scripts/agents_sync.py       copy and check the agent files
 
 ```
 browser ── Cloudflare ── waitress ── Flask app (src/aktivup/)
-                                      ├─ views/public.py   visitors: trips, booking, gallery, .ics
+                                      ├─ views/public.py   visitors: trips, booking, news, gallery, .ics
                                       ├─ views/admin.py    the club, password, /admin
-                                      ├─ views/events.py   helpers, personal code, /events
+                                      ├─ views/events.py   helpers: events and news, personal code, /events
                                       ├─ views/health.py   /healthz for the server and monitoring
-                                      ├─ forms.py          reads the trip form for both areas
-                                      ├─ store.py          rules: seats, queue, trips, photos, helpers
+                                      ├─ forms.py          reads the trip and news forms for both areas
+                                      ├─ store.py          rules: seats, queue, trips, news, photos, helpers
                                       ├─ db.py             SQLite connection, transaction, migrate, seed
                                       ├─ links.py          WhatsApp, Instagram, Google Calendar, .ics
                                       ├─ i18n.py           languages, dates, plurals, phones

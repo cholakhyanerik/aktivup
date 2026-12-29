@@ -20,6 +20,12 @@ paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql, src/akt
 - The current setting works for all requests, old ones too. A trip date moves the deadline: `forms.good_dates` limits dates, helpers cannot edit a past event with requests.
 - `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (`user_version` 1). A new table or column with personal data must be added to `FORGET`.
 
+**News and photo files**
+
+- A post has both a title and a text in a language, or neither: `forms.news` checks it. So `i18n.written_in(post, "title")` is also the language of the text, and pages never mix two languages.
+- `store.FILES` lists every column with a photo file. A new one must be added there, otherwise `unused()` deletes a photo that is still needed and `restore()` loses it.
+- `save_trip()`, `save_news()`, `delete_news()` and `delete_photo()` return the file to delete, give it to `images.remove()`. The old file is read inside the transaction: someone else may have changed the photo while the form was open. A repeated event shares the photo with the first one, that is why `unused()` asks the database.
+
 **Backup and restore**
 
 - `backup.py`: the database through the SQLite backup API into memory, then photos. This order matters: a photo added during the copy cannot be in the database without its file.

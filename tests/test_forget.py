@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from aktivup import i18n, store
+from aktivup import db, i18n, store
 
 ANI = {"trip": "elbrus", "name": "Անի Թեստ", "phone": "094112233", "seats": "2"}
 
@@ -143,7 +143,7 @@ def test_wrong_year_in_the_trip_does_not_erase_people(app, club, visitor, rows, 
     assert page.status_code == 422 and i18n.texts("hy")["ev"]["past_date"] in page.get_data(as_text=True)
 
     with app.app_context():  # даже если дата в базе неверная, срок не начинается раньше заявки
-        store.save_trip("elbrus", {"date_from": last_year, "date_to": last_year})
+        db.update(db.get(), "trips", "elbrus", {"date_from": last_year, "date_to": last_year})
     travel(store.today() + timedelta(days=29))
     visitor.get("/")
     assert rows()[0]["name"] == ANI["name"]

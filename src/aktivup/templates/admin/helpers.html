@@ -22,7 +22,7 @@
 <ul class="items">
   {% for helper in helpers %}
   <li>
-    <div><b>{{ helper.name }}</b><small>{{ a.h_events.format(n=helper.events) }} · {{ a.h_open if helper.active else a.h_closed }}</small></div>
+    <div><b>{{ helper.name }}</b><small>{{ a.h_events.format(n=helper.events, news=helper.news) }} · {{ a.h_open if helper.active else a.h_closed }}</small></div>
     <form class="actions" method="post" action="{{ url_for('admin.change_helper', row_id=helper.id) }}">
       {{ csrf_field(csrf) }}
       <button class="btn small outline" name="action" value="code">{{ a.h_code }}</button>

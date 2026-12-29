@@ -1,4 +1,4 @@
-"""Походы, заявки, фото и настройки. Все правила про места и очередь здесь."""
+"""Походы, заявки, новости, фото и настройки. Все правила про места и очередь здесь."""
 
 import hashlib
 import secrets
@@ -12,6 +12,7 @@ from . import db
 YEREVAN = timezone(timedelta(hours=4))  # в Армении нет летнего времени
 ACTIVE = ("new", "ok")  # эти заявки занимают места
 MAX_SEATS = 6
+NEWS_PAGE = 12  # новостей на одной странице
 KEEP_DAYS = range(7, 3651)  # меньше недели нельзя: на еженедельный поход записываются заранее
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # без похожих 0/O, 1/I/L
 
@@ -91,20 +92,33 @@ def trips_by(helper_id: int) -> list[dict]:
     return sorted(map(_trip, rows), key=lambda item: item["past"])
 
 
-def save_trip(trip_id: str | None, values: dict) -> str:
+def _save(table: str, old: dict | None, values: dict) -> str | None:
+    """Новая запись, если old нет, иначе правка. Возвращает файл фото, который пора удалить.
+
+    Пока человек правил, запись могли изменить или удалить. Поэтому нетронутое фото не пишем
+    обратно, а прежний файл узнаём в той же транзакции: иначе запись осталась бы без фото.
+    """
+    if not old:
+        db.insert(db.get(), table, {"id": secrets.token_hex(4), **values})
+        return None
+    if values["image"] == old["image"]:
+        values = {key: value for key, value in values.items() if key != "image"}
     with db.transaction() as conn:
-        if trip_id:
-            db.update(conn, "trips", trip_id, values)
-        else:
-            trip_id = secrets.token_hex(4)
-            db.insert(conn, "trips", {"id": trip_id, **values})
-    return trip_id
+        row = conn.execute(f"SELECT image FROM {table} WHERE id = ?", (old["id"],)).fetchone()
+        db.update(conn, table, old["id"], values)
+        return unused(row["image"] if row else values.get("image", ""))
 
 
-def delete_trip(trip_id: str) -> bool:
-    """Поход с заявками не удаляем, чтобы не потерять людей."""
-    query = "DELETE FROM trips WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bookings WHERE trip_id = trips.id)"
-    return db.get().execute(query, (trip_id,)).rowcount > 0
+def save_trip(old: dict | None, values: dict) -> str | None:
+    return _save("trips", old, values)
+
+
+def delete_trip(trip_id: str) -> str | None:
+    """Возвращает картинку похода. None: на поход есть заявки, его не удаляем, чтобы не потерять людей."""
+    query = """DELETE FROM trips WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bookings WHERE trip_id = trips.id)
+               RETURNING image"""
+    row = db.get().execute(query, (trip_id,)).fetchone()
+    return row["image"] if row else None
 
 
 # ---------- помощники ----------
@@ -124,7 +138,8 @@ def _new_code() -> str:
 
 def helpers() -> list[dict]:
     query = """SELECT id, name, code_hash IS NOT NULL AS active,
-                      (SELECT COUNT(*) FROM trips WHERE author_id = helpers.id) AS events
+                      (SELECT COUNT(*) FROM trips WHERE author_id = helpers.id) AS events,
+                      (SELECT COUNT(*) FROM news WHERE author_id = helpers.id) AS news
                FROM helpers ORDER BY active DESC, name"""
     return [dict(row) for row in db.get().execute(query)]
 
@@ -255,7 +270,59 @@ def next_in_queue(current: dict, items: list[dict]) -> dict | None:
     return next(fits, None)
 
 
+# ---------- новости ----------
+# created_at в UTC, поэтому +4 часа до Еревана
+NEWS = """
+SELECT news.*, date(created_at, '+4 hours') AS day,
+       (SELECT name FROM helpers WHERE helpers.id = news.author_id) AS author
+FROM news {where}
+ORDER BY created_at DESC, rowid DESC
+LIMIT ? OFFSET ?
+"""
+
+
+def _news(where: str = "", *args, limit: int = -1, skip: int = 0) -> list[dict]:
+    return [dict(row) for row in db.get().execute(NEWS.format(where=where), (*args, limit, skip))]
+
+
+def open_news(page: int) -> tuple[list[dict], bool]:
+    """Страница новостей для посетителей, считая с первой, и есть ли следующая."""
+    found = _news("WHERE NOT hidden", limit=NEWS_PAGE + 1, skip=(page - 1) * NEWS_PAGE)
+    return found[:NEWS_PAGE], len(found) > NEWS_PAGE
+
+
+def all_news() -> list[dict]:
+    return _news()
+
+
+def news_by(helper_id: int) -> list[dict]:
+    return _news("WHERE author_id = ?", helper_id)
+
+
+def news_post(post_id: str) -> dict | None:
+    return next(iter(_news("WHERE id = ?", post_id)), None)
+
+
+def save_news(old: dict | None, values: dict) -> str | None:
+    return _save("news", old, values)
+
+
+def delete_news(post_id: str) -> str | None:
+    """Возвращает файл фото, если он больше нигде не нужен."""
+    row = db.get().execute("DELETE FROM news WHERE id = ? RETURNING image", (post_id,)).fetchone()
+    return unused(row["image"]) if row else None
+
+
 # ---------- фото ----------
+# Все места, где база помнит файл. По этому списку удаляются лишние фото и восстанавливается копия.
+FILES = "SELECT file FROM photos UNION SELECT image FROM trips UNION SELECT image FROM news"
+
+
+def unused(file: str) -> str | None:
+    """Возвращает файл, если он больше нигде не нужен: его пора удалить."""
+    return None if db.get().execute(f"SELECT 1 FROM ({FILES}) WHERE file = ?", (file,)).fetchone() else file
+
+
 def photos() -> list[dict]:
     return [dict(row) for row in db.get().execute("SELECT * FROM photos ORDER BY position, id")]
 
@@ -278,9 +345,5 @@ def make_first(row_id: int) -> None:
 
 def delete_photo(row_id: int) -> str | None:
     """Удаляет фото из галереи и возвращает файл, если он больше нигде не нужен."""
-    conn = db.get()
-    row = conn.execute("DELETE FROM photos WHERE id = ? RETURNING file", (row_id,)).fetchone()
-    if not row:
-        return None
-    used = "SELECT 1 FROM photos WHERE file = :f UNION ALL SELECT 1 FROM trips WHERE image = :f"
-    return None if conn.execute(used, {"f": row["file"]}).fetchone() else row["file"]
+    row = db.get().execute("DELETE FROM photos WHERE id = ? RETURNING file", (row_id,)).fetchone()
+    return unused(row["file"]) if row else None

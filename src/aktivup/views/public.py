@@ -127,6 +127,23 @@ def cancel(token):
     return redirect(url_for(".my_request", token=token), 303)
 
 
+@bp.get("/news")
+def news():
+    page = min(max(request.args.get("page", 1, type=int), 1), 10_000)
+    posts, older = store.open_news(page)
+    if page > 1 and not posts:
+        abort(404)
+    return render_template("news.html", posts=posts, number=page, older=older)
+
+
+@bp.get("/news/<post_id>")
+def news_post(post_id):
+    post = store.news_post(post_id)
+    if not post or post["hidden"]:
+        abort(404)
+    return render_template("post.html", post=post)
+
+
 @bp.get("/gallery")
 def gallery():
     return render_template("gallery.html", photos=store.photos())

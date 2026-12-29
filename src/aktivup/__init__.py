@@ -109,8 +109,11 @@ def create_app(config: dict | None = None) -> Flask:
         spots=lambda n: i18n.spots(n, g.lang),
         left=lambda trip: i18n.left(trip, g.lang),
         tr=lambda row, field: i18n.tr(row, field, g.lang),
+        written_in=lambda row, field: i18n.written_in(row, field, g.lang),
+        full_date=lambda day: i18n.full_date(day, g.lang),
         country=lambda trip: i18n.country(trip, g.lang),
         image=links.image,
+        linked=links.linked,
     )
 
     @app.after_request

@@ -1,0 +1,17 @@
+{% extends 'events/base.html' %}
+{% from 'macros.html' import news_fields %}
+{% block heading %}{{ post|tr('title') if post else t.nw.add }}{% endblock %}
+{% block pane %}
+<form class="card stack" method="post" enctype="multipart/form-data">
+  {{ csrf_field(csrf) }}
+  {{ news_fields(t, v, errors, langs, lang) }}
+  {% if not post %}<p class="note">{{ t.nw.note }}</p>{% endif %}
+  <div class="actions">
+    <button class="btn">{{ t.adm.save if post else t.ev.publish }}</button>
+    <a class="btn outline" href="{{ url_for('events.index') }}">{{ t.adm.back }}</a>
+  </div>
+</form>
+{% if post %}
+<form method="post" action="{{ url_for('events.delete_news', post_id=post.id) }}">{{ csrf_field(csrf) }}<button class="link" data-confirm="{{ t.adm.sure }}">{{ t.adm.delete }}</button></form>
+{% endif %}
+{% endblock %}

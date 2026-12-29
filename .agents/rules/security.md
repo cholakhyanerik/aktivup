@@ -8,13 +8,14 @@ globs: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 - Every POST form starts with `{{ csrf_field(csrf) }}` from `macros.html`. `create_app` checks it for all routes, there are no exceptions.
 - GET never changes data for a visitor. The one exception is the daily `store.forget_old()`.
 - `/admin`: `@club_only`. The session stores a mark of the password hash, so a new password logs everyone out.
-- `/events`: `@helper_only`. A helper sees and edits only their own events (someone else's event is 404) and never sees bookings, names or phones.
+- `/events`: `@helper_only`. A helper sees and edits only their own events and news (someone else's is 404) and never sees bookings, names or phones.
 - Helper codes are stored as SHA-256 only and shown once.
 - Check length, range and allowed values on the server, even if HTML already limits them.
 - `limits.check()` protects logins and bookings. A new public form that writes data needs it too. One visitor is an IPv4 address or an IPv6 /64 network.
 - Redirects use only paths of this site, see `public.language`.
-- Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates and anything that is not a picture. Never save the original file or its name. `images.UPLOADED` is the only allowed form of a name: a path from a restored database must not delete a file outside `uploads/`.
-- Jinja escapes everything. Do not use `|safe` for data.
+- Uploads are re-encoded to JPEG in `images.py`: this removes EXIF with coordinates, comments and anything that is not a picture. Never save the original file or its name. `images.UPLOADED` is the only allowed form of a name: a path from a restored database must not delete a file outside `uploads/`.
+- Jinja escapes everything. Do not use `|safe` for data. The text of news goes through `links.linked`, which escapes too. Never call `urlize` directly: a long run of dots freezes it for seconds.
+- Names of helpers are for the club only, never on public pages.
 - The texts `privacy`, `keep*` and `copies` in `locales/` promise what a booking stores, who sees it and for how long. Change them together with the code, in all three languages.
 - Names and phones never go to logs, error pages, URLs or tests. The same for private links `/request/<token>`.
 - Personal data and photos in a cache outlive a deletion: `s-maxage` of `/uploads/` is one hour.

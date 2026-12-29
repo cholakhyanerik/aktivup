@@ -2,6 +2,28 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.12.0 - 2026-12-29
+
+### Added
+
+- News: page `/news` with a date, a photo and a text for each post, newest first. Links in the text can be pressed.
+- Helpers add news on the same page and with the same code as events. A post appears at once, a helper edits and deletes only their own.
+- Club: tab News in the admin area, all posts can be edited, hidden and deleted.
+- A post is written in one, two or all three languages. Without a translation visitors see the language that is there.
+
+### Changed
+
+- The page of a helper is called "My page" and has two lists, events and news. The club sees how many of each a helper has.
+- Helpers and the club no longer see the WhatsApp and Instagram buttons in the header, those are for visitors. The links stay in the footer.
+
+### Fixed
+
+- The photo of a deleted event, or one replaced by another photo, no longer stays on the server.
+- A comment hidden inside an uploaded photo is no longer published.
+- Two people who edit one event at the same moment no longer leave it without its photo.
+- A long description with many line breaks no longer loses its last letters.
+- Armenian menu: the items no longer overlap for people who are signed in. "Sign out" fits on a phone, small links are easier to press.
+
 ## 0.11.1 - 2026-12-28
 
 ### Fixed

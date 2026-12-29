@@ -5,7 +5,7 @@ Board in Jira/Trello style. Rules:
 - One task is one small result, S is under an hour, M is half a day. Bigger tasks get split.
 - P1 blocks version 1.0, P2 should be in it, P3 can wait.
 - Move a card to "In progress" when you start. **Delete it when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-51**.
+- New ids go on from the last number. Last used: **AKT-54**.
 
 ## In progress
 
@@ -40,12 +40,13 @@ The trial of 2026-12-29 worked: pages, booking and saved data. What was learned 
 
 ### Pages
 
-- [ ] **AKT-16** · P1 · S · Open Graph tags: a trip link in WhatsApp shows its photo, name and dates.
+- [ ] **AKT-16** · P1 · S · Open Graph tags: a link to a trip or a news post in WhatsApp shows its photo, name and dates.
 - [ ] **AKT-17** · P1 · S · Friendly page for errors 405 and 500 in three languages.
 - [ ] **AKT-18** · P2 · S · Host the fonts on the site instead of Google Fonts: faster and more private. Then remove both Google addresses from `CSP` in `__init__.py`.
 - [ ] **AKT-19** · P2 · S · Smaller copies of photos for phones (`srcset`).
 - [ ] **AKT-20** · P2 · S · Keyboard and screen reader check of the booking path.
 - [ ] **AKT-21** · P2 · S · `robots.txt` and `sitemap.xml`, closed in demo mode.
+- [ ] **AKT-52** · P2 · S · Home page: the three latest news posts. No posts: no block.
 
 ### Admin
 
@@ -68,14 +69,16 @@ The club decides these. Prepare everything around them, do not invent the answer
 - [ ] **AKT-28** · P1 · S · Permission to publish photos with people. Then bring back `sign.jpg` and `yeranos.jpg` (on the owner's computer, listed in `.gitignore`): `seed.json`, the home page, its caption `cCap`.
 - [ ] **AKT-29** · P1 · S · Payment text for the reply message (bank, IDram or cash).
 - [ ] **AKT-38** · P1 · S · How many days after a trip names and phones are kept. Then enter the number in Admin → Settings.
+- [ ] **AKT-53** · P2 · S · First news posts, written by the club on `/events`. Until then the page News says that there is nothing yet.
 
 ## After 1.0
 
-- [ ] **AKT-30** · P3 · S · Optional approval of helper events before they appear.
+- [ ] **AKT-30** · P3 · S · Optional approval of helper events and news before they appear.
 - [ ] **AKT-31** · P3 · S · Export bookings to CSV.
 - [ ] **AKT-32** · P3 · M · Language in the address (`/ru/hikes`), so search engines see all three.
 - [ ] **AKT-33** · P3 · M · Page of past trips with photos.
 - [ ] **AKT-34** · P3 · S · Copy a finished trip with new dates in the admin area.
 - [ ] **AKT-35** · P3 · M · Reminder text one day before the trip: weather, meeting point, packing list.
 - [ ] **AKT-36** · P3 · M · Reviews after a trip, shown after the club approves them.
+- [ ] **AKT-54** · P3 · S · Several photos in one news post.
 - [ ] **AKT-37** · P3 · M · Card payment, only after the club has a merchant contract.

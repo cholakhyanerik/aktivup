@@ -8,6 +8,7 @@ from datetime import timedelta
 from zipfile import ZipFile
 
 import pytest
+from conftest import picture
 from PIL import Image
 
 from aktivup import backup, create_app, db, store
@@ -90,6 +91,18 @@ def test_backup_and_restore_bring_back_the_same_site(app, club, visitor, rows, r
     assert "Заявок: 1, фото: 1 из 1" in result.output
     assert ANI["name"] not in result.output and ANI["phone"] not in result.output
     assert visitor.get(f"/request/{before[0]['token']}").status_code == 200, "ссылка посетителя работает"
+
+
+def test_news_comes_back_with_its_photo(app, club, visitor, run, copy):
+    post = {"title_hy": "Ձմեռ", "text_hy": "Բացում ենք եղանակը։", "image": picture()}
+    club.post("/admin/news/new", post, content_type="multipart/form-data")
+    pictures, file = uploads(app), copy()
+    with app.app_context():
+        [saved] = store.all_news()
+    club.post(f"/admin/news/{saved['id']}/delete")
+    assert uploads(app) == {} and "Ձմեռ" not in visitor.html("/news")
+    assert run("restore", file).exit_code == 0
+    assert uploads(app) == pictures and "Ձմեռ" in visitor.html("/news")
 
 
 def test_restore_can_be_undone(app, club, visitor, rows, run, copy):
@@ -196,11 +209,12 @@ def test_damaged_photo_on_the_disk_is_repaired(app, club, run, copy):
 
 def test_copy_of_an_older_version_is_upgraded(app, rows, visitor, run, copy, tmp_path):
     visitor.post("/book", ANI)
-    script = "ALTER TABLE trips DROP COLUMN author_id; DROP TABLE helpers; PRAGMA user_version = 0;"
+    script = """ALTER TABLE trips DROP COLUMN author_id; DROP TABLE news; DROP TABLE helpers;
+                PRAGMA user_version = 0;"""
     file = edit_database(copy(), tmp_path / "old.zip", script, tmp_path)
     assert run("restore", file).exit_code == 0
     with app.app_context():
-        assert store.helpers() == [] and store.trip("elbrus")["author"] is None
+        assert store.helpers() == store.all_news() == [] and store.trip("elbrus")["author"] is None
     assert len(rows()) == 1
 
 

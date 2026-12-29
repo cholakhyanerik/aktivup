@@ -2,6 +2,7 @@ import io
 from datetime import timedelta
 
 import pytest
+from conftest import picture
 from PIL import Image
 
 from aktivup import i18n, store
@@ -17,17 +18,10 @@ TRIP = {
 }
 
 
-def picture(size=(3000, 2000)):
-    file = io.BytesIO()
-    Image.new("RGB", size, "#cbf222").save(file, "PNG")
-    file.seek(0)
-    return file, "photo.png"
+PAGES = "/admin/ /admin/trips /admin/trips/new /admin/trips/sis /admin/news /admin/news/new /admin/photos"
 
 
-@pytest.mark.parametrize(
-    "url",
-    ["/admin/", "/admin/trips", "/admin/trips/new", "/admin/trips/sis", "/admin/photos", "/admin/settings"],
-)
+@pytest.mark.parametrize("url", [*PAGES.split(), "/admin/helpers", "/admin/settings"])
 def test_club_section_is_closed(visitor, club, url):
     assert visitor.get(url).location == "/admin/login"
     assert club.get(url).status_code == 200
@@ -102,6 +96,14 @@ def test_trip_with_requests_cannot_be_deleted(club, visitor):
     assert visitor.get("/trip/sis").status_code == 404
 
 
+def test_picture_of_a_deleted_trip_leaves_the_disk(app, club):
+    for _ in range(2):  # второе фото заменяет первое
+        club.post("/admin/trips/sis", TRIP | {"image": picture()}, content_type="multipart/form-data")
+        assert len([*app.config["UPLOADS"].iterdir()]) == 1
+    club.post("/admin/trips/sis/delete")
+    assert [*app.config["UPLOADS"].iterdir()] == []
+
+
 def test_photos(app, club, visitor):
     club.post("/admin/photos", {"photos": [picture(), picture()]}, content_type="multipart/form-data")
     assert visitor.html("/gallery").count("/uploads/") == 2
@@ -109,6 +111,17 @@ def test_photos(app, club, visitor):
     assert 'class="big">\n      <img src="/uploads/' in visitor.html("/gallery")
     club.post("/admin/photos/3", {"action": "delete"})
     assert len(list(app.config["UPLOADS"].iterdir())) == 1
+
+
+def test_hidden_notes_inside_a_photo_are_not_published(app, club):
+    file, exif = io.BytesIO(), Image.Exif()
+    exif[0x010E] = "secret place"
+    Image.new("RGB", (40, 30)).save(file, "JPEG", comment=b"secret name", exif=exif)
+    assert file.getvalue().count(b"secret") == 2
+    file.seek(0)
+    club.post("/admin/photos", {"photos": (file, "a.jpg")}, content_type="multipart/form-data")
+    [photo] = app.config["UPLOADS"].iterdir()
+    assert b"secret" not in photo.read_bytes()
 
 
 def test_gallery_offers_to_enlarge_only_if_it_can(club, visitor):

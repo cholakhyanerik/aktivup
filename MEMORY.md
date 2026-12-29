@@ -17,12 +17,13 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 - The club approved the site (the owner said so on 2026-12-28). Demo mode goes off at the launch, not before. Permission for photos with faces was not named separately, so AKT-28 stays open.
 - Bookings go through WhatsApp or Instagram, that is how the club already talks to people.
-- The owner asked for these pages: home, trips with calendar buttons, booking, gallery. Then a separate simple page for people who only add events (`/events`).
+- The owner asked for these pages: home, trips with calendar buttons, booking, gallery. Then a separate simple page for people who only add events (`/events`). On 2026-12-29 the club asked for a news blog, filled in the same simple way.
 - Colours come from the logo of the club: black, lime, white.
 - Seat numbers in `seed.json` are placeholders. Trips, dates and prices come from the public posts of the club.
 
 ## Decisions
 
+- 2026-12-29: news live on the helper page `/events`, with the same code: the club already knows it. Every helper can write news, and a post appears at once, like an event. The club did not say who may write or show an example, so this was chosen by analogy.
 - 2026-12-29: the domain is `aktivuphiking.com`, the club chose the name and the owner bought it in Cloudflare. Paid until 2027-12-29, renews by itself, 11.17 USD a year, the owner's data is hidden in WHOIS. It has no DNS records yet: the site is not there until AKT-51.
 - 2026-12-29: the trial (AKT-40) worked on a computer: Flask in a Durable Object with its SQLite shows the pages, takes a booking and keeps it after a restart. So the plan of 2026-12-28 stays. Workers have Python 3.14 and ours is 3.15: the Worker gets its own `pyproject.toml`, the site keeps the system version. All tests passed on 3.14. Nothing was published to Cloudflare.
 - 2026-12-28: the site moves into Cloudflare Workers, no server. Cloudflare sells no ordinary server with a disk, and the owner buys nothing elsewhere. Flask runs in Python Workers, one Durable Object keeps SQLite and is one process like now, photos go to R2. Expected price: 5 USD a month (Workers Paid), the free plan gives 10 ms of CPU per request and one page alone takes more. The server files in `deploy/` stay as a spare way until the move works.

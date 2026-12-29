@@ -1,0 +1,13 @@
+{% set page = 'news' %}
+{% extends 'base.html' %}
+{% set code = post|written_in('title') %}
+{% block title %}{{ post|tr('title') }}{% endblock %}
+{% block main %}
+<article class="wrap page post">
+  <a class="back" href="{{ url_for('public.news') }}">{{ t.nw.back }}</a>
+  <h1 lang="{{ code }}">{{ post['title_' ~ code] }}</h1>
+  <time datetime="{{ post.day }}">{{ post.day|full_date }}</time>
+  {% if post.image %}<img src="{{ post.image|image }}" alt="">{% endif %}
+  <p class="pre" lang="{{ code }}">{{ post['text_' ~ code]|linked }}</p>
+</article>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Управление для клуба: заявки, походы, фото, настройки."""
+"""Управление для клуба: заявки, походы, новости, фото, настройки."""
 
 from functools import wraps
 
@@ -143,16 +143,17 @@ def trip(trip_id=None):
     except images.BadImage:
         flash(g.t["adm"]["badimage"])
         return trip_form(current, values), 422
-    store.save_trip(trip_id, values)
+    images.remove(store.save_trip(current, values))
     return done(".trips")
 
 
 @bp.post("/trips/<trip_id>/delete")
 @club_only
 def delete_trip(trip_id):
-    return (
-        done(".trips", "deleted") if store.delete_trip(trip_id) else done(".trip", "hasbook", trip_id=trip_id)
-    )
+    if (image := store.delete_trip(trip_id)) is None:
+        return done(".trip", "hasbook", trip_id=trip_id)
+    images.remove(store.unused(image))
+    return done(".trips", "deleted")
 
 
 def trip_form(current, values):
@@ -177,6 +178,35 @@ def read_trip(old: dict) -> dict:
             "image": old["image"],
         }
     )
+
+
+# ---------- новости ----------
+@bp.get("/news")
+@club_only
+def news():
+    return render_template("admin/news.html", posts=store.all_news())
+
+
+@bp.route("/news/new", methods=["GET", "POST"])
+@bp.route("/news/<post_id>", methods=["GET", "POST"])
+@club_only
+def news_post(post_id=None):
+    post = (store.news_post(post_id) or abort(404)) if post_id else None
+    values, errors = post or {"image": ""}, {}
+    if request.method == "POST":
+        values, errors = forms.news(values)
+        values["hidden"] = "hidden" in request.form
+        if not errors:
+            images.remove(store.save_news(post, values))
+            return done(".news")
+    return render_template("admin/news_form.html", post=post, v=values, errors=errors), 422 if errors else 200
+
+
+@bp.post("/news/<post_id>/delete")
+@club_only
+def delete_news(post_id):
+    images.remove(store.delete_news(post_id))
+    return done(".news", "deleted")
 
 
 # ---------- помощники ----------

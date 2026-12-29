@@ -60,6 +60,11 @@ def dates(trip: dict, lang: str) -> str:
     return f"{start.day} {months[start.month - 1]} – {end.day} {months[end.month - 1]}"
 
 
+def full_date(day: str, lang: str) -> str:
+    when = date.fromisoformat(day)
+    return f"{when.day} {texts(lang)['mon'][when.month - 1]} {when.year}"
+
+
 def days(trip: dict, lang: str) -> str:
     if not (days_ := span(trip)):
         return ""
@@ -78,9 +83,13 @@ def kept(trip: dict, n: int | None, lang: str) -> str:
     return t["keep_trip" if trip["date_from"] else "keep_weekly"].format(days=day_count(n, lang))
 
 
+def written_in(row: dict, field: str, lang: str) -> str:
+    """На каком языке покажем поле: на нужном, а если перевода нет, на любом, который есть."""
+    return next((code for code in (lang, *LANGS) if row[f"{field}_{code}"]), lang)
+
+
 def tr(row: dict, field: str, lang: str) -> str:
-    """Поле на нужном языке. Если перевода нет, берём любой, который есть."""
-    return next((row[f"{field}_{code}"] for code in (lang, *LANGS) if row[f"{field}_{code}"]), "")
+    return row[f"{field}_{written_in(row, field, lang)}"]
 
 
 def country(trip: dict, lang: str) -> str:

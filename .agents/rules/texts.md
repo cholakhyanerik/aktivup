@@ -13,4 +13,5 @@ globs: "src/aktivup/locales/*.json, src/aktivup/i18n.py, src/aktivup/links.py"
 - Dates, money and phones are formatted only in `i18n.py`.
 - Armenian words are long. Look at buttons and menus in `hy` at 360 px.
 - `.ics`: lines end with CRLF and are folded at 75 bytes, not characters. The end date of an all-day event is the next day.
+- Links in texts of people go through `links.linked`: Jinja's `urlize` takes `։`, `՝` and `«»` as a part of the address.
 - WhatsApp: `wa.me/<digits>?text=...`. The text is in the language of the visitor.

@@ -1,15 +1,24 @@
+import io
 import re
 from datetime import timedelta
 from threading import Thread
 
 import pytest
 import waitress
+from PIL import Image
 from werkzeug.security import generate_password_hash
 
 from aktivup import cli, create_app, db, store
 
 PASSWORD = "gagat-na-meste"
 PASSWORD_HASH = generate_password_hash(PASSWORD)  # один на все тесты: scrypt нарочно медленный
+
+
+def picture(size=(3000, 2000)):
+    file = io.BytesIO()
+    Image.new("RGB", size, "#cbf222").save(file, "PNG")
+    file.seek(0)
+    return file, "photo.png"
 
 
 class Browser:
@@ -62,6 +71,26 @@ def club(app):
     browser = Browser(app)
     browser.login()
     return browser
+
+
+@pytest.fixture
+def make_helper(app, club):
+    """Клуб создаёт помощника, помощник входит со своим кодом."""
+
+    def make(name="Karen"):
+        page = club.post("/admin/helpers", {"name": name}).get_data(as_text=True)
+        code = re.search(r"[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}", page)[0]
+        browser = Browser(app)
+        browser.code = code
+        browser.post("/events/login", {"code": code.lower().replace("-", " ")})
+        return browser
+
+    return make
+
+
+@pytest.fixture
+def helper(make_helper):
+    return make_helper()
 
 
 @pytest.fixture

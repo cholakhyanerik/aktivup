@@ -133,7 +133,7 @@ def restore(archive: ZipFile, copy: sqlite3.Connection) -> tuple[int, int]:
     seen = version(conn)
     old = {photo.name for photo in uploads.iterdir()}  # до save(): удалим только то, что в неё попало
     click.echo(f"Прежние данные: {save()}. Внутри имена и телефоны: проверь сайт и удали этот файл.")
-    files = copy.execute("SELECT file FROM photos UNION SELECT image FROM trips")
+    files = copy.execute(store.FILES)
     used = {file.removeprefix("uploads/") for (file,) in files if images.UPLOADED.fullmatch(file)}
     names = set(archive.namelist())
     found = {name for name in used if f"uploads/{name}" in names}

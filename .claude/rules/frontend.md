@@ -10,7 +10,7 @@ paths: "src/aktivup/templates/**, src/aktivup/static/**"
 - Lime is a background with black text, or an accent on black. Never white text on lime.
 - Headings: weight 800, `font-stretch: 72%`. Text: Noto Sans and Noto Sans Armenian.
 - Buttons are `.btn` with `.outline`, `.black`, `.black-outline`, `.small`. Touch targets are at least 46 px high.
-- Breakpoints: 1140, 1020, 940 and 600 px. Check every change at 360 px wide.
+- Breakpoints: 1220, 1020, 940 and 600 px. Check every change at 360 px wide.
 - Show keyboard focus, label every field, tie an error to its field.
 
 **Templates and JavaScript**
@@ -27,5 +27,6 @@ paths: "src/aktivup/templates/**, src/aktivup/static/**"
 - `input[type=file]` is wider than a phone unless it has `width: 100%`.
 - Instagram links (`ig.me`) cannot carry text. The button copies the text and opens the chat.
 - `.big` is also a heading style (narrow letters). Text inside a `.big` block that is not a heading sets `font-stretch` and `line-height` back.
+- The header in Armenian needs 1190 px for a visitor, and a new menu item may not fit. Helpers and the club see no WhatsApp and Instagram buttons there, their own items take that place. Check the header at 1221 px in `hy`, as a visitor and with both logins.
 - Without JavaScript the phone header shows the whole menu. Check it at 360 px after every change of the header.
 - Clipboard needs https or localhost. Without it the script selects the text.

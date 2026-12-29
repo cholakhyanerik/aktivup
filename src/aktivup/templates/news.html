@@ -1,0 +1,31 @@
+{% set page = 'news' %}
+{% extends 'base.html' %}
+{% block title %}{{ t.nNews }}{% endblock %}
+{% block main %}
+<section class="wrap page">
+  <h1>{{ t.nNews }}</h1>
+  {% if posts %}
+  <ul class="news">
+    {% for post in posts %}
+    {% set code = post|written_in('title') %}
+    <li class="card">
+      {% if post.image %}<img src="{{ post.image|image }}" alt="" loading="lazy">{% endif %}
+      <div>
+        <time datetime="{{ post.day }}">{{ post.day|full_date }}</time>
+        <h2 lang="{{ code }}"><a href="{{ url_for('public.news_post', post_id=post.id) }}">{{ post['title_' ~ code] }}</a></h2>
+        <p lang="{{ code }}">{{ post['text_' ~ code]|truncate(180, end='…') }}</p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">{{ t.nw.none }}</p>
+  {% endif %}
+  {% if number > 1 or older %}
+  <nav class="actions" aria-label="{{ t.nw.pages }}">
+    {% if number > 1 %}<a class="btn outline" href="{{ url_for('public.news', page=number - 1 if number > 2 else none) }}">{{ t.nw.newer }}</a>{% endif %}
+    {% if older %}<a class="btn outline" href="{{ url_for('public.news', page=number + 1) }}">{{ t.nw.older }}</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% set tab = 'news' %}
+{% extends 'admin/base.html' %}
+{% from 'macros.html' import news_fields %}
+{% block pane %}
+{% set a = t.adm %}
+<section class="card">
+  <h2>{{ post|tr('title') if post else t.nw.add }}</h2>
+  <form class="stack" method="post" enctype="multipart/form-data">
+    {{ csrf_field(csrf) }}
+    {{ news_fields(t, v, errors, langs, lang) }}
+    <label class="check"><input type="checkbox" name="hidden" value="1"{% if v.hidden %} checked{% endif %}>{{ a.hide }}</label>
+    <div class="actions">
+      <button class="btn">{{ a.save }}</button>
+      <a class="btn outline" href="{{ url_for('admin.news') }}">{{ a.back }}</a>
+    </div>
+  </form>
+  {% if post %}
+  <form method="post" action="{{ url_for('admin.delete_news', post_id=post.id) }}">{{ csrf_field(csrf) }}<button class="link" data-confirm="{{ a.sure }}">{{ a.delete }}</button></form>
+  {% endif %}
+</section>
+{% endblock %}

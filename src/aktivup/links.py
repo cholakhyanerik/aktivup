@@ -1,9 +1,12 @@
 """Ссылки на чаты и календари, тексты сообщений."""
 
+import re
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote, urlencode
 
 from flask import url_for
+from jinja2.utils import urlize
+from markupsafe import Markup
 
 from . import i18n
 
@@ -13,6 +16,20 @@ def image(file: str) -> str:
     if file.startswith("uploads/"):
         return url_for("public.upload", name=file.removeprefix("uploads/"))
     return url_for("static", filename=file or "img/trip-weekly.svg")
+
+
+LONG_RUN = re.compile(r"([.,)>]{20})[.,)>]+")
+ARMENIAN = re.compile("([«»։՝])")  # эти знаки urlize считает частью адреса, и ссылка не открывается
+
+
+def linked(text: str) -> Markup:
+    """Текст, в котором адреса можно нажать. Всё остальное urlize экранирует.
+
+    Время urlize растёт как квадрат длины ряда из точек, запятых и скобок: десять тысяч точек
+    останавливали весь сайт на секунды. Поэтому от такого ряда оставляем двадцать знаков.
+    """
+    parts = ARMENIAN.split(LONG_RUN.sub(r"\1", text))
+    return Markup("".join(urlize(part, target="_blank", rel="noopener") for part in parts))
 
 
 # ---------- чаты ----------

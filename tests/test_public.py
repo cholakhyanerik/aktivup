@@ -15,7 +15,7 @@ ANI = {"trip": "elbrus", "name": "Անի Թեստ", "phone": "094 11 22 33", "se
 
 @pytest.mark.parametrize("lang", ["hy", "ru", "en"])
 @pytest.mark.parametrize(
-    "url", ["/", "/hikes", "/hikes?c=ge", "/hikes?c=far", "/book", "/gallery", "/trip/sis"]
+    "url", ["/", "/hikes", "/hikes?c=ge", "/hikes?c=far", "/book", "/news", "/gallery", "/trip/sis"]
 )
 def test_pages_open_in_every_language(visitor, url, lang):
     visitor.get(f"/lang/{lang}")
@@ -109,7 +109,8 @@ def test_style_key_matches_the_policy_and_is_new_every_time(visitor):
 def test_texts_do_not_clash_with_dict_methods(visitor):
     """t.copy в шаблоне отдал бы метод словаря вместо текста."""
     texts = i18n.texts("hy")
-    assert [key for key in (*texts, *texts["adm"]) if hasattr(dict, key)] == ["items"]
+    keys = (*texts, *texts["adm"], *texts["ev"], *texts["nw"])
+    assert [key for key in keys if hasattr(dict, key)] == ["items"]
     assert "built-in method" not in visitor.post("/book", ANI).get_data(as_text=True)
 
 

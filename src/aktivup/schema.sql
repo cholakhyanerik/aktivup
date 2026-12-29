@@ -45,6 +45,21 @@ CREATE TABLE IF NOT EXISTS photos (
     position   INTEGER NOT NULL DEFAULT 0
 );
 
+-- Новости клуба. На каждом языке есть и заголовок, и текст, или нет ни того ни другого
+CREATE TABLE IF NOT EXISTS news (
+    id         TEXT PRIMARY KEY,
+    title_hy   TEXT NOT NULL DEFAULT '',
+    title_ru   TEXT NOT NULL DEFAULT '',
+    title_en   TEXT NOT NULL DEFAULT '',
+    text_hy    TEXT NOT NULL DEFAULT '',
+    text_ru    TEXT NOT NULL DEFAULT '',
+    text_en    TEXT NOT NULL DEFAULT '',
+    image      TEXT NOT NULL DEFAULT '',
+    hidden     INTEGER NOT NULL DEFAULT 0,
+    author_id  INTEGER REFERENCES helpers (id),   -- NULL: добавил клуб
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
 CREATE TABLE IF NOT EXISTS bookings (
     id         INTEGER PRIMARY KEY,
     code       TEXT NOT NULL UNIQUE,              -- короткий код для сообщений

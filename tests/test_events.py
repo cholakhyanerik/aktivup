@@ -1,31 +1,10 @@
-import re
 import sqlite3
 from datetime import timedelta
 
 import pytest
-from conftest import Browser
+from conftest import picture
 
 from aktivup import create_app, i18n, store
-
-
-@pytest.fixture
-def make_helper(app, club):
-    """Клуб создаёт помощника, помощник входит со своим кодом."""
-
-    def make(name="Karen"):
-        page = club.post("/admin/helpers", {"name": name}).get_data(as_text=True)
-        code = re.search(r"[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}", page)[0]
-        browser = Browser(app)
-        browser.code = code
-        browser.post("/events/login", {"code": code.lower().replace("-", " ")})
-        return browser
-
-    return make
-
-
-@pytest.fixture
-def helper(make_helper):
-    return make_helper()
 
 
 @pytest.fixture
@@ -129,6 +108,19 @@ def test_event_with_requests_cannot_be_deleted(app, helper, visitor, event):
     visitor.post("/book", {"trip": trip_id, "name": "Ani", "phone": "094112233", "seats": "1"})
     helper.post(f"/events/{trip_id}/delete")
     assert len(added(app)) == 1
+
+
+def test_photo_of_an_event_is_deleted_with_it(app, helper, event):
+    """Раньше файл оставался на диске и открывался по прямой ссылке."""
+    files = app.config["UPLOADS"]
+    helper.post("/events/new", event | {"image": picture()}, content_type="multipart/form-data")
+    [trip], [first] = added(app), files.iterdir()
+    helper.post(f"/events/new?from={trip['id']}", event)
+    helper.post(f"/events/{trip['id']}", event | {"image": picture()}, content_type="multipart/form-data")
+    assert first.exists() and len([*files.iterdir()]) == 2, "прежнее фото ещё нужно повтору ивента"
+    for trip in added(app):
+        helper.post(f"/events/{trip['id']}/delete")
+    assert [*files.iterdir()] == []
 
 
 def test_closed_access_stops_working_at_once(app, club, helper, event):

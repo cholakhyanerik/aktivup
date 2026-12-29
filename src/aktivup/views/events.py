@@ -1,6 +1,6 @@
-"""Простая страница для помощников клуба: добавить ивент и править свои.
+"""Простая страница для помощников клуба: добавить ивент или новость и править свои.
 
-Помощник не видит заявок, имён и телефонов людей и не может менять чужие походы и настройки.
+Помощник не видит заявок, имён и телефонов людей и не может менять чужие записи и настройки.
 """
 
 from datetime import date, timedelta
@@ -25,8 +25,8 @@ def helper_only(view):
     return wrapper
 
 
-def done(message: str):
-    flash(g.t["ev"][message])
+def done(message: str, texts: str = "ev"):
+    flash(g.t[texts][message])
     return redirect(url_for(".index"), 303)
 
 
@@ -51,7 +51,10 @@ def logout():
 @bp.get("/")
 @helper_only
 def index():
-    return render_template("events/index.html", events=store.trips_by(g.helper["id"]))
+    helper_id = g.helper["id"]
+    return render_template(
+        "events/index.html", events=store.trips_by(helper_id), news=store.news_by(helper_id)
+    )
 
 
 @bp.route("/new", methods=["GET", "POST"])
@@ -76,7 +79,34 @@ def edit(trip_id):
 @helper_only
 def delete(trip_id):
     own(trip_id)
-    return done("deleted" if store.delete_trip(trip_id) else "hasbook")
+    if (image := store.delete_trip(trip_id)) is None:
+        return done("hasbook")
+    images.remove(store.unused(image))
+    return done("deleted")
+
+
+# ---------- новости ----------
+@bp.route("/news/new", methods=["GET", "POST"])
+@bp.route("/news/<post_id>", methods=["GET", "POST"])
+@helper_only
+def news(post_id=None):
+    post = own_post(post_id) if post_id else None
+    values, errors = post or {"image": ""}, {}
+    if request.method == "POST":
+        values, errors = forms.news(values)
+        if not errors:
+            images.remove(store.save_news(post, values if post else values | {"author_id": g.helper["id"]}))
+            return done("saved") if post else done("added", "nw")
+    page = render_template("events/news_form.html", post=post, v=values, errors=errors)
+    return page, 422 if errors else 200
+
+
+@bp.post("/news/<post_id>/delete")
+@helper_only
+def delete_news(post_id):
+    own_post(post_id)
+    images.remove(store.delete_news(post_id))
+    return done("deleted")
 
 
 # ---------- помощники ----------
@@ -86,6 +116,13 @@ def own(trip_id: str) -> dict:
     if not event or event["author_id"] != g.helper["id"]:
         abort(404)
     return event
+
+
+def own_post(post_id: str) -> dict:
+    post = store.news_post(post_id)
+    if not post or post["author_id"] != g.helper["id"]:
+        abort(404)
+    return post
 
 
 def repeated(event: dict) -> dict:
@@ -126,7 +163,7 @@ def save(event: dict | None, old: dict):
         return done("added")
     if title != i18n.tr(event, "name", g.lang):
         values[f"name_{g.lang}"] = title
-    store.save_trip(event["id"], values)
+    images.remove(store.save_trip(event, values))
     return done("saved")
 
 
