@@ -102,7 +102,8 @@ def test_pages_open_even_if_names_cannot_be_erased(app, visitor, rows, travel, t
         assert visitor.get("/hikes").status_code == 200
         assert "Имена не стёрты" in caplog.text and ANI["phone"] not in caplog.text
     finally:
-        app.config["DATABASE"].chmod(0o600)
+        for file in app.config["DATA_DIR"].glob("aktivup.db*"):  # в Linux такие же права получили -wal и -shm
+            file.chmod(0o600)
     visitor.get("/hikes")
     assert rows()[0]["name"] == ""
 
