@@ -12,12 +12,12 @@ from aktivup import cli, create_app, db, forms, store
 
 PASSWORD = "gagat-na-meste"
 PASSWORD_HASH = generate_password_hash(PASSWORD)  # один на все тесты: scrypt нарочно медленный
-TRIPS = {  # страна, вид, место на рисунке вершин и то, чем поход отличается от остальных
+TRIPS = {  # страна, вид, высота вершины и то, чем поход отличается от остальных
     "weekly": ("am", "day", None, {"date_from": None, "date_to": None}),
-    "annapurna": ("np", "trek", (13.4, 36.4), {}),
-    "elbrus": ("ru", "climb", (44, 13.4), {"capacity": 5, "price": 10000}),
-    "kazbek": ("ge", "climb", (75.8, 21.9), {"capacity": 4, "held": 4}),
-    "sis": ("tr", "climb", (90.8, 37.9), {}),
+    "annapurna": ("np", "trek", 4130, {}),
+    "elbrus": ("ru", "climb", 5642, {"capacity": 5, "price": 10000}),
+    "kazbek": ("ge", "climb", 5054, {"capacity": 4, "held": 4}),
+    "sis": ("tr", "climb", 3896, {}),
 }
 
 
@@ -54,7 +54,7 @@ class Browser:
 def fill(app):
     """Новый сайт пустой, поэтому походы и фото для тестов добавляем сами. Даты всегда в будущем."""
     with app.app_context():
-        for shift, (name, (country, kind, peak, more)) in enumerate(TRIPS.items()):
+        for shift, (name, (country, kind, height, more)) in enumerate(TRIPS.items()):
             start = store.today() + timedelta(days=30 + shift)
             values = {
                 "id": name,
@@ -65,12 +65,12 @@ def fill(app):
                 "date_to": (start + timedelta(days=2)).isoformat(),
                 "capacity": 12,
                 "image": forms.KINDS[kind],
-                "peak_x": peak and peak[0],
-                "peak_y": peak and peak[1],
+                "height": height,
+                "peak": bool(height),
             }
             db.insert(db.get(), "trips", values | more)
         store.add_photo("img/share.png")
-        store.add_photo("img/peaks.svg")
+        store.add_photo("img/icon.svg")
     return app
 
 

@@ -88,20 +88,35 @@ def migrate(conn: sqlite3.Connection) -> None:
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}
     if "author_id" not in columns:
         conn.execute("ALTER TABLE trips ADD COLUMN author_id INTEGER REFERENCES helpers (id)")
-    if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if version < 1:
         conn.execute("VACUUM")  # до secure_delete удалённые имена оставались в файле, один раз вычищаем
-        conn.execute("PRAGMA user_version = 1")
-    if conn.execute("PRAGMA user_version").fetchone()[0] < 2:
-        drop_samples(conn)
+    if version < 3:
+        upgrade_trips(conn)
+
+
+def upgrade_trips(conn: sqlite3.Connection) -> None:
+    """Один раз: примеры прошлых версий убираем, место горы на рисунке вершин сайт теперь считает сам."""
+    conn.execute("BEGIN IMMEDIATE")
+    # уже под замком: пока мы его ждали, базу мог обновить другой процесс
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if "peak_x" in {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}:
+        if version < 2:  # в 0.14.0 примеры уже убраны, и всё, что там осталось, нужно клубу
+            drop_samples(conn)
+        conn.execute("ALTER TABLE trips ADD COLUMN peak INTEGER NOT NULL DEFAULT 0")
+        conn.execute("UPDATE trips SET peak = 1 WHERE peak_x IS NOT NULL")
+        for column in ("peak_x", "peak_y", "short_hy", "short_ru", "short_en"):  # их ставили только примеры
+            conn.execute(f"ALTER TABLE trips DROP COLUMN {column}")
+    conn.execute("PRAGMA user_version = 3")
+    conn.execute("COMMIT")
 
 
 def drop_samples(conn: sqlite3.Connection) -> None:
-    """Один раз убирает примеры прошлых версий.
+    """Убирает примеры прошлых версий.
 
     Совпасть должно каждое поле: поход, который клуб хоть немного изменил, уже не пример. Поход с заявкой
     тоже остаётся. Своих рисунков у примеров больше нет, оставшиеся получают рисунок по типу похода.
     """
-    conn.execute("BEGIN IMMEDIATE")
     free = "NOT EXISTS (SELECT 1 FROM bookings WHERE trip_id = trips.id)"
     for row in conn.execute(f"SELECT {SAMPLE_FIELDS} FROM trips WHERE {free}").fetchall():
         if sha256(repr(tuple(row)).encode()).hexdigest()[:16] in SAMPLES:
@@ -110,8 +125,6 @@ def drop_samples(conn: sqlite3.Connection) -> None:
                     WHEN 'climb' THEN 'img/trip-kackar.svg' ELSE 'img/trip-weekly.svg' END
                     WHERE image LIKE 'img/trip-%'""")
     conn.execute("DELETE FROM photos WHERE file IN ('img/lake.jpg', 'img/sunset.jpg')")
-    conn.execute("PRAGMA user_version = 2")
-    conn.execute("COMMIT")
 
 
 # Имена таблиц и колонок в этих двух функциях приходят только из кода, не от пользователя.

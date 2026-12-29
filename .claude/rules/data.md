@@ -57,5 +57,6 @@ paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 - A step needs a database that can be written: on a read-only disk only a database of the current version starts.
 - A trip with bookings is never deleted, it is hidden.
 - A new database is empty, only `db.CONTACTS` is written. Never put sample trips or photos into the code: the club fills the site itself. Tests have theirs in `conftest.fill`.
-- `drop_samples()` is the one step of `migrate()` that deletes: once, the sample trips of versions before 0.13.0. A row must equal the sample in every field (`SAMPLES` are fingerprints) and have no bookings. Never make this looser: one changed field is work of the club.
+- `drop_samples()` is the one step of `migrate()` that deletes: the sample trips of versions before 0.13.0, only while `user_version` is below 2. A row must equal the sample in every field (`SAMPLES` are fingerprints) and have no bookings. Never make this looser: one changed field is work of the club.
+- `user_version` is 3 now, the next step takes 4. A step reads the version and the columns again after `BEGIN IMMEDIATE`: another process may have done it while this one waited.
 - "Today" is `store.today()`, Yerevan time. Never `date.today()`: the server may be in another time zone.

@@ -136,6 +136,8 @@ def trip(trip_id=None):
     if not values["name_hy"] or not forms.good_dates(values["date_from"], values["date_to"]):
         flash(g.t["adm"]["badtrip"])
         return trip_form(current, values), 422
+    if values["peak"] and (empty := [field for field in ("date_from", "height") if not values[field]]):
+        return trip_form(current, values, dict.fromkeys(empty, g.t["adm"]["badpeak"])), 422
     upcoming = current and current["requests"] and not current["past"]
     if upcoming and values["date_to"] and values["date_to"] < store.today().isoformat():
         flash(g.t["ev"]["past_date"])  # опечатка в годе стёрла бы телефоны записавшихся
@@ -158,11 +160,12 @@ def delete_trip(trip_id):
     return done(".trips", "deleted")
 
 
-def trip_form(current, values):
+def trip_form(current, values, errors=None):
     return render_template(
         "admin/trip_form.html",
         current=current,
         v=values,
+        errors=errors or {},
         countries=i18n.COUNTRIES,
         kinds=forms.KINDS,
     )
@@ -177,6 +180,7 @@ def read_trip(old: dict) -> dict:
             "height": forms.number("height"),
             "held": forms.number("held") or 0,
             "hidden": "hidden" in request.form,
+            "peak": "peak" in request.form,
             "image": old["image"],
         }
     )

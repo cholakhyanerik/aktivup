@@ -58,7 +58,7 @@ Board in Jira/Trello style. Rules:
 - Connect the domain: certificate Active, `www` leads to the main address, decide about Request Body Buffering.
 - A new empty database, nothing from the trial moves there. `AKTIVUP_DEMO=0`. The club gets its password.
 - Send a link to a trip and to a post in WhatsApp and look at the card.
-- Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`.
+- Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `upgrade_trips()` and `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`.
 
 **Done when**
 
@@ -69,13 +69,10 @@ Board in Jira/Trello style. Rules:
 
 **Goal.** Nothing on the site is a guess of ours.
 
-**Waits for** the club. Do not invent the answers. The first three questions were given to the owner on 2026-12-29.
+**Waits for** the club. Do not invent the answers.
 
 **To do**
 
-- The block "The peaks of 2027" on the page Trips. Keep: a place on the picture in the trip form. Not needed: delete the block, `peaks.svg`, `peak_x`, `peak_y` and the texts.
-- Trips without a photo: a simple drawing by type of trip, as now, or no picture.
-- People on photos agree to be published. The club uploads the photos, so it asks them.
 - Original logo, SVG or a large PNG: then also `icon.svg` and `share.png`.
 - Packing lists for each type of trip, now in `trip.html`.
 - Payment text for the reply message: bank, Idram or cash. Admin, Settings.

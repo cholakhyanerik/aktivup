@@ -15,7 +15,7 @@ from flask import (
 )
 from markupsafe import escape
 
-from .. import i18n, limits, links, store
+from .. import i18n, limits, links, peaks, store
 
 bp = Blueprint("public", __name__)
 
@@ -40,11 +40,12 @@ def hikes():
         shown = [trip for trip in trips if trip["country"] not in NEAR]
     elif chosen != "all":
         shown = [trip for trip in trips if trip["country"] in FILTERS[chosen]]
-    peaks = [trip for trip in trips if trip["peak_x"] is not None]
+    marked = peaks.shown(trips)
     return render_template(
         "hikes.html",
         trips=shown,
-        peaks=peaks,
+        peaks=marked,
+        picture=peaks.draw(marked) if marked else None,
         dated=any(trip["date_from"] for trip in trips),
         filters=FILTERS,
         chosen=chosen,

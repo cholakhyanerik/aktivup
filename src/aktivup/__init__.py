@@ -110,6 +110,7 @@ def create_app(config: dict | None = None) -> Flask:
         phone=i18n.phone,
         dates=lambda trip: i18n.dates(trip, g.lang),
         years=i18n.years,
+        years_of=lambda trips: i18n.years(*trips),
         days=lambda trip: i18n.days(trip, g.lang),
         spots=lambda n: i18n.spots(n, g.lang),
         left=lambda trip: i18n.left(trip, g.lang),

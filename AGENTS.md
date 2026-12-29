@@ -53,6 +53,7 @@ browser ── Cloudflare ── waitress ── Flask app (src/aktivup/)
                                       ├─ store.py          rules: seats, queue, trips, news, photos, helpers
                                       ├─ db.py             SQLite connection, transaction, migrate
                                       ├─ links.py          WhatsApp, Instagram, Google Calendar, .ics
+                                      ├─ peaks.py          draws the picture of peaks from the trips
                                       ├─ i18n.py           languages, dates, plurals, phones
                                       └─ images.py         checks and shrinks uploaded photos
 ```

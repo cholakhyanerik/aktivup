@@ -23,6 +23,7 @@ globs: "src/aktivup/templates/**, src/aktivup/static/**"
 - No `style=` in tags, the browser blocks it (`CSP`). Values from the database go to `<style nonce="{{ nonce() }}">` in the `head` block, see `hikes.html`.
 - One stylesheet, one script, no build step, no framework.
 - The site starts empty: every list needs a text for "nothing yet". `test_empty.py` opens such pages.
+- The picture of peaks is an `<svg>` drawn by `peaks.py` from the trips with the mark `peak`, a height and a date. After a change look at 1, 4 and 9 mountains with long names, at 360 and 1280 px.
 - The home page shows the first two photos of the gallery, whatever the club uploads. Check `.hero::after` with a white photo at 360, 768 and 1280 px: the text must stay readable (contrast 4.5).
 
 **Pitfalls**

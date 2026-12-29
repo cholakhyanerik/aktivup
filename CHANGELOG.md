@@ -2,6 +2,24 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.15.0 - 2026-12-29
+
+### Added
+
+- The club puts a trip on the picture of peaks itself: a mark in the trip form, with a date and a height. The mountain appears in the order of dates and at its real height next to the others, for any number of trips.
+
+### Changed
+
+- The heading of the picture names the years of its trips by itself.
+
+### Fixed
+
+- A long Armenian date no longer covers the name of the trip in the list.
+
+### Removed
+
+- The drawn picture with six fixed mountains, and the short names that only the old samples had.
+
 ## 0.14.0 - 2026-12-29
 
 ### Added

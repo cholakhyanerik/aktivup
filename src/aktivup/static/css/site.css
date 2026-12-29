@@ -153,7 +153,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .columns { padding-bottom: 10px; color: var(--lime); font-size: 15px; font-weight: 700; }
 .hikes { border-bottom: 1px solid var(--line); }
 .hikes > li { padding: 18px 0; border-top: 1px solid var(--line); }
-.when b { display: block; font-size: 23px; font-weight: 800; font-stretch: 72%; line-height: 1.2; white-space: nowrap; }
+.when b { display: block; font-size: 23px; font-weight: 800; font-stretch: 72%; line-height: 1.2; text-wrap: balance; }
 .when small { color: var(--muted); font-size: 14px; }
 .what h2 { font-size: 20px; font-weight: 700; font-stretch: 100%; line-height: 1.3; }
 .what h2 a { text-decoration: none; }
@@ -179,12 +179,14 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 
 .season { padding-bottom: 40px; }
 .season p { margin-top: 6px; }
-.range { max-width: 1600px; margin-inline: auto; overflow-x: auto; scrollbar-width: none; }
-.range > div { position: relative; min-width: 1080px; aspect-ratio: 1200 / 420; }
-.range img { width: 100%; height: 100%; }
-.range a { position: absolute; transform: translate(-50%, -100%); padding-top: 5px; font-size: 14px; line-height: 1.35; text-align: center; text-decoration: none; white-space: nowrap; }
-.range b { display: block; font-size: 17px; }
-.range a::after { content: ""; position: absolute; top: 100%; left: 50%; width: 80px; height: 60px; margin-left: -40px; } /* флажок и вершина тоже нажимаются */
+.range { max-width: 1600px; margin-inline: auto; overflow-x: auto; overflow-y: hidden; scroll-padding-inline: 90px; scrollbar-width: thin; scrollbar-color: var(--edge) var(--black); }
+.range:focus-visible { outline-offset: -3px; }
+.range > div { position: relative; } /* ширину даёт hikes.html: она зависит от числа гор */
+.range svg { display: block; width: 100%; height: 100%; }
+.range a { position: absolute; transform: translate(-50%, -100%); padding-top: 5px; font-size: 14px; line-height: 1.35; width: max-content; max-width: 172px; text-align: center; text-decoration: none; text-shadow: 0 0 5px #000, 0 0 2px #000; text-wrap: balance; overflow-wrap: anywhere; }
+.range b { display: -webkit-box; overflow: hidden; font-size: 17px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; } /* длинное название не вылезет вверх */
+.range span { display: block; }
+.range a::after { content: ""; position: absolute; top: 100%; left: 50%; width: 120px; height: 170px; margin-left: -60px; } /* нажимается и сама гора */
 .range a:hover b { color: var(--lime); }
 
 /* ---------- страница похода ---------- */
@@ -266,7 +268,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .flash { margin-block: 0 16px; padding: 12px 16px; border: 1.5px solid var(--lime); border-radius: 4px; color: var(--lime); font-weight: 600; }
 .card .flash { margin-block: 12px; }
 .flash .btn { margin-left: 8px; }
-.admin .card > .field, .admin form > .field, .admin form > .note { margin-top: 14px; }
+.admin .card > .field, .admin form > .field, .admin form > .note, .admin form > .check { margin-top: 14px; }
 .requests li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--line); }
 .requests form { display: flex; align-items: center; gap: 14px; }
 .requests select { width: 236px; min-height: 46px; padding-inline: 10px; font-size: 15px; }

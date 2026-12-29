@@ -117,16 +117,24 @@ SIS = {
 }
 
 
-def old_database(app, booked=False, **changed):
+def old_database(app, booked=False, version=1, **changed):
     """База, созданная до 0.13.0: в ней пример похода и два фото, которых на сайте больше нет."""
     with closing(db.connect(app.config["DATABASE"])) as conn:
+        columns = (
+            "peak_x REAL",
+            "peak_y REAL",
+            *(f"short_{lang} TEXT NOT NULL DEFAULT ''" for lang in i18n.LANGS),
+        )
+        for column in columns:
+            conn.execute(f"ALTER TABLE trips ADD COLUMN {column}")
+        conn.execute("ALTER TABLE trips DROP COLUMN peak")
         db.insert(conn, "trips", SIS | changed)
         for photo in ("img/lake.jpg", "img/sunset.jpg", "uploads/own.jpg"):
             db.insert(conn, "photos", {"file": photo})
         if booked:
             conn.execute("""INSERT INTO bookings (code, token, trip_id, name, phone, seats, status)
                             VALUES ('AU-1', 't', 'sis', 'Ani', '094112233', 1, 'new')""")
-        conn.execute("PRAGMA user_version = 1")
+        conn.execute(f"PRAGMA user_version = {version}")
     create_app({"TESTING": True, "DATA_DIR": app.config["DATA_DIR"]})
 
 
@@ -134,6 +142,13 @@ def test_samples_of_old_versions_disappear(app):
     old_database(app)
     with app.app_context():
         assert store.trips() == [] and [photo["file"] for photo in store.photos()] == ["uploads/own.jpg"]
+
+
+def test_sample_kept_in_the_previous_version_stays(app):
+    """0.14.0 примеры уже убрала. Остался поход с заявкой, заявку потом удалили, а поход клубу нужен."""
+    old_database(app, version=2, image="img/trip-kackar.svg")
+    with app.app_context():
+        assert [trip["id"] for trip in store.trips()] == ["sis"]
 
 
 @pytest.mark.parametrize(
@@ -154,6 +169,9 @@ def test_sample_the_club_works_with_stays(app, change):
         [trip] = store.trips()
         assert len(store.bookings()) == ("booked" in change)
         assert all(trip[field] == value for field, value in change.items() if field != "booked")
+    assert trip["peak"] == 1 and "peak_x" not in trip, (
+        "гора остаётся на рисунке, место ей теперь считает сайт"
+    )
     answer = app.test_client().get(f"/static/{trip['image']}")
     assert answer.status_code == 200, "вместо удалённого рисунка есть другой"
 

@@ -24,7 +24,7 @@ def test_pages_open_in_every_language(visitor, url, lang):
     assert "https://wa.me/37494807615" in page and "https://ig.me/m/aktivup_hiking_club" in page
 
 
-@pytest.mark.parametrize("url", ["/", "/hikes", "/gallery"])
+@pytest.mark.parametrize("url", ["/", "/trip/sis", "/gallery"])
 def test_every_picture_is_in_the_project(visitor, url):
     pictures = set(re.findall(r'src="(/static/img/[^"]+)"', visitor.html(url)))
     assert pictures and all(visitor.get(picture).status_code == 200 for picture in pictures)

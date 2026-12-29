@@ -60,9 +60,10 @@ def dates(trip: dict, lang: str) -> str:
     return f"{start.day} {months[start.month - 1]} – {end.day} {months[end.month - 1]}"
 
 
-def years(trip: dict) -> str:
-    """2027, а у похода через Новый год 2027–2028."""
-    return "–".join(sorted({f"{day.year}" for day in span(trip) or ()}))
+def years(*trips: dict) -> str:
+    """2027, а у похода через Новый год 2027–2028. У нескольких походов первый и последний год."""
+    found = sorted(day.year for trip in trips for day in span(trip) or ())
+    return "–".join(map(str, dict.fromkeys(found[:1] + found[-1:])))
 
 
 def full_date(day: str, lang: str) -> str:

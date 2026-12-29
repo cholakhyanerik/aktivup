@@ -23,6 +23,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-29: answers of the club. Peaks: the club adds them itself, so the picture is drawn from the trips that have the mark in the form. A trip without a photo keeps the drawing by its type, the club changes it when needed. People on the photos agree to be published, the club takes care of that.
 - 2026-12-29: the owner wants epics on the board, not small tasks: one epic is one session, finished completely. Old card numbers up to AKT-58 are only in git.
 - 2026-12-29: photos are saved at most 300 KB. The documentation of Meta allows 600 KB for a preview in WhatsApp, several other sources saw only 300 work. A real message was not sent yet, that is in AKT-61.
 - 2026-12-29: "no pictures" in the release includes the two photos of the home page. They were fixed in the template and the club could not change them, so now they are the first two of the gallery. Contacts of the club stay in a new database: without them the buttons do not work. Drawings by type of trip stay for trips without a photo. The owner asked to delete the old samples from the database on his computer too: version 0.14.0 does it at its first start, except samples with requests or changes. Agents may not open `instance/`, the permissions forbid it.

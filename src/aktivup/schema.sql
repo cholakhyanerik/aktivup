@@ -15,9 +15,6 @@ CREATE TABLE IF NOT EXISTS trips (
     name_hy       TEXT NOT NULL,
     name_ru       TEXT NOT NULL DEFAULT '',
     name_en       TEXT NOT NULL DEFAULT '',
-    short_hy      TEXT NOT NULL DEFAULT '',
-    short_ru      TEXT NOT NULL DEFAULT '',
-    short_en      TEXT NOT NULL DEFAULT '',
     country       TEXT NOT NULL DEFAULT 'am',
     country_other TEXT NOT NULL DEFAULT '',
     kind          TEXT NOT NULL DEFAULT 'day' CHECK (kind IN ('day', 'trek', 'climb')),
@@ -30,8 +27,7 @@ CREATE TABLE IF NOT EXISTS trips (
     meet          TEXT NOT NULL DEFAULT '',
     plan          TEXT NOT NULL DEFAULT '',
     image         TEXT NOT NULL DEFAULT '',
-    peak_x        REAL,                           -- место подписи на рисунке вершин, в процентах
-    peak_y        REAL,
+    peak          INTEGER NOT NULL DEFAULT 0,     -- показать на рисунке вершин, см. peaks.py
     hidden        INTEGER NOT NULL DEFAULT 0,
     author_id     INTEGER REFERENCES helpers (id) -- NULL: добавил клуб
 );

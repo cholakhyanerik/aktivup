@@ -8,18 +8,20 @@
     {{ csrf_field(csrf) }}
     <div class="grid">
       {% for code in langs %}{{ field('name_' ~ code, a.name_l ~ ' ' ~ a.langs[code], v['name_' ~ code], required=(code == 'hy'), maxlength=80) }}{% endfor %}
-      {{ field('date_from', a.starts, v.date_from, 'date') }}
+      {{ field('date_from', a.starts, v.date_from, 'date', errors.date_from) }}
       {{ field('date_to', a.ends, v.date_to, 'date') }}
       <div class="field"><label for="f-kind">{{ a.kind }}</label><select id="f-kind" name="kind">{% for kind in kinds %}<option value="{{ kind }}"{% if kind == v.kind %} selected{% endif %}>{{ t.kind[kind] }}</option>{% endfor %}</select></div>
       <div class="field"><label for="f-country">{{ a.country }}</label><select id="f-country" name="country">{% for code in countries %}<option value="{{ code }}"{% if code == v.country %} selected{% endif %}>{{ t.cty[code] }}</option>{% endfor %}<option value="xx"{% if v.country == 'xx' %} selected{% endif %}>{{ a.other }}</option></select></div>
       {{ field('country_other', a.other_name, v.country_other, maxlength=40) }}
-      {{ field('height', a.height, v.height, 'number', min=0, max=9000) }}
+      {{ field('height', a.height, v.height, 'number', errors.height, min=0, max=9000) }}
       {{ field('price', a.price, v.price, 'number', min=0) }}
       {{ field('capacity', a.capacity, v.capacity, 'number', min=0, max=500) }}
       {{ field('held', a.held_l, v.held, 'number', min=0, max=500) }}
       {{ field('meet', a.meet, v.meet, maxlength=160) }}
     </div>
     <p class="note">{{ a.weekly }}</p>
+    <label class="check"><input type="checkbox" name="peak" value="1" aria-describedby="h-peak"{% if v.peak %} checked{% endif %}>{{ a.peak }}</label>
+    <p class="note" id="h-peak">{{ a.peak_help }}</p>
     <div class="field"><label for="f-plan">{{ a.plan }}</label><textarea id="f-plan" name="plan" rows="6" maxlength="4000">{{ v.plan }}</textarea></div>
     <div class="actions">
       {% if v.image %}<img class="thumb" src="{{ v.image|image }}" alt="">{% endif %}
