@@ -23,6 +23,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-29: more answers of the club. Logo: something for now, the file comes later. To bring: water, a little food, spare, warm and loose clothes; the club writes such a list for every trip, so there is a field for more things. The passport for trips abroad was added by us. Payment: cash or bank transfer, and **bank details are never written on the site**. Names and phones: 2 days after the trip.
 - 2026-12-29: answers of the club. Peaks: the club adds them itself, so the picture is drawn from the trips that have the mark in the form. A trip without a photo keeps the drawing by its type, the club changes it when needed. People on the photos agree to be published, the club takes care of that.
 - 2026-12-29: the owner wants epics on the board, not small tasks: one epic is one session, finished completely. Old card numbers up to AKT-58 are only in git.
 - 2026-12-29: photos are saved at most 300 KB. The documentation of Meta allows 600 KB for a preview in WhatsApp, several other sources saw only 300 work. A real message was not sent yet, that is in AKT-61.
@@ -37,7 +38,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 - 2026-12-28: there is no Linux on the owner's computer. Changes in `deploy/` were checked on GitHub: a temporary branch with its own `ci.yml`, started by `gh workflow run ci.yml --ref <branch>`, then deleted. It ran the steps of `deploy.md`, then killed, froze and stopped the site. A real reboot was not tested, only that the units are enabled.
 - 2026-12-28: `flask restore` brings back everything as on the day of the copy, also the old password and helper codes, and says so before it asks. Keeping some new values would give a mix nobody can predict. One exception is `keep_days`: the current period of the site stays, because it works for all requests, old ones too. The current data is always saved first, because a wrong zip is an easy mistake.
 - 2026-12-28: a backup zip has no `secret_key` and is not encrypted. With the key anyone who finds the copy could enter `/admin`; without it the copy still has names, phones and the links of visitors to their requests (AKT-63). The standard library cannot write encrypted zips, so keep copies in a private place.
-- 2026-12-28: automatic deletion of names and phones is off until the club chooses the number of days (AKT-62): it cannot be undone. Requests stay without a name, because seats and payments are counted from them.
+- 2026-12-28: requests stay without a name after the deletion of names and phones, because seats and payments are counted from them. It cannot be undone.
 - 2026-12-28: `Strict-Transport-Security` lasts one year, without `includeSubDomains` and `preload`: the domain may get other sites.
 - 2026-12-27: the GitHub repository is public, the owner decided so. Everything in git is visible to everyone, this file too.
 - 2026-12-27: photos where a face can be recognised stay out of git: a public history cannot be taken back. The club uploads its photos in `/admin`, they are not in git.

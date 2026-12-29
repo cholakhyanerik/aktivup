@@ -2,6 +2,7 @@
 
 import os
 import secrets
+import sqlite3
 from pathlib import Path
 
 from flask import Flask, abort, current_app, g, render_template, request, session
@@ -75,8 +76,12 @@ def create_app(config: dict | None = None) -> Flask:
         """Раз в день, с первым запросом: ни cron, ни второго процесса у сайта нет."""
         nonlocal forgotten
         if forgotten != (today := store.today()):
-            store.forget_old()
-            forgotten = today
+            try:
+                store.forget_old()
+            except sqlite3.OperationalError as error:  # база занята или только для чтения: страницы важнее
+                app.logger.error("Имена не стёрты, попробуем со следующим запросом: %s", error)
+            else:
+                forgotten = today
 
     @app.before_request
     def prepare():

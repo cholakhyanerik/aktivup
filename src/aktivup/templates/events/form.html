@@ -20,6 +20,7 @@
     {{ field('country_other', t.adm.other_name, v.country_other, maxlength=40) }}
   </div>
   <div class="field"><label for="f-plan">{{ e.about }}</label><textarea id="f-plan" name="plan" rows="6" maxlength="4000">{{ v.plan }}</textarea></div>
+  <div class="field"><label for="f-pack">{{ t.adm.pack }}</label><textarea id="f-pack" name="pack" rows="4" maxlength="1000" aria-describedby="h-pack">{{ v.pack }}</textarea><p class="note" id="h-pack">{{ t.adm.pack_help.format(usual=(t['items'].values()|list)[:-1]|join(', ')|lower) }}</p></div>
   <div class="actions">
     {% if v.image %}<img class="thumb" src="{{ v.image|image }}" alt="">{% endif %}
     <div class="field"><label for="f-image">{{ e.photo }}</label><input id="f-image" name="image" type="file" accept="image/*"></div>

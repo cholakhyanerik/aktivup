@@ -127,7 +127,7 @@ def own_post(post_id: str) -> dict:
 
 def repeated(event: dict) -> dict:
     """Копия ивента на ближайшую будущую неделю, в тот же день."""
-    keep = ("country", "country_other", "kind", "price", "capacity", "meet", "plan", "image")
+    keep = ("country", "country_other", "kind", "price", "capacity", "meet", "plan", "pack", "image")
     values = {key: event[key] for key in keep} | {"title": i18n.tr(event, "name", g.lang)}
     if event["date_from"]:
         start, end = i18n.span(event)

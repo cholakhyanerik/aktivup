@@ -16,10 +16,13 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 
 **Personal data**
 
-- `store.forget_old()` empties `name` and `phone` of a booking when the setting `keep_days` has passed since the end of the trip, but never earlier than that many days after the request. A trip without a date counts from the request. It runs with the first request of a day and when the setting is saved.
+- `store.forget_old()` empties `name` and `phone` of a booking when `keep_days` have passed since the end of the trip, but never earlier than that many days after the request. A trip without a date: the days start one week after the request (`WEEK`), people book a weekly hike in advance. It runs with the first request of a day and when the setting is saved.
+- `keep_days`: no row in the settings means `KEEP_DEFAULT`, 2 days, the decision of the club. An empty value means the club chose to delete nothing. In a restore the default of a site that already has trips counts as its current period.
+- The date of a trip with requests cannot be removed, only changed: without a date the days would start from the request, and phone numbers would be gone before the hike.
+- `forget()` first looks if there is anything to erase and writes only then: a daily write would stop every page on a read-only disk. If it cannot write, the page opens anyway and the next request tries again.
 - An empty `phone` means "deleted": pages show the text `erased`, there is nobody to write to, `wait` becomes `off`.
 - The current setting works for all requests, old ones too. A trip date moves the deadline: `forms.good_dates` limits dates, helpers cannot edit a past event with requests.
-- `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (`user_version` 1). A new table or column with personal data must be added to `FORGET`.
+- `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (`user_version` 1). A new table or column with personal data must be added to `forget()`.
 
 **News and photo files**
 
@@ -59,5 +62,5 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 - A trip with bookings is never deleted, it is hidden.
 - A new database is empty, only `db.CONTACTS` is written. Never put sample trips or photos into the code: the club fills the site itself. Tests have theirs in `conftest.fill`.
 - `drop_samples()` is the one step of `migrate()` that deletes: the sample trips of versions before 0.13.0, only while `user_version` is below 2. A row must equal the sample in every field (`SAMPLES` are fingerprints) and have no bookings. Never make this looser: one changed field is work of the club.
-- `user_version` is 3 now, the next step takes 4. A step reads the version and the columns again after `BEGIN IMMEDIATE`: another process may have done it while this one waited.
+- `user_version` is 4 now, the next step takes 5. A step reads the version and the columns again after `BEGIN IMMEDIATE`: another process may have done it while this one waited.
 - "Today" is `store.today()`, Yerevan time. Never `date.today()`: the server may be in another time zone.

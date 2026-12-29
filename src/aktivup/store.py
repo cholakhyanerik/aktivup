@@ -13,7 +13,9 @@ YEREVAN = timezone(timedelta(hours=4))  # в Армении нет летнег�
 ACTIVE = ("new", "ok")  # эти заявки занимают места
 MAX_SEATS = 6
 NEWS_PAGE = 12  # новостей на одной странице
-KEEP_DAYS = range(7, 3651)  # меньше недели нельзя: на еженедельный поход записываются заранее
+KEEP_DAYS = range(1, 3651)
+KEEP_DEFAULT = 2  # так решил клуб; другое число или пустое поле он ставит в настройках
+WEEK = 7  # на еженедельный поход записываются заранее: столько ждём, прежде чем считать срок
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # без похожих 0/O, 1/I/L
 
 
@@ -44,8 +46,14 @@ def set_setting(key: str, value: str, conn: sqlite3.Connection | None = None) ->
 
 
 def keep_days() -> int | None:
-    """Через сколько дней после похода стирать имена и телефоны. None: клуб срок не задал."""
-    return int(settings().get("keep_days") or 0) or None
+    """Через сколько дней после похода стирать имена и телефоны. None: клуб выбрал не стирать."""
+    return int(settings().get("keep_days", KEEP_DEFAULT) or 0) or None
+
+
+def kept_days(trip: dict) -> int | None:
+    """Тот же срок для текста в форме. У похода без даты он идёт от заявки, поэтому на неделю длиннее."""
+    days = keep_days()
+    return days if not days or trip["date_from"] else days + WEEK
 
 
 # ---------- походы ----------
@@ -237,20 +245,27 @@ def delete_booking(row_id: int) -> None:
     db.get().execute("DELETE FROM bookings WHERE id = ?", (row_id,))
 
 
-# Срок идёт от конца похода, но не раньше самой заявки: у похода может не быть даты или быть
-# опечатка в годе. created_at в UTC, поэтому +4 часа до Еревана.
-# Человеку без телефона место уже не предложить, поэтому из очереди он выходит.
-FORGET = """
-UPDATE bookings SET name = '', phone = '', status = CASE status WHEN 'wait' THEN 'off' ELSE status END
+# Срок идёт от конца похода, но не раньше самой заявки: в годе может быть опечатка. У похода без даты
+# он идёт через неделю после заявки, иначе телефон стёрся бы до самого похода. created_at в UTC,
+# поэтому +4 часа до Еревана.
+EXPIRED = f"""
 WHERE phone != '' AND ? >= MAX(
     date(created_at, '+4 hours'),
-    (SELECT COALESCE(date_to, date_from, '') FROM trips WHERE trips.id = bookings.trip_id))
+    (SELECT COALESCE(date_to, date_from, date(bookings.created_at, '+4 hours', '+{WEEK} days'))
+     FROM trips WHERE trips.id = bookings.trip_id))
 """
 
 
 def forget(conn: sqlite3.Connection, days: int) -> None:
-    """Стирает имена и телефоны, срок которых вышел. Сами заявки остаются: по ним считаются места."""
-    conn.execute(FORGET, ((today() - timedelta(days=days)).isoformat(),))
+    """Стирает имена и телефоны, срок которых вышел. Сами заявки остаются: по ним считаются места.
+
+    Человеку без телефона место уже не предложить, поэтому из очереди он выходит.
+    """
+    last = ((today() - timedelta(days=days)).isoformat(),)
+    # сначала смотрим: запись нужна редко, а базу, занятую или только для чтения, она бы остановила
+    if conn.execute(f"SELECT 1 FROM bookings {EXPIRED}", last).fetchone():
+        status = "CASE status WHEN 'wait' THEN 'off' ELSE status END"
+        conn.execute(f"UPDATE bookings SET name = '', phone = '', status = {status} {EXPIRED}", last)
 
 
 def forget_old() -> None:

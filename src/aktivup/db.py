@@ -91,23 +91,29 @@ def migrate(conn: sqlite3.Connection) -> None:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version < 1:
         conn.execute("VACUUM")  # до secure_delete удалённые имена оставались в файле, один раз вычищаем
-    if version < 3:
+    if version < 4:
         upgrade_trips(conn)
 
 
 def upgrade_trips(conn: sqlite3.Connection) -> None:
-    """Один раз: примеры прошлых версий убираем, место горы на рисунке вершин сайт теперь считает сам."""
+    """Один раз приводит походы прошлых версий к нынешнему виду.
+
+    Примеры убираем, место горы на рисунке вершин сайт считает сам, у похода есть свой список вещей.
+    """
     conn.execute("BEGIN IMMEDIATE")
     # уже под замком: пока мы его ждали, базу мог обновить другой процесс
     version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if "peak_x" in {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}:
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}
+    if "peak_x" in columns:
         if version < 2:  # в 0.14.0 примеры уже убраны, и всё, что там осталось, нужно клубу
             drop_samples(conn)
         conn.execute("ALTER TABLE trips ADD COLUMN peak INTEGER NOT NULL DEFAULT 0")
         conn.execute("UPDATE trips SET peak = 1 WHERE peak_x IS NOT NULL")
         for column in ("peak_x", "peak_y", "short_hy", "short_ru", "short_en"):  # их ставили только примеры
             conn.execute(f"ALTER TABLE trips DROP COLUMN {column}")
-    conn.execute("PRAGMA user_version = 3")
+    if "pack" not in columns:
+        conn.execute("ALTER TABLE trips ADD COLUMN pack TEXT NOT NULL DEFAULT ''")
+    conn.execute("PRAGMA user_version = 4")
     conn.execute("COMMIT")
 
 

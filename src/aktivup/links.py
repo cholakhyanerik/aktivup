@@ -73,6 +73,7 @@ def request_text(item: dict, trip: dict, lang: str) -> str:
 def reply_text(item: dict, trip: dict, payment: str, position: int, lang: str) -> str:
     """Ответ клуба посетителю, зависит от статуса заявки."""
     m = i18n.texts(lang)["adm"]
+    pay = f" {payment}" if payment else m["m_pay"] if trip["price"] else ""
     return m[f"m_{item['status']}"].format(
         name=item["name"],
         trip=_title(trip, lang),
@@ -80,7 +81,7 @@ def reply_text(item: dict, trip: dict, payment: str, position: int, lang: str) -
         pos=position,
         meet=m["m_meet"].format(v=trip["meet"]) if trip["meet"] else "",
         sum=m["m_sum"].format(v=i18n.money(trip["price"] * item["seats"])) if trip["price"] else "",
-        pay=f" {payment}" if payment else "",
+        pay=pay,
     )
 
 

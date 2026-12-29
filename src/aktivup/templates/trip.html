@@ -5,11 +5,6 @@
 {% set year = ' ' ~ trip|years if trip.date_from else '' %}
 {% set about = [trip|dates ~ year, trip|country, t.kind[trip.kind], trip.price|money if trip.price else '']|select|join(' · ') %}
 {% set shared = trip.image %}
-{% set pack = {
-  'day': ['boots', 'jacket', 'water', 'snack'],
-  'trek': ['pass', 'boots', 'jacket', 'water', 'lamp'],
-  'climb': ['pass', 'boots', 'jacket', 'bag', 'lamp'],
-} %}
 {% block main %}
 <div class="cover"><img src="{{ trip.image|image }}" alt=""></div>
 <div class="wrap trip">
@@ -34,10 +29,13 @@
     <section><h2>{{ t.plan }}</h2><p class="pre">{{ trip.plan or t.planP }}</p></section>
     <section>
       <h2>{{ t.pack }}</h2>
-      <p class="muted">{{ t.packP }}</p>
+      {% if not trip.pack %}<p class="muted">{{ t.packP }}</p>{% endif %}
       <ul class="pack">
-        {% for item in pack[trip.kind] if not (item == 'pass' and trip.country == 'am') %}
-        <li><label><input type="checkbox">{{ t['items'][item] }}</label></li>
+        {% for key, name in t['items'].items() if not (key == 'pass' and trip.country == 'am') %}
+        <li><label><input type="checkbox">{{ name }}</label></li>
+        {% endfor %}
+        {% for name in trip.pack.splitlines() %}
+        <li><label><input type="checkbox">{{ name }}</label></li>
         {% endfor %}
       </ul>
     </section>

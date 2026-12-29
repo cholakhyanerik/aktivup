@@ -2,6 +2,23 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.16.0 - 2026-12-29
+
+### Added
+
+- What to bring: the list of the club on every trip (water, a little food, spare, warm and loose clothes, a passport for trips abroad). The club and helpers add their own things for one trip, one per line.
+- Payment: visitors and the reply of the club say "in cash or by bank transfer". Bank details are not on the site, the club sends them in a message. The words can be changed in the settings.
+
+### Changed
+
+- Names and phone numbers are deleted two days after the trip. For a trip without a date the days are counted from one week after the request, otherwise a phone number would be gone before the hike. The club can set another number, now from 1 day, or leave the field empty to delete nothing.
+
+### Fixed
+
+- A busy database or a read-only disk no longer stops the pages on the day when names have to be deleted. The site tries again with the next request.
+- The date of a trip that people have booked cannot be removed, only changed: otherwise their phone numbers would be deleted before the hike.
+- A backup also works when the database is read-only, and has no names whose time is over.
+
 ## 0.15.0 - 2026-12-29
 
 ### Added

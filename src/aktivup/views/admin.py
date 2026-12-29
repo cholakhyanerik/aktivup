@@ -138,6 +138,9 @@ def trip(trip_id=None):
         return trip_form(current, values), 422
     if values["peak"] and (empty := [field for field in ("date_from", "height") if not values[field]]):
         return trip_form(current, values, dict.fromkeys(empty, g.t["adm"]["badpeak"])), 422
+    if current and current["requests"] and current["date_from"] and not values["date_from"]:
+        # без даты срок пошёл бы от заявки, и телефоны стёрлись бы раньше самого похода
+        return trip_form(current, values, {"date_from": g.t["adm"]["keepdate"]}), 422
     upcoming = current and current["requests"] and not current["past"]
     if upcoming and values["date_to"] and values["date_to"] < store.today().isoformat():
         flash(g.t["ev"]["past_date"])  # опечатка в годе стёрла бы телефоны записавшихся
@@ -281,7 +284,7 @@ def change_photo(row_id):
 @club_only
 def settings():
     if request.method == "GET":
-        return render_template("admin/settings.html", period=store.KEEP_DAYS)
+        return render_template("admin/settings.html", period=store.KEEP_DAYS, days=store.keep_days())
     if len(phone := i18n.digits(request.form.get("whatsapp", ""))) >= 10:
         store.set_setting("whatsapp", phone)
     # принимаем и ник, и @ник, и ссылку на профиль

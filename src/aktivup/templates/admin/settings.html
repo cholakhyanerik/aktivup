@@ -8,15 +8,15 @@
     {{ field('whatsapp', a.wa, club.whatsapp|phone, 'tel', required=true, maxlength=30) }}
     {{ field('instagram', a.ig, club.instagram, required=true, maxlength=120) }}
   </div>
-  <div class="field"><label for="f-payment">{{ a.pay }}</label><textarea id="f-payment" name="payment" rows="3" maxlength="400">{{ club.payment }}</textarea></div>
-  <p class="note">{{ a.pay_help }}</p>
+  <div class="field"><label for="f-payment">{{ a.pay }}</label><textarea id="f-payment" name="payment" rows="3" maxlength="400" aria-describedby="h-pay">{{ club.payment }}</textarea></div>
+  <p class="note" id="h-pay">{{ a.pay_help.format(usual=t.pay_ways[:-1]) }}</p>
   <div class="actions"><button class="btn">{{ a.save }}</button></div>
 </form>
 
 {# Отдельная форма: удаление нельзя отменить, поэтому обычное сохранение настроек его не запускает #}
 <form class="card" method="post" action="{{ url_for('admin.keep') }}">
   {{ csrf_field(csrf) }}
-  {{ field('keep_days', a.keep, club.keep_days, 'number', min=period[0], max=period[-1], **{'aria-describedby': 'h-keep'}) }}
+  {{ field('keep_days', a.keep, days, 'number', min=period[0], max=period[-1], **{'aria-describedby': 'h-keep'}) }}
   <p class="note" id="h-keep">{{ a.keep_help }}</p>
   <div class="actions"><button class="btn" data-confirm="{{ a.keep_sure }}">{{ a.save }}</button></div>
 </form>

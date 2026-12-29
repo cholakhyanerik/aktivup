@@ -202,7 +202,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .more h2 { margin-bottom: 12px; font-size: 32px; }
 .pack { margin-top: 12px; border-bottom: 1px solid var(--line); }
 .pack li { border-top: 1px solid var(--line); }
-.pack label { display: flex; align-items: center; gap: 14px; min-height: 50px; }
+.pack label { display: flex; align-items: center; gap: 14px; min-height: 50px; padding-block: 8px; line-height: 1.4; overflow-wrap: anywhere; }
 
 /* ---------- бронь ---------- */
 .pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }

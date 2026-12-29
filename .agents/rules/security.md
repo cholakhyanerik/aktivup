@@ -18,6 +18,7 @@ globs: "src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, s
 - Names of helpers are for the club only, never on public pages.
 - The texts `privacy`, `keep*` and `copies` in `locales/` promise what a booking stores, who sees it and for how long. Change them together with the code, in all three languages.
 - Names and phones never go to logs, error pages, URLs or tests. The same for private links `/request/<token>`.
+- Bank details never go on the site, into texts or into the code: the club sends them in a message. The payment words from the settings are shown only after a request, never on open pages: an old one may have details inside.
 - The log gets the pattern of an address, not the address: `log_error` in `__init__.py`.
 - A small file can be a huge picture: `MAX_IMAGE_PIXELS` in `images.py` refuses more than 60 megapixels.
 - Personal data and photos in a cache outlive a deletion: `s-maxage` of `/uploads/` is one hour.

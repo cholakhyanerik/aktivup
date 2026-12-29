@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS trips (
     held          INTEGER NOT NULL DEFAULT 0,     -- места, занятые вне сайта
     meet          TEXT NOT NULL DEFAULT '',
     plan          TEXT NOT NULL DEFAULT '',
+    pack          TEXT NOT NULL DEFAULT '',       -- что взять кроме обычного, по одной вещи в строке
     image         TEXT NOT NULL DEFAULT '',
     peak          INTEGER NOT NULL DEFAULT 0,     -- показать на рисунке вершин, см. peaks.py
     hidden        INTEGER NOT NULL DEFAULT 0,

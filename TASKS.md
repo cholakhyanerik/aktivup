@@ -58,27 +58,13 @@ Board in Jira/Trello style. Rules:
 - Connect the domain: certificate Active, `www` leads to the main address, decide about Request Body Buffering.
 - A new empty database, nothing from the trial moves there. `AKTIVUP_DEMO=0`. The club gets its password.
 - Send a link to a trip and to a post in WhatsApp and look at the card.
+- The logo as a file, if the club has sent it by then: header, `icon.svg`, `share.png`. The release does not wait for it, the name in letters stays until then.
 - Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `upgrade_trips()` and `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`.
 
 **Done when**
 
 - `scripts/check_live.py https://aktivuphiking.com` says OK from two computers.
 - The club signed in and added the first trip.
-
-### AKT-62 · P1 · Answers of the club on the site
-
-**Goal.** Nothing on the site is a guess of ours.
-
-**Waits for** the club. Do not invent the answers.
-
-**To do**
-
-- Original logo, SVG or a large PNG: then also `icon.svg` and `share.png`.
-- Packing lists for each type of trip, now in `trip.html`.
-- Payment text for the reply message: bank, Idram or cash. Admin, Settings.
-- How many days after a trip names and phones are kept. Admin, Settings.
-
-**Done when** every line above has an answer and the site shows it.
 
 ### AKT-63 · P2 · A leaked copy of the data opens nothing
 

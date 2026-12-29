@@ -41,7 +41,8 @@
           {{ field('name', t.name, form.name, error=errors.name, required=true, minlength=2, maxlength=80, autocomplete='name') }}
           {{ field('phone', t.tel, form.phone, 'tel', errors.phone, required=true, maxlength=30, autocomplete='tel', placeholder='+374') }}
           <label class="check"><input type="checkbox" name="first" value="1"{% if form.first %} checked{% endif %}>{{ t.first }}</label>
-          {% if trip.price %}<p class="total" aria-live="polite">{{ t.total }}: <b data-total>{{ (trip.price * (form.seats or 1))|money }}</b></p>{% endif %}
+          {% if trip.price %}<p class="total" aria-live="polite">{{ t.total }}: <b data-total>{{ (trip.price * (form.seats or 1))|money }}</b></p>
+          <p class="note">{{ t.pay_after }}{% if not club.payment %} {{ t.pay_ways }}{% endif %}</p>{% endif %}
           <button class="btn" name="channel" value="wa">{{ t.wab }}</button>
           <button class="btn outline" name="channel" value="ig">{{ t.igb }}</button>
           <p class="note">{{ t.note }}</p>

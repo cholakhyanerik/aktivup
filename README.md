@@ -70,7 +70,7 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 
 ## Data
 
-- Names and phones: Admin → Settings, how many days after a trip they are deleted. Empty: never.
+- Names and phones are deleted 2 days after a trip. Another number: Admin → Settings. Empty: never.
 - Backup: `uv run flask --app aktivup backup [folder]`, the site keeps working. Without a folder the zip goes to `instance/backups/`: copy it to another disk.
 - Restore: stop the site, then `uv run flask --app aktivup restore <zip>`. The current data is first saved to `instance/backups/`, delete that zip when everything is fine.
 - Everything is as on the day of the copy again: the old password and helper codes, deleted requests and photos. If you changed the password or codes because of a leak, change them again at once.
@@ -94,9 +94,9 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 - [x] The club agreed
 - [ ] The site is on its domain with a new, empty database, then `AKTIVUP_DEMO=0`
 - [ ] The club has its password and adds trips, photos and news
-- [ ] The club checked the packing lists
-- [ ] The club chose when names and phones are deleted (Admin → Settings)
-- [ ] The club knows: photos with people only with their permission
+- [x] The club gave the packing list and the words about payment
+- [x] The club chose when names and phones are deleted: 2 days after the trip
+- [x] The club takes care that people on photos agree
 - [ ] One process only: the spam counters live in its memory
 
 All open work is in [TASKS.md](TASKS.md), as epics: one epic is one session.

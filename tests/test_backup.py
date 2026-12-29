@@ -56,6 +56,21 @@ def test_copy_has_requests_and_photos_and_no_key(app, club, visitor, backup, tmp
     assert f"{app.config['DATABASE']}, заявок: 1" in result.output, "видно, какую базу скопировали"
 
 
+def test_copy_can_be_made_from_a_read_only_database(app, visitor, backup, tmp_path, monkeypatch):
+    """Диск сломался и стал только для чтения: копия нужна именно сейчас. Имён с истёкшим сроком в ней нет."""
+    visitor.post("/book", ANI)
+    later = store.today() + timedelta(days=200)
+    monkeypatch.setattr(store, "today", lambda: later)
+    app.config["DATABASE"].chmod(0o444)
+    try:
+        result, [copy] = backup()
+    finally:
+        app.config["DATABASE"].chmod(0o600)
+    assert result.exit_code == 0 and names(copy, tmp_path) == [""]
+    with ZipFile(copy) as archive:
+        assert ANI["phone"].encode() not in archive.read("aktivup.db")
+
+
 def test_copy_is_whole_while_the_site_is_writing(app, visitor, backup, tmp_path):
     visitor.post("/book", ANI)
     with closing(db.connect(app.config["DATABASE"])) as conn:

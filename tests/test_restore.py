@@ -4,7 +4,7 @@ import io
 import sqlite3
 from contextlib import closing
 from contextvars import Context
-from datetime import timedelta
+from datetime import date, timedelta
 from zipfile import ZipFile
 
 import pytest
@@ -240,6 +240,25 @@ def test_expired_names_do_not_come_back(app, club, visitor, rows, run, copy, mon
         assert ANI["phone"].encode() not in data
     with app.app_context():
         assert store.keep_days() == 30
+
+
+@pytest.mark.parametrize("other", ["", "1"])
+def test_copy_does_not_change_the_usual_term(app, club, visitor, rows, run, copy, monkeypatch, other):
+    """Срок клуба, 2 дня, никто не менял, поэтому в настройках его нет. Но для сайта он нынешний."""
+    club.post("/admin/settings/keep", {"keep_days": other})
+    wrong = copy()
+    with app.app_context():
+        db.get().execute("DELETE FROM settings WHERE key = 'keep_days'")
+        day_after = date.fromisoformat(store.trip("elbrus")["date_to"]) + timedelta(days=1)
+    visitor.post("/book", ANI)
+    before = rows()
+    monkeypatch.setattr(store, "today", lambda: day_after)
+    assert run("restore", wrong).exit_code == 0
+    with app.app_context():
+        assert store.keep_days() == 2
+    [saved] = (app.config["DATA_DIR"] / "backups").iterdir()
+    saved = saved.rename(app.config["DATA_DIR"] / "saved.zip")
+    assert run("restore", saved).exit_code == 0 and rows() == before, "отмена вернула и телефон"
 
 
 def test_wrong_copy_and_undo_keep_the_names(club, app, visitor, rows, run, copy, monkeypatch):

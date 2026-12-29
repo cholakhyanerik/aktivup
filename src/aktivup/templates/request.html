@@ -13,8 +13,9 @@
         <dt>{{ t.status }}</dt><dd>{{ t.st[item.status] }}</dd>
         <dt>{{ t.when }}</dt><dd>{{ trip|dates }}{% if trip.date_from %} {{ trip|years }}{% endif %}</dd>
         <dt>{{ t.msg_code }}</dt><dd>{{ item.code }}</dd>
-        {% if item.phone and trip.price and item.status in ('new', 'ok') %}<dt>{{ t.total }}</dt><dd>{{ (trip.price * item.seats)|money }}. {{ t.pay_after }} {{ club.payment }}</dd>{% endif %}
+        {% if item.phone and trip.price and item.status in ('new', 'ok') %}<dt>{{ t.total }}</dt><dd>{{ (trip.price * item.seats)|money }}</dd>{% endif %}
       </dl>
+      {% if item.phone and trip.price and item.status in ('new', 'ok') %}<p class="hint">{% if item.status == 'new' %}{{ t.pay_after }} {% endif %}{{ club.payment or t.pay_ways }}</p>{% endif %}
       {% if item.phone %}
       <p class="message pre" id="message">{{ text }}</p>
       <div class="actions">

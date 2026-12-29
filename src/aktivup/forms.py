@@ -1,5 +1,6 @@
 """Разбор форм похода и новости. Их используют и управление клуба, и страница помощников."""
 
+import re
 from datetime import date, timedelta
 
 from flask import g, request
@@ -8,11 +9,19 @@ from . import i18n, images, store
 
 KINDS = {"day": "img/trip-weekly.svg", "trek": "img/trip-annapurna.svg", "climb": "img/trip-kackar.svg"}
 FARTHEST = timedelta(days=3 * 366)
+MARKS = "-–—•*"
+MARK = re.compile(rf"[{MARKS}]+\s+")  # с пробелом: у «-10 °C» минус остаётся
 
 
 def text(field: str, limit: int) -> str:
     # браузер считает перенос строки за один знак, а присылает два: без замены обрезался бы конец текста
     return request.form.get(field, "").replace("\r\n", "\n").strip()[:limit]
+
+
+def things(field: str) -> str:
+    """Список вещей, по одной в строке. Его вставляют из чата: убираем пустые строки и значки в начале."""
+    rows = (MARK.sub("", row.strip()) for row in text(field, 1000).splitlines())
+    return "\n".join(row for row in rows if row.strip(MARKS))
 
 
 def number(field: str) -> int | None:
@@ -37,6 +46,7 @@ def trip_basics() -> dict:
         "capacity": number("capacity"),
         "meet": text("meet", 160),
         "plan": text("plan", 4000),
+        "pack": things("pack"),
     }
 
 

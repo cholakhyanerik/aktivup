@@ -26,9 +26,12 @@ def snapshot() -> bytes:
 
     Снимок собираем в памяти, чтобы имена и телефоны не оставались во временном файле.
     """
-    with closing(sqlite3.connect(":memory:")) as copy:
+    with closing(sqlite3.connect(":memory:", isolation_level=None)) as copy:
         db.get().backup(copy)
         check(copy)
+        if days := store.keep_days():  # стираем в копии: живая база может быть только для чтения
+            copy.execute("PRAGMA secure_delete = ON")
+            store.forget(copy, days)
         return copy.serialize()
 
 
@@ -49,7 +52,6 @@ def save(folder: Path | None = None) -> Path:
         raise FileExistsError(f"{target} уже есть")
     for unfinished in folder.glob("aktivup-*.part"):  # прошлый запуск убили, а внутри телефоны
         unfinished.unlink()
-    store.forget_old()
     # сначала база, потом фото: иначе в базе могло бы оказаться фото, которого нет в копии
     data, part = snapshot(), target.with_suffix(".part")
     with open(part, "xb", opener=private) as file:  # x: чужой файл с таким именем не трогаем
@@ -113,10 +115,15 @@ def apply_term(copy: sqlite3.Connection) -> None:
     Срок остаётся нынешний: он действует и для старых заявок. Из копии он нужен только новому сайту,
     где его ещё не задавали. Иначе чужая копия сменила бы срок, и отмена стёрла бы лишние имена.
     """
-    if (days := store.settings().get("keep_days")) is not None:
+    days = store.settings().get("keep_days")
+    if days is None and store.trips():  # сайт уже работает, просто срок клуба никто не менял
+        days = str(store.KEEP_DEFAULT)
+    if days is not None:
         store.set_setting("keep_days", days, copy)
     elif row := copy.execute("SELECT value FROM settings WHERE key = 'keep_days'").fetchone():
         days = row["value"]
+    else:
+        days = store.KEEP_DEFAULT
     if days:
         store.forget(copy, int(days))
 

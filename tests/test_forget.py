@@ -56,7 +56,19 @@ def test_request_deleted_by_the_club_leaves_no_trace(app, club, visitor, rows):
     assert rows() == [] and ANI["name"].encode() not in on_disk(app)
 
 
-def test_nothing_is_deleted_until_the_club_decides(visitor, rows, travel, trip_end):
+@pytest.mark.parametrize("trip", ["elbrus", "weekly"])
+def test_two_days_after_the_trip_if_the_club_changed_nothing(visitor, rows, travel, trip_end, trip):
+    """Так решил клуб. У еженедельного похода даты нет: ждём ещё неделю, иначе телефон стёрся бы до него."""
+    last = trip_end + timedelta(days=2) if trip == "elbrus" else store.today() + timedelta(days=9)
+    visitor.post("/book", ANI | {"trip": trip})
+    for day, name in ((last - timedelta(days=1), ANI["name"]), (last, "")):
+        travel(day)
+        visitor.get("/")
+        assert rows()[0]["name"] == name
+
+
+def test_empty_field_means_never(visitor, rows, keep, travel, trip_end):
+    keep("")
     visitor.post("/book", ANI)
     travel(trip_end + timedelta(days=3000))
     visitor.get("/")
@@ -75,10 +87,24 @@ def test_trip_without_a_date_counts_from_the_request(visitor, rows, keep, travel
     keep("30")
     booked = store.today()
     visitor.post("/book", ANI | {"trip": "weekly"})
-    for days, name in ((29, ANI["name"]), (30, "")):
+    for days, name in ((36, ANI["name"]), (37, "")):
         travel(booked + timedelta(days=days))
         visitor.get("/")
         assert rows()[0]["name"] == name
+
+
+def test_pages_open_even_if_names_cannot_be_erased(app, visitor, rows, travel, trip_end, caplog):
+    """Диск стал только для чтения: сайт работает и стирает имена, как только снова может писать."""
+    visitor.post("/book", ANI)
+    travel(trip_end + timedelta(days=2))
+    app.config["DATABASE"].chmod(0o444)
+    try:
+        assert visitor.get("/hikes").status_code == 200
+        assert "Имена не стёрты" in caplog.text and ANI["phone"] not in caplog.text
+    finally:
+        app.config["DATABASE"].chmod(0o600)
+    visitor.get("/hikes")
+    assert rows()[0]["name"] == ""
 
 
 def test_queue_does_not_wait_for_someone_without_a_phone(visitor, rows, keep, travel, trip_end):
@@ -103,25 +129,27 @@ def test_pages_of_an_old_request_still_open(club, visitor, rows, keep, travel, t
     assert '<option value="wait"' not in page, "писать некому, в очередь не вернуть"
 
 
-@pytest.mark.parametrize("bad", ["0", "-5", "6", "abc", "3651", "1e3"])
+@pytest.mark.parametrize("bad", ["0", "-5", "abc", "3651", "1e3"])
 def test_wrong_period_changes_nothing(app, keep, bad):
     keep("30")
     page = keep(bad)
-    assert i18n.texts("hy")["adm"]["badkeep"].format(min=7, max=3650) in page
+    assert i18n.texts("hy")["adm"]["badkeep"].format(min=1, max=3650) in page
     assert 'name="keep_days" type="number" value="30"' in page
     keep("")
     with app.app_context():
         assert store.keep_days() is None
 
 
-@pytest.mark.parametrize("lang, days", [("hy", "30\u00a0օր"), ("ru", "30\u00a0дней"), ("en", "30\u00a0days")])
-def test_form_names_the_period(visitor, keep, lang, days):
-    keep("30")
+@pytest.mark.parametrize(
+    "lang, days, weekly",
+    [("hy", "2 օր", "9 օր"), ("ru", "2 дня", "9 дней"), ("en", "2 days", "9 days")],
+)
+def test_form_names_the_period(visitor, lang, days, weekly):
     visitor.get(f"/lang/{lang}")
     texts = i18n.texts(lang)
-    for trip, key in (("elbrus", "keep_trip"), ("weekly", "keep_weekly")):
+    for trip, key, term in (("elbrus", "keep_trip", days), ("weekly", "keep_weekly", weekly)):
         [form] = re.findall(r'<form class="order".*?</form>', visitor.html(f"/book?trip={trip}"), re.DOTALL)
-        assert texts[key].format(days=days) in form and texts["keep"] not in form
+        assert texts[key].format(days=term.replace(" ", i18n.NBSP)) in form and texts["keep"] not in form
 
 
 def test_period_is_only_for_the_club_and_apart_from_other_settings(app, club, visitor, keep):
@@ -132,6 +160,18 @@ def test_period_is_only_for_the_club_and_apart_from_other_settings(app, club, vi
     )
     with app.app_context():
         assert store.keep_days() == 30
+
+
+def test_date_of_a_trip_with_requests_cannot_be_removed(club, visitor, rows, travel):
+    """Клуб переносит поход и стирает дату: срок пошёл бы от заявки, и телефоны пропали бы до похода."""
+    form = {"name_hy": "Էլբրուս", "kind": "climb", "country": "ru"}
+    assert club.post("/admin/trips/elbrus", form).status_code == 200, "никто не записался: можно"
+    visitor.post("/book", ANI | {"trip": "sis"})
+    page = club.post("/admin/trips/sis", form)
+    assert page.status_code == 422 and i18n.texts("hy")["adm"]["keepdate"] in page.text
+    travel(store.today() + timedelta(days=13))
+    visitor.get("/")
+    assert rows()[0]["phone"] == ANI["phone"]
 
 
 def test_wrong_year_in_the_trip_does_not_erase_people(app, club, visitor, rows, keep, travel):
@@ -156,6 +196,6 @@ def test_erased_request_cannot_take_a_seat_again(app, club, visitor, rows, keep,
     visitor.post("/book", ANI | {"trip": "weekly"})
     with app.app_context():
         store.set_status(rows()[0]["id"], before)
-    travel(store.today() + timedelta(days=30))
+    travel(store.today() + timedelta(days=37))
     club.post(f"/admin/bookings/{rows()[0]['id']}", {"status": after})
     assert rows()[0]["phone"] == "" and rows()[0]["status"] == ("off" if before == "wait" else "new")
