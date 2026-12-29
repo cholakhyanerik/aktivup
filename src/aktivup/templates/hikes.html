@@ -14,12 +14,15 @@
 {% block main %}
 <section class="wrap page">
   <h1>{{ t.hH }}</h1>
+  {% if trips or chosen != 'all' %}
   <nav class="chips" aria-label="{{ t.where }}">
     {% for key in filters %}
     <a href="{{ url_for('public.hikes', c=key if key != 'all' else none) }}"{% if key == chosen %} aria-current="true"{% endif %}>{{ t.cty[key] }}</a>
     {% endfor %}
   </nav>
+  {% endif %}
 
+  {% if trips %}
   <div class="columns" aria-hidden="true"><span>{{ t.when }}</span><span>{{ t.what }}</span><span>{{ t.where }}</span><span>{{ t.spots }}</span></div>
   <ul class="hikes">
     {% for trip in trips %}
@@ -38,7 +41,10 @@
     </li>
     {% endfor %}
   </ul>
-  <p class="all"><a href="{{ url_for('public.calendar_ics') }}">{{ t.cal_all }}</a></p>
+  {% else %}
+  <p class="muted">{{ t.no_trips }}</p>
+  {% endif %}
+  {% if dated %}<p class="all"><a href="{{ url_for('public.calendar_ics') }}">{{ t.cal_all }}</a></p>{% endif %}
 </section>
 
 {% if peaks %}

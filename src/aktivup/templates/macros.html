@@ -58,10 +58,10 @@
 </div>
 {% endmacro %}
 
-{% macro direct(t, club, wa, ig) %}
+{% macro direct(t, club, wa, ig, form=true) %}
 <aside class="card">
   <h2>{{ t.direct }}</h2>
-  <p class="muted">{{ t.direct_text }}</p>
+  {% if form %}<p class="muted">{{ t.direct_text }}</p>{% endif %}
   <ul class="ways">
     <li><a href="{{ wa }}" target="_blank" rel="noopener"><b>WhatsApp / Viber</b>{{ club.whatsapp|phone }}</a></li>
     <li><a href="{{ ig }}" target="_blank" rel="noopener"><b>Instagram</b>@{{ club.instagram }}</a></li>

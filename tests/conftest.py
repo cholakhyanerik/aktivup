@@ -8,10 +8,17 @@ import waitress
 from PIL import Image
 from werkzeug.security import generate_password_hash
 
-from aktivup import cli, create_app, db, store
+from aktivup import cli, create_app, db, forms, store
 
 PASSWORD = "gagat-na-meste"
 PASSWORD_HASH = generate_password_hash(PASSWORD)  # один на все тесты: scrypt нарочно медленный
+TRIPS = {  # страна, вид, место на рисунке вершин и то, чем поход отличается от остальных
+    "weekly": ("am", "day", None, {"date_from": None, "date_to": None}),
+    "annapurna": ("np", "trek", (13.4, 36.4), {}),
+    "elbrus": ("ru", "climb", (44, 13.4), {"capacity": 5, "price": 10000}),
+    "kazbek": ("ge", "climb", (75.8, 21.9), {"capacity": 4, "held": 4}),
+    "sis": ("tr", "climb", (90.8, 37.9), {}),
+}
 
 
 def picture(size=(3000, 2000)):
@@ -36,7 +43,7 @@ class Browser:
         return response.get_data(as_text=True)
 
     def post(self, url, data=None, follow=True, **kwargs):
-        page = self.get("/book").get_data(as_text=True)
+        page = self.get("/events/login").get_data(as_text=True)  # форма есть и на пустом сайте
         key = re.search(r'name="csrf" value="([^"]+)"', page)[1]
         return self.http.post(url, data={"csrf": key, **(data or {})}, follow_redirects=follow, **kwargs)
 
@@ -44,21 +51,41 @@ class Browser:
         return self.post("/admin/login", {"password": password})
 
 
-@pytest.fixture
-def app(tmp_path):
-    app = create_app({"TESTING": True, "DATA_DIR": tmp_path})
-    soon = store.today() + timedelta(days=30)
+def fill(app):
+    """Новый сайт пустой, поэтому походы и фото для тестов добавляем сами. Даты всегда в будущем."""
     with app.app_context():
-        # даты и места не зависят от seed.json, иначе тесты устареют вместе с походами
-        for shift, trip in enumerate(store.trips()):
-            if trip["date_from"]:
-                start = soon + timedelta(days=shift)
-                values = {"date_from": start.isoformat(), "date_to": (start + timedelta(days=2)).isoformat()}
-                db.update(db.get(), "trips", trip["id"], values)
-        db.update(db.get(), "trips", "elbrus", {"capacity": 5, "held": 0, "price": 10000})
-        db.update(db.get(), "trips", "kazbek", {"capacity": 4, "held": 4})
+        for shift, (name, (country, kind, peak, more)) in enumerate(TRIPS.items()):
+            start = store.today() + timedelta(days=30 + shift)
+            values = {
+                "id": name,
+                "name_hy": name.title(),
+                "country": country,
+                "kind": kind,
+                "date_from": start.isoformat(),
+                "date_to": (start + timedelta(days=2)).isoformat(),
+                "capacity": 12,
+                "image": forms.KINDS[kind],
+                "peak_x": peak and peak[0],
+                "peak_y": peak and peak[1],
+            }
+            db.insert(db.get(), "trips", values | more)
+        store.add_photo("img/lake.jpg")
+        store.add_photo("img/sunset.jpg")
+    return app
+
+
+@pytest.fixture
+def empty_app(tmp_path):
+    """Сайт сразу после запуска: клуб ещё ничего не добавил, есть только пароль."""
+    app = create_app({"TESTING": True, "DATA_DIR": tmp_path})
+    with app.app_context():
         store.set_setting("password", PASSWORD_HASH)
     return app
+
+
+@pytest.fixture
+def app(empty_app):
+    return fill(empty_app)
 
 
 @pytest.fixture

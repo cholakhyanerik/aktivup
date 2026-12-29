@@ -3,6 +3,7 @@
 {% block pane %}
 {% set a = t.adm %}
 <a class="btn" href="{{ url_for('admin.news_post') }}">{{ t.nw.add }}</a>
+{% if posts %}
 <ul class="items">
   {% for post in posts %}
   <li>
@@ -12,4 +13,7 @@
   </li>
   {% endfor %}
 </ul>
+{% else %}
+<p class="muted empty">{{ t.nw.none }}</p>
+{% endif %}
 {% endblock %}

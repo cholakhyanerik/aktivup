@@ -323,8 +323,9 @@ def unused(file: str) -> str | None:
     return None if db.get().execute(f"SELECT 1 FROM ({FILES}) WHERE file = ?", (file,)).fetchone() else file
 
 
-def photos() -> list[dict]:
-    return [dict(row) for row in db.get().execute("SELECT * FROM photos ORDER BY position, id")]
+def photos(limit: int = -1) -> list[dict]:
+    query = "SELECT * FROM photos ORDER BY position, id LIMIT ?"
+    return [dict(row) for row in db.get().execute(query, (limit,))]
 
 
 def add_photo(file: str) -> None:

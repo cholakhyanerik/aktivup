@@ -6,6 +6,7 @@
   <h1>{{ t.gH }}</h1>
   {% set count = photos|length %}
   {% if count > 1 %}<p class="muted" data-js>{{ t.gP }}</p>{% endif %}
+  {% if photos %}
   {# Первое фото большое. Широких ровно столько, чтобы сетка заполнилась без дыр. #}
   {% set wide = (4 - (count + 3) % 4) % 4 if count != 2 else 0 %}
   <div class="gallery{% if count < 3 %} few{% endif %}" data-gallery>
@@ -16,5 +17,8 @@
     </button>
     {% endfor %}
   </div>
+  {% else %}
+  <p class="muted">{{ t.no_photos }}</p>
+  {% endif %}
 </section>
 {% endblock %}

@@ -1,8 +1,10 @@
 {% set page = 'home' %}
 {% extends 'base.html' %}
 {% block main %}
+{# Фото клуб меняет в галерее: первое наверху, второе рядом с рассказом о клубе #}
+{% set cover, side = photos[0], photos[1] %}
 <section class="hero">
-  <img src="{{ url_for('static', filename='img/lake.jpg') }}" width="1080" height="1142" alt="">
+  {% if cover %}<img src="{{ cover.file|image }}" alt="{{ cover|tr('caption') }}">{% endif %}
   <div class="wrap">
     <h1>{{ t.h1|safe }}</h1>
     <p>{{ t.sub }}</p>
@@ -25,10 +27,12 @@
 
 <section class="club">
   <div class="wrap">
+    {% if side %}
     <figure>
-      <img src="{{ url_for('static', filename='img/sunset.jpg') }}" width="1080" height="428" alt="{{ t.cCap }}" loading="lazy">
-      <figcaption>{{ t.cCap }}</figcaption>
+      <img src="{{ side.file|image }}" alt="{{ side|tr('caption') }}" loading="lazy">
+      {% if side|tr('caption') %}<figcaption aria-hidden="true">{{ side|tr('caption') }}</figcaption>{% endif %}
     </figure>
+    {% endif %}
     <div>
       <h2>{{ t.cH }}</h2>
       <p class="lead">{{ t.cP1 }}</p>

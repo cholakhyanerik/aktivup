@@ -2,6 +2,28 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.13.0 - 2026-12-29
+
+### Changed
+
+- A new site is empty: no trips, photos or news. The club adds everything in the admin area. A database that already has data keeps it.
+- The home page takes its pictures from the gallery: the first photo is on top, the second is next to the text about the club. Without photos the page is complete too.
+- The dark layer under the title of the home page is stronger: the text is readable on any photo, also on snow.
+
+### Added
+
+- Pages without trips or photos say so and lead to WhatsApp and Instagram, in three languages. The admin area shows where to start.
+
+### Fixed
+
+- On a short page the footer stays at the bottom of the window.
+- Trips: no link to a calendar file when there is not a single date to put into it.
+- `scripts/check_live.py` no longer reports a wrong cookie when the site has no trips.
+
+### Removed
+
+- `seed.json` with the sample trips.
+
 ## 0.12.0 - 2026-12-29
 
 ### Added

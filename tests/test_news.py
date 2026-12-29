@@ -5,7 +5,7 @@ import time
 from contextvars import Context
 
 import pytest
-from conftest import picture
+from conftest import fill, picture
 
 from aktivup import create_app, forms, i18n, store
 
@@ -217,7 +217,7 @@ def test_strange_page_numbers_do_not_break_the_site(visitor, page):
 
 
 def test_database_without_news_is_upgraded(tmp_path):
-    create_app({"TESTING": True, "DATA_DIR": tmp_path})
+    fill(create_app({"TESTING": True, "DATA_DIR": tmp_path}))
     conn = sqlite3.connect(tmp_path / "aktivup.db")
     conn.executescript("DROP TABLE news; UPDATE trips SET price = 777;")
     conn.close()

@@ -5,7 +5,7 @@ Board in Jira/Trello style. Rules:
 - One task is one small result, S is under an hour, M is half a day. Bigger tasks get split.
 - P1 blocks version 1.0, P2 should be in it, P3 can wait.
 - Move a card to "In progress" when you start. **Delete it when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-54**.
+- New ids go on from the last number. Last used: **AKT-58**.
 
 ## In progress
 
@@ -36,7 +36,7 @@ The trial of 2026-12-29 worked: pages, booking and saved data. What was learned 
 ### Launch
 
 - [ ] **AKT-51** · P1 · S · Connect `aktivuphiking.com` to the Worker, after AKT-46. Before that: the certificate is Active, `www` leads to the main address, decide if Request Body Buffering is needed without waitress. Done when: `scripts/check_live.py` says OK from two computers.
-- [ ] **AKT-48** · P1 · S · The club approved the site: `AKTIVUP_DEMO=0` when the site is on its domain and the real seats and prices (AKT-27) are in.
+- [ ] **AKT-48** · P1 · S · Release: `AKTIVUP_DEMO=0` when the site is on its domain. The database is new and empty, nothing from the trial address (AKT-46) moves there. The club gets its password and starts in `/admin`.
 
 ### Pages
 
@@ -47,10 +47,12 @@ The trial of 2026-12-29 worked: pages, booking and saved data. What was learned 
 - [ ] **AKT-20** · P2 · S · Keyboard and screen reader check of the booking path.
 - [ ] **AKT-21** · P2 · S · `robots.txt` and `sitemap.xml`, closed in demo mode.
 - [ ] **AKT-52** · P2 · S · Home page: the three latest news posts. No posts: no block.
+- [ ] **AKT-58** · P3 · S · Home page: the step "Choose a trip" is a link to `/hikes`, now a page without a next trip has no link to the list. On `/hikes` without trips: buttons WhatsApp and Instagram under the text.
 
 ### Admin
 
 - [ ] **AKT-22** · P2 · M · Tell the club about a new booking even if the visitor did not press "send" (email or Telegram).
+- [ ] **AKT-57** · P2 · S · Photos: the first two cards say where they stand on the home page, the others get a button "Make second". Then the help text gets shorter.
 - [ ] **AKT-23** · P2 · S · Show the last login of each helper.
 - [ ] **AKT-24** · P2 · S · Participant list of a trip for printing.
 
@@ -65,11 +67,10 @@ Only the owner can buy, all of it in Cloudflare.
 The club decides these. Prepare everything around them, do not invent the answers.
 
 - [ ] **AKT-26** · P1 · S · Original logo file (SVG or a large PNG).
-- [ ] **AKT-27** · P1 · S · Real seat numbers, prices, heights and packing lists.
-- [ ] **AKT-28** · P1 · S · Permission to publish photos with people. Then bring back `sign.jpg` and `yeranos.jpg` (on the owner's computer, listed in `.gitignore`): `seed.json`, the home page, its caption `cCap`.
+- [ ] **AKT-27** · P1 · S · Check of the packing lists, they are in `trip.html` for each type of trip. Seats, prices and heights the club enters itself.
 - [ ] **AKT-29** · P1 · S · Payment text for the reply message (bank, IDram or cash).
 - [ ] **AKT-38** · P1 · S · How many days after a trip names and phones are kept. Then enter the number in Admin → Settings.
-- [ ] **AKT-53** · P2 · S · First news posts, written by the club on `/events`. Until then the page News says that there is nothing yet.
+- [ ] **AKT-53** · P2 · S · First trips, photos and news, added by the club in `/admin` right after the release. Until then the pages say that there is nothing yet.
 
 ## After 1.0
 
@@ -81,4 +82,6 @@ The club decides these. Prepare everything around them, do not invent the answer
 - [ ] **AKT-35** · P3 · M · Reminder text one day before the trip: weather, meeting point, packing list.
 - [ ] **AKT-36** · P3 · M · Reviews after a trip, shown after the club approves them.
 - [ ] **AKT-54** · P3 · S · Several photos in one news post.
+- [ ] **AKT-55** · P3 · S · The picture with peaks on the page Trips is shown only for trips with `peak_x`, and new trips never get it. Ask the club: a place on the picture in the trip form, or delete the block.
+- [ ] **AKT-56** · P3 · S · When no database with the old sample trips is in use: delete `lake.jpg`, `sunset.jpg` and the `trip-*.svg` that `forms.KINDS` does not name.
 - [ ] **AKT-37** · P3 · M · Card payment, only after the club has a merchant contract.

@@ -47,6 +47,8 @@
           <p class="note">{{ t.privacy }} {{ kept }} {{ t.copies }}</p>
         </form>
       </div>
+      {% else %}
+      <p class="card">{{ t.no_trips }}</p>
       {% endif %}
       {% if mine %}
       <div class="card">
@@ -59,7 +61,7 @@
       </div>
       {% endif %}
     </div>
-    {{ direct(t, club, wa, ig) }}
+    {{ direct(t, club, wa, ig, form=trip) }}
   </div>
 </section>
 {% endblock %}

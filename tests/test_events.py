@@ -2,7 +2,7 @@ import sqlite3
 from datetime import timedelta
 
 import pytest
-from conftest import picture
+from conftest import fill, picture
 
 from aktivup import create_app, i18n, store
 
@@ -142,7 +142,7 @@ def test_code_is_not_stored(app, helper):
 
 def test_old_database_is_upgraded(tmp_path):
     """База прошлой версии: в походах ещё нет колонки author_id."""
-    create_app({"TESTING": True, "DATA_DIR": tmp_path})
+    fill(create_app({"TESTING": True, "DATA_DIR": tmp_path}))
     conn = sqlite3.connect(tmp_path / "aktivup.db")
     conn.executescript(
         "ALTER TABLE trips DROP COLUMN author_id; DROP TABLE helpers; UPDATE trips SET price = 777;"

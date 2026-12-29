@@ -64,7 +64,7 @@ def checks(site: Site, limits: bool = False):
         yield "www leads to the main address", moved(www, f"https://{host}/hikes")
     else:
         yield f"(www is not checked: {host} is not a main domain)", True
-    status, headers, page = site.ask("/book")
+    status, headers, page = site.ask(LOGIN)  # always has a form, so a cookie too, even on an empty site
     yield (
         "AKTIVUP_PROXY=1 and nobody changes our https header",
         (headers.get_all("Strict-Transport-Security") == ["max-age=31536000"]),

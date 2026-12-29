@@ -15,14 +15,15 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Product
 
-- The club approved the site (the owner said so on 2026-12-28). Demo mode goes off at the launch, not before. Permission for photos with faces was not named separately, so AKT-28 stays open.
+- The club approved the site (the owner said so on 2026-12-28). Demo mode goes off at the launch, not before. The club puts its photos on the site itself, so it also decides about people on them.
 - Bookings go through WhatsApp or Instagram, that is how the club already talks to people.
 - The owner asked for these pages: home, trips with calendar buttons, booking, gallery. Then a separate simple page for people who only add events (`/events`). On 2026-12-29 the club asked for a news blog, filled in the same simple way.
 - Colours come from the logo of the club: black, lime, white.
-- Seat numbers in `seed.json` are placeholders. Trips, dates and prices come from the public posts of the club.
+- The release starts empty: no trips, photos or news. The club signs in to `/admin` at once and adds everything itself (its decision of 2026-12-29).
 
 ## Decisions
 
+- 2026-12-29: "no pictures" in the release includes the two photos of the home page. They were fixed in the template and the club could not change them, so now they are the first two of the gallery. Contacts of the club stay in a new database: without them the buttons do not work. Drawings by type of trip stay for trips without a photo. The database on the owner's computer still has the sample trips, it was not touched and is not the release.
 - 2026-12-29: news live on the helper page `/events`, with the same code: the club already knows it. Every helper can write news, and a post appears at once, like an event. The club did not say who may write or show an example, so this was chosen by analogy.
 - 2026-12-29: the domain is `aktivuphiking.com`, the club chose the name and the owner bought it in Cloudflare. Paid until 2027-12-29, renews by itself, 11.17 USD a year, the owner's data is hidden in WHOIS. It has no DNS records yet: the site is not there until AKT-51.
 - 2026-12-29: the trial (AKT-40) worked on a computer: Flask in a Durable Object with its SQLite shows the pages, takes a booking and keeps it after a restart. So the plan of 2026-12-28 stays. Workers have Python 3.14 and ours is 3.15: the Worker gets its own `pyproject.toml`, the site keeps the system version. All tests passed on 3.14. Nothing was published to Cloudflare.
@@ -36,7 +37,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 - 2026-12-28: automatic deletion of names and phones is off until the club chooses the number of days (AKT-38): it cannot be undone. Requests stay without a name, because seats and payments are counted from them.
 - 2026-12-28: `Strict-Transport-Security` lasts one year, without `includeSubDomains` and `preload`: the domain may get other sites.
 - 2026-12-27: the GitHub repository is public, the owner decided so. Everything in git is visible to everyone, this file too.
-- 2026-12-27: photos where a face can be recognised stay out of git until the club allows them (AKT-28): a public history cannot be taken back.
+- 2026-12-27: photos where a face can be recognised stay out of git: a public history cannot be taken back. The club uploads its photos in `/admin`, they are not in git.
 - 2026-12-27: `uv audit` reports GHSA-rr9w-vmjp-9cg9 in Pillow 13.0.0, there is no fixed version. The site does not use `ImageMath`, so it is not affected. Update Pillow when a fix appears.
 - 2026-12-26: the three main files are full copies, not links or imports. Symbolic links break on Windows, and rule 17 forbids `@import`.
 - 2026-12-26: Claude auto memory is off in this project (`autoMemoryEnabled: false`), otherwise Claude and Gemini would remember different things.

@@ -10,7 +10,7 @@ aktivup-*/
 *.db
 *.db-wal
 *.db-shm
-# faces, no permission to publish yet: AKT-28
+# faces: never in a public repository
 src/aktivup/static/img/sign.jpg
 src/aktivup/static/img/yeranos.jpg
 dist/

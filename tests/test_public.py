@@ -199,7 +199,7 @@ def test_calendar_file(visitor):
     start, end = (re.search(rf"{key};VALUE=DATE:(\d+)", text)[1] for key in ("DTSTART", "DTEND"))
     assert int(end) > int(start)
     assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
-    assert visitor.get("/calendar.ics").get_data(as_text=True).count("BEGIN:VEVENT") == 8
+    assert visitor.get("/calendar.ics").get_data(as_text=True).count("BEGIN:VEVENT") == 4
 
 
 def test_trip_without_a_date_has_no_calendar(visitor):

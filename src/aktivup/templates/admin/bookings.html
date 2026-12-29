@@ -34,6 +34,7 @@
 <p class="muted">{{ a.none }}</p>
 {% endfor %}
 
+{% if trips %}
 <section class="card">
   <h2>{{ a.new }}</h2>
   <form class="grid" method="post" action="{{ url_for('admin.add_booking') }}">
@@ -46,4 +47,8 @@
     <button class="btn">{{ a.add }}</button>
   </form>
 </section>
+{% else %}
+{% if fresh %}<p class="muted empty">{{ a.no_trips }}</p>{% endif %}
+<p class="actions"><a class="btn" href="{{ url_for('admin.trip') }}">{{ a.newtrip }}</a></p>
+{% endif %}
 {% endblock %}

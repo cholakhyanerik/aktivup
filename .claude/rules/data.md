@@ -1,6 +1,6 @@
 ---
 description: "Seats, queue, SQLite and migrations"
-paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql, src/aktivup/seed.json"
+paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 ---
 # Data
 
@@ -55,5 +55,6 @@ paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql, src/akt
 - Change `schema.sql` and add a step to `db.migrate()`: it must be safe to run twice and must not touch existing data.
 - Add a test that opens a database of the previous version.
 - A trip with bookings is never deleted, it is hidden.
-- `seed.json` fills only an empty database. Editing it does not change a running site.
+- A new database is empty, only `db.CONTACTS` is written. Never put sample trips or photos into the code: the club fills the site itself. Tests have theirs in `conftest.fill`.
+- Databases older than 0.13.0 name the sample pictures in `static/img/`: a deleted file is a hole on their pages.
 - "Today" is `store.today()`, Yerevan time. Never `date.today()`: the server may be in another time zone.

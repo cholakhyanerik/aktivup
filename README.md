@@ -25,7 +25,8 @@ uv run aktivup
 
 Notes:
 
-- The first start fills the database from `src/aktivup/seed.json`.
+- A new site is empty, only the contacts of the club are there. Trips, photos and news are added in `/admin`.
+- The first two photos of the gallery are also on the home page.
 - uv does not know Python 3.15.3: run `uv self update`.
 - Monitoring: `/healthz` answers `ok`, or error 503 when the site cannot save bookings. The reason is in the log.
 - Development with reload: `uv run flask --app aktivup run --debug`
@@ -90,10 +91,11 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 
 - [ ] https is on and `AKTIVUP_PROXY=1`, `scripts/check_live.py` says OK
 - [x] The club agreed
-- [ ] Real seats and prices are in, then `AKTIVUP_DEMO=0`
-- [ ] The club checked seats, prices and packing lists
+- [ ] The site is on its domain with a new, empty database, then `AKTIVUP_DEMO=0`
+- [ ] The club has its password and adds trips, photos and news
+- [ ] The club checked the packing lists
 - [ ] The club chose when names and phones are deleted (Admin → Settings)
-- [ ] There is permission to publish photos with people
+- [ ] The club knows: photos with people only with their permission
 - [ ] One process only: the spam counters live in its memory
 
 All open work is in [TASKS.md](TASKS.md).

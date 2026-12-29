@@ -25,7 +25,7 @@ NEAR = {"am", "ge", "tr"}
 @bp.get("/")
 def home():
     big = next((trip for trip in store.open_trips() if trip["date_from"] and not trip["full"]), None)
-    return render_template("home.html", next_trip=big)
+    return render_template("home.html", next_trip=big, photos=store.photos(2))
 
 
 @bp.get("/hikes")
@@ -39,7 +39,15 @@ def hikes():
     elif chosen != "all":
         shown = [trip for trip in trips if trip["country"] in FILTERS[chosen]]
     peaks = [trip for trip in trips if trip["peak_x"] is not None]
-    return render_template("hikes.html", trips=shown, peaks=peaks, filters=FILTERS, chosen=chosen, gcal=gcal)
+    return render_template(
+        "hikes.html",
+        trips=shown,
+        peaks=peaks,
+        dated=any(trip["date_from"] for trip in trips),
+        filters=FILTERS,
+        chosen=chosen,
+        gcal=gcal,
+    )
 
 
 @bp.get("/trip/<trip_id>")

@@ -8,6 +8,7 @@
   <button class="btn">{{ a.add }}</button>
   <p class="note">{{ a.photos_help }}</p>
 </form>
+{% if photos %}
 <ul class="photos">
   {% for photo in photos %}
   <li class="card">
@@ -26,4 +27,7 @@
   </li>
   {% endfor %}
 </ul>
+{% else %}
+<p class="muted empty">{{ t.no_photos }}</p>
+{% endif %}
 {% endblock %}

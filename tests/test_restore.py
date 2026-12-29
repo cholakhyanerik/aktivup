@@ -147,7 +147,10 @@ def test_wrong_files_change_nothing(app, visitor, rows, run, copy, tmp_path):
     end = whole.rindex(b"PK\5\6")  # конец списка файлов: неверное место списка даёт ValueError
     shifted.write_bytes(whole[: end + 16] + b"\xff\xff\xff\x7f" + whole[end + 20 :])
     cut.write_bytes(whole[: len(whole) // 2])
-    flipped.write_bytes(whole[:3000] + bytes(byte ^ 255 for byte in whole[3000:3010]) + whole[3010:])
+    half = len(whole) // 2  # здесь точно лежит сжатая база, какого бы размера ни была копия
+    flipped.write_bytes(
+        whole[:half] + bytes(byte ^ 255 for byte in whole[half : half + 10]) + whole[half + 10 :]
+    )
     wrong = [
         text,
         cut,

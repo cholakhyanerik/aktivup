@@ -51,7 +51,7 @@ browser ── Cloudflare ── waitress ── Flask app (src/aktivup/)
                                       ├─ views/health.py   /healthz for the server and monitoring
                                       ├─ forms.py          reads the trip and news forms for both areas
                                       ├─ store.py          rules: seats, queue, trips, news, photos, helpers
-                                      ├─ db.py             SQLite connection, transaction, migrate, seed
+                                      ├─ db.py             SQLite connection, transaction, migrate
                                       ├─ links.py          WhatsApp, Instagram, Google Calendar, .ics
                                       ├─ i18n.py           languages, dates, plurals, phones
                                       └─ images.py         checks and shrinks uploaded photos
@@ -70,7 +70,7 @@ Path rules load by themselves in Claude Code and Antigravity. In Gemini CLI open
 | Rules file (`.claude/rules/`, `.agents/rules/`) | Open it before you change |
 |---|---|
 | `python.md` | any Python file |
-| `data.md` | `store.py`, `db.py`, `schema.sql`, `seed.json` |
+| `data.md` | `store.py`, `db.py`, `schema.sql` |
 | `security.md` | `views/`, `__init__.py`, `forms.py`, `limits.py`, `images.py` |
 | `frontend.md` | `templates/`, `static/` |
 | `texts.md` | `locales/`, `i18n.py`, `links.py` |

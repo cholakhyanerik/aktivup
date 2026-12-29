@@ -1,6 +1,5 @@
-"""SQLite: соединение на время запроса, схема и начальные данные."""
+"""SQLite: соединение на время запроса, схема и контакты нового сайта."""
 
-import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -8,6 +7,8 @@ from pathlib import Path
 from flask import Flask, current_app, g
 
 HERE = Path(__file__).parent
+# Новый сайт пустой: походы, фото и новости клуб добавляет сам. Без контактов не работали бы кнопки чатов
+CONTACTS = {"whatsapp": "37494807615", "instagram": "aktivup_hiking_club", "payment": ""}
 
 
 def connect(path) -> sqlite3.Connection:
@@ -58,8 +59,9 @@ def init_app(app: Flask) -> None:
     conn = connect(app.config["DATABASE"])
     try:
         migrate(conn)
-        if not conn.execute("SELECT 1 FROM settings").fetchone():
-            seed(conn)
+        # пишем, только если чего-то нет: с базой «только для чтения» сайт тоже должен запуститься
+        if CONTACTS.keys() - {row["key"] for row in conn.execute("SELECT key FROM settings")}:
+            conn.executemany("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", CONTACTS.items())
     finally:
         conn.close()
 
@@ -73,44 +75,6 @@ def migrate(conn: sqlite3.Connection) -> None:
     if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
         conn.execute("VACUUM")  # до secure_delete удалённые имена оставались в файле, один раз вычищаем
         conn.execute("PRAGMA user_version = 1")
-
-
-def seed(conn: sqlite3.Connection) -> None:
-    """Заполняет пустую базу походами и фото из seed.json."""
-    data = json.loads((HERE / "seed.json").read_text(encoding="utf-8"))
-    conn.execute("BEGIN IMMEDIATE")
-    conn.executemany("INSERT INTO settings (key, value) VALUES (?, ?)", data["settings"].items())
-    for trip in data["trips"]:
-        short, peak = trip["short"] or {}, trip["peak"] or [None, None]
-        insert(
-            conn,
-            "trips",
-            {
-                "id": trip["id"],
-                **{f"name_{lang}": text for lang, text in trip["name"].items()},
-                **{f"short_{lang}": text for lang, text in short.items()},
-                **{
-                    key: trip[key]
-                    for key in (
-                        "country",
-                        "kind",
-                        "date_from",
-                        "date_to",
-                        "height",
-                        "price",
-                        "capacity",
-                        "held",
-                        "image",
-                    )
-                },
-                "peak_x": peak[0],
-                "peak_y": peak[1],
-            },
-        )
-    for position, photo in enumerate(data["photos"]):
-        captions = {f"caption_{lang}": text for lang, text in photo["caption"].items()}
-        insert(conn, "photos", {"file": photo["file"], "position": position, **captions})
-    conn.execute("COMMIT")
 
 
 # Имена таблиц и колонок в этих двух функциях приходят только из кода, не от пользователя.

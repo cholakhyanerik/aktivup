@@ -70,7 +70,9 @@ def bookings():
             item["reply"] = links.whatsapp(item["phone"], text)
         groups.append({"trip": trip, "items": items, "next": store.next_in_queue(trip, items)})
     choices = [trip for trip in everything if not trip["past"]]
-    return render_template("admin/bookings.html", groups=groups, trips=choices, statuses=STATUSES)
+    return render_template(
+        "admin/bookings.html", groups=groups, trips=choices, fresh=not everything, statuses=STATUSES
+    )
 
 
 @bp.post("/bookings")

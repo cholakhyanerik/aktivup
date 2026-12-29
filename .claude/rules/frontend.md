@@ -19,6 +19,8 @@ paths: "src/aktivup/templates/**, src/aktivup/static/**"
 - No inline scripts and no `onclick`. Behaviour is attached through `data-*` attributes.
 - No `style=` in tags, the browser blocks it (`CSP`). Values from the database go to `<style nonce="{{ nonce() }}">` in the `head` block, see `hikes.html`.
 - One stylesheet, one script, no build step, no framework.
+- The site starts empty: every list needs a text for "nothing yet". `test_empty.py` opens such pages.
+- The home page shows the first two photos of the gallery, whatever the club uploads. Check `.hero::after` with a white photo at 360, 768 and 1280 px: the text must stay readable (contrast 4.5).
 
 **Pitfalls**
 

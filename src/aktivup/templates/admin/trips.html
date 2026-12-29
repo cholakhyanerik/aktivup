@@ -3,6 +3,7 @@
 {% block pane %}
 {% set a = t.adm %}
 <a class="btn" href="{{ url_for('admin.trip') }}">{{ a.newtrip }}</a>
+{% if trips %}
 <ul class="items">
   {% for trip in trips %}
   <li>
@@ -12,4 +13,7 @@
   </li>
   {% endfor %}
 </ul>
+{% else %}
+<p class="muted empty">{{ a.no_trips }}</p>
+{% endif %}
 {% endblock %}
