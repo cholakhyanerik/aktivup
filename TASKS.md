@@ -5,7 +5,7 @@ Board in Jira/Trello style. Rules:
 - One task is one small result, S is under an hour, M is half a day. Bigger tasks get split.
 - P1 blocks version 1.0, P2 should be in it, P3 can wait.
 - Move a card to "In progress" when you start. **Delete it when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-48**.
+- New ids go on from the last number. Last used: **AKT-50**.
 
 ## In progress
 
@@ -21,14 +21,16 @@ Nothing.
 ### Hosting
 
 Decision of 2026-12-28: no server, the site moves into Cloudflare Workers, see `MEMORY.md`. The site on this computer and all tests keep working at every step.
+The trial of 2026-12-29 worked: pages, booking and saved data. What was learned is in `deploy.md`, section Workers.
 
-- [ ] **AKT-40** · P1 · S · Trial: the home page opens with `pywrangler dev`, Flask inside one Durable Object with its SQLite. Write down the Python version there (ours is newer), whether the password check works, the size, the start time and the CPU time. If something is impossible, stop and choose again.
-- [ ] **AKT-41** · P1 · M · `db.py` works with the SQL API of the Durable Object and with a file as now. No `BEGIN` and no `PRAGMA user_version` there: transactions through the storage API, the version in a table. Two people still cannot take one seat.
-- [ ] **AKT-42** · P1 · S · Photos in R2, shrunk by the Images binding instead of Pillow. The result still has no EXIF.
-- [ ] **AKT-43** · P1 · S · Styles, scripts and pictures as static assets, `secret_key` as a secret of the Worker, `AKTIVUP_*` as variables.
+- [ ] **AKT-50** · P1 · S · Folder `worker/`: entry file with one Durable Object, `wrangler.jsonc`, its own `pyproject.toml` with Python 3.14 and Flask only. The site itself stays on the system Python. The home page opens with `pywrangler dev`, the tests also pass on 3.14.
+- [ ] **AKT-41** · P1 · M · `db.py` works with the SQL API of the Durable Object and with a file as now: rows by name and by number, `lastrowid`, `rowcount`, `:name` values. The version of the schema lives in a table. `transactionSync` takes a function, so `with db.transaction()` needs another form. Two people still cannot take one seat.
+- [ ] **AKT-49** · P1 · S · Password in the Worker: `scrypt` from `node:crypto`, the same hashes as now. There is no command line there, so the first password comes another way, for example as a secret of the Worker.
+- [ ] **AKT-42** · P1 · S · Photos in R2, shrunk by the Images binding instead of Pillow. The result still has no EXIF. Pillow starts there, but a photo of 12 megapixels took 202 MB of memory and the limit is 128.
+- [ ] **AKT-43** · P1 · S · Styles, scripts and pictures as static assets, `secret_key` as a secret of the Worker, `AKTIVUP_*` as variables. Templates, `*.json` and `schema.sql` stay in the Worker.
 - [ ] **AKT-44** · P1 · S · Daily `store.forget_old()` by an alarm. Counters of `limits.py` survive when the object falls asleep.
 - [ ] **AKT-45** · P1 · S · Backup: Cloudflare can return the database to any moment of the last 30 days. A command for it, a check that it works, and the text `copies` under the booking form says 30 days.
-- [ ] **AKT-46** · P1 · S · First launch on a temporary `workers.dev` address in demo mode, `scripts/check_live.py` says OK.
+- [ ] **AKT-46** · P1 · S · First launch on a temporary `workers.dev` address in demo mode, `scripts/check_live.py` says OK. Measure there what a computer cannot show: the cold start and the CPU time.
 - [ ] **AKT-47** · P2 · S · After the move delete what is not needed: `deploy/`, waitress, `flask backup` and `restore`, sections Server and Cloudflare Tunnel.
 
 ### Launch
@@ -54,7 +56,7 @@ Decision of 2026-12-28: no server, the site moves into Cloudflare Workers, see `
 
 Only the owner can buy, all of it in Cloudflare.
 
-- [ ] **AKT-13** · P1 · S · Plan Workers Paid, 5 USD a month. Not before AKT-46 shows that it is needed.
+- [ ] **AKT-13** · P1 · S · Plan Workers Paid, 5 USD a month. Not before AKT-46 shows that it is needed. Probably yes: on a computer a page takes 13 to 17 ms and a password check 54, the free plan gives 10.
 - [ ] **AKT-14** · P1 · S · Domain `.com`. Then connect it to the Worker, "Always Use HTTPS", the rate limiting rule and the options from section Cloudflare of `deploy.md`. Done when: `scripts/check_live.py` says OK from two computers.
 
 ## Waiting for the club

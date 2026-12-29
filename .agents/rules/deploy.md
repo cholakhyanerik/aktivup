@@ -8,7 +8,7 @@ globs: "deploy/**, scripts/check_live.py, .github/**, pyproject.toml, .python-ve
 **Hosting**
 
 - `instance/` needs a permanent disk. The disk of Cloudflare Containers is erased when the container sleeps, so SQLite and uploads cannot live there.
-- **Plan since 2026-12-28: Cloudflare Workers without a server**, tasks AKT-40 to AKT-47. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
+- **Plan since 2026-12-28: Cloudflare Workers without a server**, tasks AKT-41 to AKT-50, what is known is in section Workers. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
 - One Durable Object with SQLite, not D1: its SQL is synchronous and it is one process, like the site now. D1 has neither, `store.py` would have to change. Photos go to R2.
 - `AKTIVUP_PROXY=1` behind Cloudflare. The app trusts exactly one proxy: the tunnel must talk to waitress directly, without nginx or Caddy between them, or the spam limits will see one address for everyone.
 - waitress removes `X-Forwarded-*` by default, `cli.py` turns that off and `ProxyFix` decides whom to trust. The test client skips waitress: check proxy changes through `cli.main()`, as `test_server_passes_what_the_proxy_says` does.
@@ -19,6 +19,20 @@ globs: "deploy/**, scripts/check_live.py, .github/**, pyproject.toml, .python-ve
 - `/healthz`: on the server ask `http://127.0.0.1:8000/healthz` (the app), from outside `https://<domain>/healthz` (the app and the tunnel). 503 means the database, no answer means the app or the tunnel. Allow 5 seconds for the answer: a locked database is an error after one.
 - A check every few minutes also runs the daily `store.forget_old()` on days without visitors.
 - One process only. `AKTIVUP_DEMO=0` only after the club agrees.
+
+**Workers**
+
+Found out with a trial on 2026-12-29, `pywrangler dev` on Windows. Numbers are from a computer, not from Cloudflare.
+
+- Python there is 3.14.2 (`compatibility_date` 2026-12-17) and has no 3.15 yet. `pywrangler` reads `requires-python`, so the Worker needs its own `pyproject.toml`.
+- Flask runs through `workers.wsgi.fetch(app, request, env)` in `fetch` of the Durable Object. `create_app()` is called in its `__init__`: it needs the database.
+- Without `rules` of type `Data` for `**/*.html`, `**/*.json` and `**/*.sql` in `wrangler.jsonc` the templates are not uploaded and every page is error 500. Warnings about duplicate modules are harmless.
+- `ctx.storage.sql.exec` is synchronous. `last_insert_rowid()` and `changes()` work. The trial sent `None` as a JavaScript `null`, `bool` as `int` and `:name` values as `?`, and skipped `BEGIN`, `COMMIT`, `VACUUM` and `PRAGMA user_version`: it did not check if they work as they are.
+- `ctx.storage.transactionSync` with a Python function rolls back when the function raises.
+- Requests do not mix while the code is synchronous. `run_sync` lets another request in: never call it inside a transaction. Reading the form uses it, so read the form first.
+- `hashlib` has no `scrypt` and no `pbkdf2_hmac` there, werkzeug cannot check a password. `scryptSync` from `node:crypto` (flag `nodejs_compat`) gives the same hash. Pyodide cannot take a `Buffer`, and a promise with one hangs the request: turn it into JSON on the JavaScript side.
+- `/tmp` is memory and is lost at every start: `secret_key` and photos cannot live there.
+- Size 6 MB with styles, pictures and Pillow, the limit is 64. A page 13 to 17 ms, a password check 54 ms, the first request after a start about 3 s. Cloudflare makes a snapshot of the memory, there it should be faster. Memory 43 MB, the limit is 128.
 
 **Server**
 

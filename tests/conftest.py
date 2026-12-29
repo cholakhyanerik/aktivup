@@ -9,6 +9,7 @@ from werkzeug.security import generate_password_hash
 from aktivup import cli, create_app, db, store
 
 PASSWORD = "gagat-na-meste"
+PASSWORD_HASH = generate_password_hash(PASSWORD)  # один на все тесты: scrypt нарочно медленный
 
 
 class Browser:
@@ -47,7 +48,7 @@ def app(tmp_path):
                 db.update(db.get(), "trips", trip["id"], values)
         db.update(db.get(), "trips", "elbrus", {"capacity": 5, "held": 0, "price": 10000})
         db.update(db.get(), "trips", "kazbek", {"capacity": 4, "held": 4})
-        store.set_setting("password", generate_password_hash(PASSWORD))
+        store.set_setting("password", PASSWORD_HASH)
     return app
 
 
