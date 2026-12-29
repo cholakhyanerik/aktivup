@@ -23,6 +23,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-29: the domain is `aktivuphiking.com`, the club chose the name and the owner bought it in Cloudflare. Paid until 2027-12-29, renews by itself, 11.17 USD a year, the owner's data is hidden in WHOIS. It has no DNS records yet: the site is not there until AKT-51.
 - 2026-12-29: the trial (AKT-40) worked on a computer: Flask in a Durable Object with its SQLite shows the pages, takes a booking and keeps it after a restart. So the plan of 2026-12-28 stays. Workers have Python 3.14 and ours is 3.15: the Worker gets its own `pyproject.toml`, the site keeps the system version. All tests passed on 3.14. Nothing was published to Cloudflare.
 - 2026-12-28: the site moves into Cloudflare Workers, no server. Cloudflare sells no ordinary server with a disk, and the owner buys nothing elsewhere. Flask runs in Python Workers, one Durable Object keeps SQLite and is one process like now, photos go to R2. Expected price: 5 USD a month (Workers Paid), the free plan gives 10 ms of CPU per request and one page alone takes more. The server files in `deploy/` stay as a spare way until the move works.
 - 2026-12-28: the Cloudflare account is connected to Claude as the connector `claude.ai Cloudflare` (`mcp.cloudflare.com`). The connectors `Cloudflare Developer Platform` and `plugin:cloudflare` are not signed in, do not use them. A session sees a connector only if it was added before the session started.
@@ -32,7 +33,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 - 2026-12-28: `flask restore` brings back everything as on the day of the copy, also the old password and helper codes, and says so before it asks. Keeping some new values would give a mix nobody can predict. One exception is `keep_days`: the current period of the site stays, because it works for all requests, old ones too. The current data is always saved first, because a wrong zip is an easy mistake.
 - 2026-12-28: a backup zip has no `secret_key` and is not encrypted. With the key anyone who finds the copy could enter `/admin`; without it the copy still has names, phones and the links of visitors to their requests (AKT-39). The standard library cannot write encrypted zips, so keep copies in a private place.
 - 2026-12-28: automatic deletion of names and phones is off until the club chooses the number of days (AKT-38): it cannot be undone. Requests stay without a name, because seats and payments are counted from them.
-- 2026-12-28: `Strict-Transport-Security` lasts one year, without `includeSubDomains` and `preload`: the domain is not bought yet and may get other sites.
+- 2026-12-28: `Strict-Transport-Security` lasts one year, without `includeSubDomains` and `preload`: the domain may get other sites.
 - 2026-12-27: the GitHub repository is public, the owner decided so. Everything in git is visible to everyone, this file too.
 - 2026-12-27: photos where a face can be recognised stay out of git until the club allows them (AKT-28): a public history cannot be taken back.
 - 2026-12-27: `uv audit` reports GHSA-rr9w-vmjp-9cg9 in Pillow 13.0.0, there is no fixed version. The site does not use `ImageMath`, so it is not affected. Update Pillow when a fix appears.

@@ -82,7 +82,7 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 - Plan: the site moves into Cloudflare Workers, without a server. Until then a server is the ready way.
 - Ubuntu or Debian: the steps to install and update are in [deploy.md](.claude/rules/deploy.md), section Server.
 - The site starts after a reboot and restarts when it does not answer.
-- Domain and https: section Cloudflare in the same file. No open ports.
+- Domain: `aktivuphiking.com`, bought, the site is not there yet. Domain and https: section Cloudflare in the same file. No open ports.
 - Check the published site: `uv run python scripts/check_live.py https://<domain>`
 
 ## Before going public

@@ -5,7 +5,7 @@ Board in Jira/Trello style. Rules:
 - One task is one small result, S is under an hour, M is half a day. Bigger tasks get split.
 - P1 blocks version 1.0, P2 should be in it, P3 can wait.
 - Move a card to "In progress" when you start. **Delete it when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-50**.
+- New ids go on from the last number. Last used: **AKT-51**.
 
 ## In progress
 
@@ -35,6 +35,7 @@ The trial of 2026-12-29 worked: pages, booking and saved data. What was learned 
 
 ### Launch
 
+- [ ] **AKT-51** · P1 · S · Connect `aktivuphiking.com` to the Worker, after AKT-46. Before that: the certificate is Active, `www` leads to the main address, decide if Request Body Buffering is needed without waitress. Done when: `scripts/check_live.py` says OK from two computers.
 - [ ] **AKT-48** · P1 · S · The club approved the site: `AKTIVUP_DEMO=0` when the site is on its domain and the real seats and prices (AKT-27) are in.
 
 ### Pages
@@ -57,7 +58,6 @@ The trial of 2026-12-29 worked: pages, booking and saved data. What was learned 
 Only the owner can buy, all of it in Cloudflare.
 
 - [ ] **AKT-13** · P1 · S · Plan Workers Paid, 5 USD a month. Not before AKT-46 shows that it is needed. Probably yes: on a computer a page takes 13 to 17 ms and a password check 54, the free plan gives 10.
-- [ ] **AKT-14** · P1 · S · Domain `.com`. Then connect it to the Worker, "Always Use HTTPS", the rate limiting rule and the options from section Cloudflare of `deploy.md`. Done when: `scripts/check_live.py` says OK from two computers.
 
 ## Waiting for the club
 

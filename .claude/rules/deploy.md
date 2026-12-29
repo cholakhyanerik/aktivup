@@ -75,6 +75,8 @@ systemctl daemon-reload && systemctl restart aktivup
 
 The tunnel is managed in Cloudflare (dashboard or API), the server has only its token. **The address is opened last:** before that a password would travel without https, and all visitors would share one limit.
 
+The domain is `aktivuphiking.com`. Done there on 2026-12-29 through the API: steps 2, 3, 6 and 7. They are settings of the domain and stay useful with the Worker. Not done: 4, 5 and everything about the tunnel.
+
 1. The domain is in Cloudflare and its Universal certificate is Active. A new domain waits from 15 minutes to 24 hours.
 2. SSL/TLS, Edge Certificates: "Always Use HTTPS" on, HSTS off.
 3. Rate limiting rule (the free plan has one, 10 seconds): `not starts_with(http.request.uri.path, "/static/") and not starts_with(http.request.uri.path, "/uploads/")`, 40 requests in 10 seconds from one IP, block for 10 seconds.
