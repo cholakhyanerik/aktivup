@@ -11,27 +11,11 @@ Board in Jira/Trello style. Rules:
 
 ## For version 1.0
 
-### AKT-60 · P1 · One trial in the real Cloudflare
-
-**Goal.** What the Worker on a computer cannot show is tried once in the real Cloudflare. The code is finished since 0.18.0 and checked by `scripts/check_worker.py`.
-
-**Waits for** the permission to put a temporary Worker into the account of the owner. Without a public address and with invented data, deleted right after the trial. The free plan is enough.
-
-**To do**
-
-- Deploy a copy of the site as `aktivup-trial`: another `name`, no `r2_buckets` (R2 is not turned on yet, a dictionary in memory instead), `workers_dev` off, random secrets. Reach it through a remote service binding, like `scripts/return_database.py` does.
-- `return_to(target, "aktivup-trial")`: add a trip, return to the moment before it, undo.
-- Images: a photo with EXIF of a phone held upright, a photo of 20 MB, HEIC. Size at most 300 KB, upright, nothing hidden inside.
-- Memory: a form of 25 MB does not restart the object. CPU time of a page, of a password check and of the first start, for AKT-61.
-- Delete the Worker, correct `deploy.md`.
-
-**Done when** the database was really returned to an earlier moment and back, and the numbers are in `deploy.md`.
-
 ### AKT-61 · P1 · Release on aktivuphiking.com
 
-**Goal.** The site is open for everyone, empty, and the club starts to fill it. After AKT-60.
+**Goal.** The site is open for everyone, empty, and the club starts to fill it. The code is ready since 0.18.1 and was tried once in the real Cloudflare, except R2.
 
-**Waits for** the owner, both in one visit to the Cloudflare dashboard:
+**Waits for** the owner: the permission to deploy, and in one visit to the Cloudflare dashboard:
 
 - R2 turned on (Storage & databases, R2, Overview). It is a subscription without a monthly price: 10 GB are free, the photos of the club take less than 1.
 - Plan Workers Paid, 5 USD a month, if the measurement shows that the free plan is not enough. Probably yes: a page takes 13 to 17 ms on a computer, a password check 54, the free plan gives 10. It also stops the site after 100,000 written rows a day.
@@ -39,7 +23,7 @@ Board in Jira/Trello style. Rules:
 **To do**
 
 - Create the bucket `aktivup-photos`, without a public address.
-- First launch on a temporary `workers.dev` address (`workers_dev` in `wrangler.jsonc`, off now) in demo mode, without real requests of people. Measure the cold start and the CPU time.
+- First launch on a temporary `workers.dev` address (`workers_dev` in `wrangler.jsonc`, off now) in demo mode, without real requests of people. Measure the cold start and the CPU time of the Durable Object (`durableObjectsPeriodicGroups` in the GraphQL API, it comes with a delay). Add, change and delete a photo with the real R2, look at the time for ten photos at once.
 - Before the first launch choose the place of the Durable Object: a `locationHint` for Yerevan. It cannot be changed later.
 - `pywrangler` runs the newest `wrangler` from npm with the login of the owner: fix its version in `worker/package.json` with a lock file, for `scripts/return_database.py` too.
 - Secrets: a new `AKTIVUP_SECRET_KEY` and `AKTIVUP_PASSWORD_HASH`. Decide how errors are seen: Workers Logs are off, because they keep private links.

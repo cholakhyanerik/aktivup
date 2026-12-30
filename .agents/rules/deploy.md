@@ -8,7 +8,7 @@ globs: "deploy/**, worker/**, scripts/check_live.py, scripts/check_worker.py, sc
 **Hosting**
 
 - `instance/` needs a permanent disk. The disk of Cloudflare Containers is erased when the container sleeps, so SQLite and uploads cannot live there.
-- **Plan since 2026-12-28: Cloudflare Workers without a server**, see section Workers. Left: epics AKT-60 and AKT-61. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
+- **Plan since 2026-12-28: Cloudflare Workers without a server**, see section Workers. Left: epic AKT-61. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
 - One Durable Object with SQLite, not D1: its SQL is synchronous and it is one process, like the site now. D1 has neither, `store.py` would have to change. Photos go to R2.
 - `AKTIVUP_PROXY=1` behind Cloudflare. The app trusts exactly one proxy: the tunnel must talk to waitress directly, without nginx or Caddy between them, or the spam limits will see one address for everyone.
 - waitress removes `X-Forwarded-*` by default, `cli.py` turns that off and `ProxyFix` decides whom to trust. The test client skips waitress: check proxy changes through `cli.main()`, as `test_server_passes_what_the_proxy_says` does.
@@ -41,7 +41,7 @@ uv run --directory worker pywrangler dev   the site on http://localhost:8787, fi
 - A form without photos may have 64 KB (`MAX_FORM`), with photos 25 MB and 30 files (`MAX_UPLOAD`, `MAX_PHOTOS`) and only from someone signed in, more is 413. All photos at once 32 MB (`MAX_READING`), the next one waits. Forms of visitors are not in that sum: otherwise 512 connections that announce a form and send nothing would close the booking for everyone. Every form has a time limit.
 - A form that is refused is still read to the end and thrown away (`skip`), at most 15 seconds. An answer before that breaks the connection, and the person sees an error of the browser instead of the page.
 - `/uploads/` and `/static/` never reach the Durable Object, also when there is no such file: the rate limiting rule does not count them, and there is one queue for the whole site.
-- Images takes a photo up to 20 MB, 5000 photos a month are free (then error 9422, the club sees "not a picture"). It keeps the copyright from EXIF and cannot be told not to, so `bucket.clean` removes the rest. The local Images ignores `quality`: photos there come out smaller in pixels.
+- Images takes a photo up to 20 MB, 5000 photos a month are free (then error 9422, the club sees "not a picture"). It keeps the copyright from EXIF and cannot be told not to, so `bucket.clean` removes the rest. The local Images ignores `quality`: photos there come out smaller in pixels. Tried with the real one on 2026-12-30: it turns a photo by its EXIF, takes HEIC and WebP, refuses SVG, the result is a progressive JPEG.
 - `alarm()` runs every night at 00:05 in Yerevan: erases old names, deletes leftover photos. An error means one more try in an hour. The alarm lives in the database and survives a restart.
 - An object without visitors falls asleep after 70 to 140 seconds and loses its memory: whatever must survive goes into the database.
 - `hashlib.scrypt` does not exist there, `entry.py` adds it from `node:crypto`, the hashes are the same. Python cannot take a `Buffer` from JavaScript: return a string.
@@ -49,6 +49,7 @@ uv run --directory worker pywrangler dev   the site on http://localhost:8787, fi
 - The address of a visitor is `CF-Connecting-IP`, taken from the request itself. In the WSGI `environ` a header `CF_Connecting_IP` of the visitor would be mixed into it. `X-Forwarded-*` come from the visitor unchanged, `entry.py` deletes them.
 - Workers Logs stay off: they keep the address of every page, also `/request/<token>`. `wrangler tail` shows errors live.
 - `Keeper` in `entry.py` is a second entrance, only for this account: `scripts/return_database.py` calls it through a remote service binding. Never give it a route.
+- Trial in the real Cloudflare on 2026-12-30, free plan, from the computer of the owner through a tunnel: a page 90 to 110 ms, the login 500 to 760 ms, a form of 25 MB did not restart the site. The first Worker takes 3 ms of CPU per request (P99 24), the start 1.6 s.
 - Size 2.4 MB, the limit is 64. The first request after a start takes 3 s on a computer, a page about 15 ms, a password check 54 ms. Cloudflare makes a snapshot of the memory, there the start should be faster.
 
 **The database of an earlier moment**
@@ -65,7 +66,9 @@ uv run python scripts/return_database.py "2026-12-29 18:00"   Yerevan time, need
 - Names whose time is over come back too and are erased with the first request. The 30 days of the history start again for them: do not return the database without need.
 - A helper code that was closed since then works again. Close it at once.
 - The restart breaks what the site is doing at that moment, one request may fail.
-- It does not work in the local Worker: there is no history there. The command was checked there up to that point, the real return is the rest of AKT-60.
+- A new database has no history for the first minutes: the command answers "This database has no history", then it works.
+- It does not work in the local Worker: there is no history there. In the real Cloudflare a return and its undo were done on 2026-12-30, both took a few seconds and the next pages opened at once.
+- `cf durable-objects export --bookmark` downloads the database of an earlier moment and changes nothing: look there first if only one record is needed.
 
 **Server**
 

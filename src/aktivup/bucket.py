@@ -29,10 +29,11 @@ class Photos:
     async def accept(self, photo) -> str:
         """Уменьшает фото, кладёт его в R2 и возвращает путь для базы. Пусто: это не фото."""
         try:
-            for side, quality in images.SIZES:
-                data = await self._shrink(photo, side, quality)
+            data = first = await self._shrink(photo, *images.SIZES[0])
+            for size in images.SIZES[1:]:
                 if len(data) <= images.MAX_BYTES:
                     break
+                data = await self._shrink(first, *size)  # не из оригинала: его 20 МБ шли бы туда каждый раз
             data, width, height = clean(data)
             name = images.new_name(width, height)
             ready = {name: data}

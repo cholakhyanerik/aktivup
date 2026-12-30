@@ -2,6 +2,13 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.18.1 - 2026-12-30
+
+### Changed
+
+- Tried in the real Cloudflare: the database went back to an earlier moment and forward again, photos from phones, also HEIC, come out upright, light and without hidden notes.
+- A heavy photo is sent to Cloudflare Images in full only once, the next steps use the smaller result.
+
 ## 0.18.0 - 2026-12-30
 
 ### Added
@@ -9,7 +16,7 @@ Newest first. Versions follow [Semantic Versioning](https://semver.org).
 - Photos work in the Cloudflare Worker: the club and helpers add, change and delete them there like on a computer. A photo loses the place where it was taken and every other hidden note.
 - Phones get a smaller copy of every new photo, so the gallery and the news open faster. Photos added before keep working as they are.
 - In Cloudflare old names and phones are deleted every night, also when nobody opens the site.
-- `scripts/return_database.py` returns the database in Cloudflare to any moment of the last 30 days and can undo it. The real return has not been tried yet, only everything around it.
+- `scripts/return_database.py` returns the database in Cloudflare to any moment of the last 30 days and can undo it.
 
 ### Changed
 
