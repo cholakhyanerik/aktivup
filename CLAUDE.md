@@ -2,7 +2,7 @@
 
 `CLAUDE.md`, `GEMINI.md` and `AGENTS.md` are three copies of one text. Edit any of them, the hooks copy it to the others.
 
-**Start of every session:** read `MEMORY.md` (one memory for Claude and Gemini) and `TASKS.md`.
+**Start of every session:** read `MEMORY.md` (one memory for Claude and Gemini) and `TASKS.md`, `check` the private copy (below).
 **End of every task:** run the `finish-task` skill.
 
 ## Project
@@ -20,6 +20,19 @@ uv run python scripts/check_worker.py      check the site in a local Cloudflare 
 uv run python scripts/return_database.py   return the database in Cloudflare to an earlier moment
 uv run python scripts/agents_sync.py       copy and check the agent files
 ```
+
+## Private copy
+
+Files that git ignores have a private copy in `dev/aktivup` on the owner's Google Drive. One script for all projects makes it, it lies beside the copies. In the root of the project:
+
+```
+uv run --no-project python "G:/My Drive/dev/private_sync.py" check .     or save, or restore
+```
+
+- **Start of a session: `check`**, before anything creates files here. Files are missing because the computer is new: `restore`.
+- **End of a session: `save`**, if those files changed. Its last line goes into the report.
+- An error, or no Drive (then the script does not open): say so in the report. On another computer the letter may differ, and the folder may be called «Мой диск».
+- The owner wants this copy, keys included. Never print what is in the files, never commit them, never share the folder.
 
 ## Rules
 

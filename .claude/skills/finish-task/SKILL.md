@@ -17,4 +17,4 @@ A task is an epic from `TASKS.md`. Everything in its "Done when" must be true: f
 9. `uv run python scripts/agents_sync.py` prints `Agent files: OK`.
 10. **Commit and push** without asking. English message: `feat: ...`, `fix: ...`, `docs: ...`. Look at `git status` first: no `.env`, `instance/`, screenshots or temporary files.
 11. If the push started a check, wait for it once with `gh run watch`. Fix a red check now.
-12. **Clean up**: temporary files, test databases, merged branches.
+12. **Clean up**: temporary files, test databases, merged branches. Files that git ignores changed: `save` the private copy (`CLAUDE.md`), its last line goes into the answer.

@@ -16,6 +16,7 @@ Newest first. Versions follow [Semantic Versioning](https://semver.org).
 - The line "sample site" is gone, search engines may see the site.
 - A link to the site in a chat is signed with the words of the home page, not with "Home".
 - The version of `wrangler` is fixed in `worker/package.json`.
+- For agents: files that git ignores have a private copy outside the repository, compared at the start of a session and saved at its end (`CLAUDE.md`).
 
 ## 0.20.0 - 2026-12-30
 
