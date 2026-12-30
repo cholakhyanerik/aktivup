@@ -256,7 +256,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .page > .news + .actions { margin-top: 28px; }
 .post { max-width: 808px; }
 .page.post > h1 { margin: 8px 0 12px; }
-.post img { max-height: 80vh; margin-top: 24px; border-radius: 6px; }
+.post img { object-fit: contain; object-position: 0 0; max-height: 80vh; margin-top: 24px; border-radius: 6px; }
 .post .pre { margin-top: 24px; font-size: 18px; }
 .post .pre a { color: var(--lime); }
 
@@ -312,6 +312,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
   .burger { order: 2; }
   .menu { position: absolute; top: 100%; right: 0; left: 0; display: none; flex-direction: column; align-items: stretch; gap: 12px; padding: 8px 24px 24px; border-bottom: 1px solid var(--line); background: var(--black); }
   .menu.open, html:not(.js) .menu { display: flex; }
+  @media (scripting: enabled) { html:not(.js) .menu { display: none; } } /* иначе оно мелькает, пока грузится скрипт */
   html:not(.js) .bar, html:not(.js) .menu { position: static; }
   html:not(.js) .menu { flex-basis: 100%; order: 3; padding-inline: 0; border: 0; }
   html:not(.js) .burger { display: none; }

@@ -9,7 +9,7 @@
   <a class="back" href="{{ url_for('public.news') }}">{{ t.nw.back }}</a>
   <h1 lang="{{ code }}">{{ post['title_' ~ code] }}</h1>
   <time datetime="{{ post.day }}">{{ post.day|full_date }}</time>
-  {% if post.image %}<img src="{{ post.image|image }}" alt="">{% endif %}
+  {% if post.image %}<img {{ post.image|photo('(max-width: 600px) 74vw, (max-width: 808px) 100vw, 760px') }} alt="">{% endif %}
   <p class="pre" lang="{{ code }}">{{ post['text_' ~ code]|linked }}</p>
 </article>
 {% endblock %}

@@ -12,11 +12,15 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 STATUSES = ("new", "ok", "wait", "off")
 
 
+def signed_in() -> bool:
+    # отпечаток пароля в сессии: сменили пароль — старые входы больше не действуют
+    return bool(session.get("admin")) and session["admin"] == password_mark()
+
+
 def club_only(view):
     @wraps(view)
     def wrapper(**kwargs):
-        # отпечаток пароля в сессии: сменили пароль — старые входы больше не действуют
-        if not session.get("admin") or session["admin"] != password_mark():
+        if not signed_in():
             session.pop("admin", None)
             return redirect(url_for("admin.login"))
         return view(**kwargs)

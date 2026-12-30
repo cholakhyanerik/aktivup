@@ -15,6 +15,8 @@ paths: "src/aktivup/templates/**, src/aktivup/static/**"
 - Show keyboard focus, label every field, tie an error to its field and give the wrong field `autofocus`. After a change walk the booking path with Tab, also at 360 px: focus must never hide under the header or the bar with chats.
 - A link in a chat shows `about` and `shared` of the page, see `base.html`. Chats show no SVG and maybe no picture over 300 KB: `links.preview` and `images.SIZES`.
 
+- A photo is `<img {{ file|photo('sizes') }} alt="">`. `sizes` is the width the picture takes, with `object-fit: cover` the width of the whole picture, not of the frame. The phone chooses between 960 and 1600 px by it and never takes a file narrower than `sizes` × density: `74vw` on phones gives the small copy up to 430 px at 3x, `100vw` never does. Measure `img.currentSrc` after a change.
+
 **Templates and JavaScript**
 
 - The page works without JavaScript. `site.js` only adds comfort. `[data-nojs]` and `[data-js]` show the right version.

@@ -28,6 +28,11 @@ def picture(size=(3000, 2000)):
     return file, "photo.png"
 
 
+def photos(app):
+    """Загруженные фото. Рядом с каждым большим лежит копия для телефона, её здесь нет."""
+    return [file for file in app.config["UPLOADS"].iterdir() if not file.stem.endswith("-s")]
+
+
 class Browser:
     """Клиент, который сам подставляет CSRF-ключ, как это делает форма на странице."""
 

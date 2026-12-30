@@ -2,6 +2,27 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.18.0 - 2026-12-30
+
+### Added
+
+- Photos work in the Cloudflare Worker: the club and helpers add, change and delete them there like on a computer. A photo loses the place where it was taken and every other hidden note.
+- Phones get a smaller copy of every new photo, so the gallery and the news open faster. Photos added before keep working as they are.
+- In Cloudflare old names and phones are deleted every night, also when nobody opens the site.
+- `scripts/return_database.py` returns the database in Cloudflare to any moment of the last 30 days and can undo it. The real return has not been tried yet, only everything around it.
+
+### Changed
+
+- The text under the booking form says that the backup keeps a name for 30 more days.
+- Ten wrong passwords in 15 minutes close the login, now also when the site was restarted in between. The database keeps a fingerprint of the address of the visitor for this, not the address.
+- A form that is too big gets a page that says how much is allowed and leads back to the form.
+- A stranger with a whole IPv6 network of a hosting company gets a limit of tries too.
+
+### Fixed
+
+- In the Worker an answer to a big form could break off in the middle.
+- The text under a photo no longer jumps while the photo loads, and the menu no longer flashes on a phone.
+
 ## 0.17.0 - 2026-12-30
 
 ### Added

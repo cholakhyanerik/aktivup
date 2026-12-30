@@ -12,6 +12,9 @@
   // Only static/ is published from here, see .assetsignore and _headers in that folder
   "assets": { "directory": "../src/aktivup" },
   "durable_objects": { "bindings": [{ "name": "SITE", "class_name": "Site" }] },
+  // Photos: Images makes them smaller, R2 keeps them
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "aktivup-photos" }],
+  "images": { "binding": "IMAGES" },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Site"] }],
   "vars": { "AKTIVUP_DEMO": "1", "AKTIVUP_PROXY": "1" },
   "secrets": { "required": ["AKTIVUP_SECRET_KEY", "AKTIVUP_PASSWORD_HASH"] },

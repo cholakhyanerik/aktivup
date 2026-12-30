@@ -11,35 +11,37 @@ Board in Jira/Trello style. Rules:
 
 ## For version 1.0
 
-### AKT-60 · P1 · Photos and care of data in the Worker
+### AKT-60 · P1 · One trial in the real Cloudflare
 
-**Goal.** Everything that uses the disk or a timer today works in Cloudflare. The site itself already runs there, see `deploy.md`, section Workers.
+**Goal.** What the Worker on a computer cannot show is tried once in the real Cloudflare. The code is finished since 0.18.0 and checked by `scripts/check_worker.py`.
+
+**Waits for** the permission to put a temporary Worker into the account of the owner. Without a public address and with invented data, deleted right after the trial. The free plan is enough.
 
 **To do**
 
-- Photos in R2, made smaller by the Images binding instead of Pillow: a photo of 12 megapixels took 202 MB there and the limit is 128. As now: no EXIF, at most 300 KB. Until then `images.save` refuses every photo there. A form is limited to 1 MB in `worker/entry.py` (`MAX_BODY`), a photo needs more. Forms are read into memory and several can arrive at once: count their sum and answer 413 above about 32 MB.
-- Smaller copies for phones (`srcset`).
-- Daily `store.forget_old()` by an alarm. Counters of `limits.py` survive when the object falls asleep.
-- Backup: Cloudflare can return the database to any moment of the last 30 days. A command for it, and the text `copies` under the booking form says 30 days. `secure_delete` does not exist there, so an erased name also lives that long. After a return in time the password stays the current one, helper codes become the old ones.
-- `scripts/check_worker.py` checks the new parts too.
+- Deploy a copy of the site as `aktivup-trial`: another `name`, no `r2_buckets` (R2 is not turned on yet, a dictionary in memory instead), `workers_dev` off, random secrets. Reach it through a remote service binding, like `scripts/return_database.py` does.
+- `return_to(target, "aktivup-trial")`: add a trip, return to the moment before it, undo.
+- Images: a photo with EXIF of a phone held upright, a photo of 20 MB, HEIC. Size at most 300 KB, upright, nothing hidden inside.
+- Memory: a form of 25 MB does not restart the object. CPU time of a page, of a password check and of the first start, for AKT-61.
+- Delete the Worker, correct `deploy.md`.
 
-**Done when**
-
-- A photo can be added, shown, made first and deleted, and a deleted one is gone from R2.
-- A name is erased on time without visitors. Ten wrong passwords close the login also after a sleep.
-- The database was really returned to an earlier moment once.
+**Done when** the database was really returned to an earlier moment and back, and the numbers are in `deploy.md`.
 
 ### AKT-61 · P1 · Release on aktivuphiking.com
 
 **Goal.** The site is open for everyone, empty, and the club starts to fill it. After AKT-60.
 
-**Waits for** the owner: plan Workers Paid, 5 USD a month, if the measurement shows that the free plan is not enough. Probably yes: a page takes 13 to 17 ms on a computer, a password check 54, the free plan gives 10.
+**Waits for** the owner, both in one visit to the Cloudflare dashboard:
+
+- R2 turned on (Storage & databases, R2, Overview). It is a subscription without a monthly price: 10 GB are free, the photos of the club take less than 1.
+- Plan Workers Paid, 5 USD a month, if the measurement shows that the free plan is not enough. Probably yes: a page takes 13 to 17 ms on a computer, a password check 54, the free plan gives 10. It also stops the site after 100,000 written rows a day.
 
 **To do**
 
+- Create the bucket `aktivup-photos`, without a public address.
 - First launch on a temporary `workers.dev` address (`workers_dev` in `wrangler.jsonc`, off now) in demo mode, without real requests of people. Measure the cold start and the CPU time.
 - Before the first launch choose the place of the Durable Object: a `locationHint` for Yerevan. It cannot be changed later.
-- `pywrangler` runs the newest `wrangler` from npm with the login of the owner: fix its version in `worker/package.json` with a lock file.
+- `pywrangler` runs the newest `wrangler` from npm with the login of the owner: fix its version in `worker/package.json` with a lock file, for `scripts/return_database.py` too.
 - Secrets: a new `AKTIVUP_SECRET_KEY` and `AKTIVUP_PASSWORD_HASH`. Decide how errors are seen: Workers Logs are off, because they keep private links.
 - Connect the domain: certificate Active, `www` leads to the main address, decide about Request Body Buffering.
 - A new empty database, nothing from the trial moves there. `AKTIVUP_DEMO=0`. The club gets its password.
@@ -74,6 +76,8 @@ Board in Jira/Trello style. Rules:
 
 - A new booking reaches the club even if the visitor did not press "send": email or Telegram.
 - Participant list of a trip for printing and as CSV.
+- Photos get smaller in the browser before they are sent (canvas, about 2000 px): fast from a phone in the mountains, and many photos fit into one form. Without JavaScript everything stays as now.
+- The limit in MB stands next to the field for photos. On small tiles of the gallery a long caption takes one line.
 - Photos: the first two cards say where they stand on the home page, the others get a button "Make second". Then the help text gets shorter.
 - Last login of each helper.
 

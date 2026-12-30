@@ -1,8 +1,9 @@
 import io
+import re
 from datetime import timedelta
 
 import pytest
-from conftest import picture
+from conftest import photos, picture
 from PIL import Image
 
 from aktivup import i18n, store
@@ -71,7 +72,7 @@ def test_new_trip_with_picture_appears_on_the_site(app, club, visitor):
     club.post("/admin/trips/new", data, content_type="multipart/form-data")
     page = visitor.html("/hikes")
     assert "Արագած" in page and "10\u00a0000\u00a0֏" in page
-    [file] = app.config["UPLOADS"].iterdir()
+    [file] = photos(app)
     assert max(Image.open(file).size) == 1600
     response = visitor.get(f"/uploads/{file.name}")
     assert response.status_code == 200
@@ -99,18 +100,40 @@ def test_trip_with_requests_cannot_be_deleted(club, visitor):
 def test_picture_of_a_deleted_trip_leaves_the_disk(app, club):
     for _ in range(2):  # второе фото заменяет первое
         club.post("/admin/trips/sis", TRIP | {"image": picture()}, content_type="multipart/form-data")
-        assert len([*app.config["UPLOADS"].iterdir()]) == 1
+        assert len([*app.config["UPLOADS"].iterdir()]) == 2, "фото и его копия для телефона"
     club.post("/admin/trips/sis/delete")
     assert [*app.config["UPLOADS"].iterdir()] == []
 
 
 def test_photos(app, club, visitor):
     club.post("/admin/photos", {"photos": [picture(), picture()]}, content_type="multipart/form-data")
-    assert visitor.html("/gallery").count("/uploads/") == 2
+    assert visitor.html("/gallery").count('<img src="/uploads/') == 2
     club.post("/admin/photos/3", {"action": "first", "caption_hy": "Նոր"})
     assert 'class="big">\n      <img src="/uploads/' in visitor.html("/gallery")
     club.post("/admin/photos/3", {"action": "delete"})
-    assert len(list(app.config["UPLOADS"].iterdir())) == 1
+    assert len(photos(app)) == 1 and len([*app.config["UPLOADS"].iterdir()]) == 2
+
+
+def test_phone_gets_a_small_copy(app, club, visitor):
+    club.post("/admin/photos", {"photos": picture((2000, 3000))}, content_type="multipart/form-data")
+    tag = re.search(r'<img src="/uploads/[^>]+>', visitor.html("/gallery"))[0]
+    offered = dict(re.findall(r"(/uploads/[^ ]+) (\d+)w", tag))
+    assert [*offered.values()] == ["640", "1067"] and 'width="1067" height="1600"' in tag
+    for url, width in offered.items():
+        size = Image.open(io.BytesIO(visitor.get(url).data)).size
+        assert abs(size[0] - int(width)) <= 1 and max(size) in (960, 1600)
+
+
+def test_photo_of_an_old_version_still_works(app, club, visitor):
+    """У фото до 0.18.0 в имени нет размера, и копии для телефона тоже нет."""
+    name = "0123456789abcdef01234567.jpg"
+    (app.config["UPLOADS"] / name).write_bytes(b"old")
+    with app.app_context():
+        store.add_photo(f"uploads/{name}")
+    page = visitor.html("/gallery")
+    assert f'src="/uploads/{name}"' in page and "srcset" not in page
+    club.post("/admin/photos/3", {"action": "delete"})
+    assert [*app.config["UPLOADS"].iterdir()] == []
 
 
 def test_hidden_notes_inside_a_photo_are_not_published(app, club):

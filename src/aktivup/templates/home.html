@@ -6,7 +6,7 @@
 {# Фото клуб меняет в галерее: первое наверху, второе рядом с рассказом о клубе #}
 {% set cover, side = photos[0], photos[1] %}
 <section class="hero">
-  {% if cover %}<img src="{{ cover.file|image }}" alt="{{ cover|tr('caption') }}">{% endif %}
+  {% if cover %}<img {{ cover.file|photo('(max-width: 600px) 880px, 100vw') }} alt="{{ cover|tr('caption') }}">{% endif %}
   <div class="wrap">
     <h1>{{ t.h1|safe }}</h1>
     <p>{{ t.sub }}</p>
@@ -31,7 +31,7 @@
   <div class="wrap">
     {% if side %}
     <figure>
-      <img src="{{ side.file|image }}" alt="{{ side|tr('caption') }}" loading="lazy">
+      <img {{ side.file|photo('(max-width: 600px) 74vw, (max-width: 940px) 100vw, 500px') }} alt="{{ side|tr('caption') }}" loading="lazy">
       {% if side|tr('caption') %}<figcaption aria-hidden="true">{{ side|tr('caption') }}</figcaption>{% endif %}
     </figure>
     {% endif %}

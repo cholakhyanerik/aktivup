@@ -87,13 +87,16 @@ document.querySelectorAll('[data-stepper]').forEach((input) => {
 // галерея: нажатое фото становится большим, первое занимает его место
 document.querySelectorAll('[data-gallery]').forEach((gallery) => {
   const tiles = [...gallery.children];
-  const own = new Map(tiles.map((tile) => [tile, tile.className]));
+  const picture = (tile) => tile.querySelector('img');
+  const own = new Map(tiles.map((tile) => [tile, { name: tile.className, sizes: picture(tile).sizes }]));
   gallery.addEventListener('click', (event) => {
     const chosen = event.target.closest('button');
     if (!chosen) return;
     const big = chosen.classList.contains('big') ? tiles[0] : chosen;
     tiles.forEach((tile) => {
-      tile.className = tile === big ? 'big' : tile === tiles[0] ? own.get(big) : own.get(tile);
+      const place = own.get(tile === big ? tiles[0] : tile === tiles[0] ? big : tile);
+      tile.className = place.name;
+      picture(tile).sizes = place.sizes; // иначе увеличенное фото осталось бы маленьким файлом
       tile.setAttribute('aria-pressed', tile === big);
     });
     big.scrollIntoView({ block: 'nearest' });

@@ -348,6 +348,22 @@ def unused(file: str) -> str | None:
     return None if db.get().execute(f"SELECT 1 FROM ({FILES}) WHERE file = ?", (file,)).fetchone() else file
 
 
+# Файлы в R2, про которые ещё не решено: нужны они или их пора удалить, см. bucket.py
+def loosen(file: str) -> None:
+    db.get().execute("INSERT INTO loose_files (file) VALUES (?) ON CONFLICT DO NOTHING", (file,))
+
+
+def loose_files() -> set[str]:
+    """Только те, что ждут больше часа: остальными ещё занят чей-то запрос."""
+    query = "SELECT file FROM loose_files WHERE since < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 hour')"
+    return {row["file"] for row in db.get().execute(query)}
+
+
+def settle(files: set[str]) -> None:
+    for file in files:
+        db.get().execute("DELETE FROM loose_files WHERE file = ?", (file,))
+
+
 def photos(limit: int = -1) -> list[dict]:
     query = "SELECT * FROM photos ORDER BY position, id LIMIT ?"
     return [dict(row) for row in db.get().execute(query, (limit,))]

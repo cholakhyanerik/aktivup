@@ -8,7 +8,7 @@ from flask import url_for
 from jinja2.utils import urlize
 from markupsafe import Markup
 
-from . import i18n
+from . import i18n, images
 
 
 def image(file: str) -> str:
@@ -16,6 +16,17 @@ def image(file: str) -> str:
     if file.startswith("uploads/"):
         return url_for("public.upload", name=file.removeprefix("uploads/"))
     return url_for("static", filename=file or "img/trip-weekly.svg")
+
+
+def photo(file: str, sizes: str) -> Markup:
+    """Адрес фото для <img>. sizes: сколько места оно занимает, по нему телефон выбирает маленькую копию."""
+    found = Markup('src="{}"').format(image(file))
+    if size := images.size(file):  # браузер заранее оставит место, и текст под фото не прыгнет
+        found += Markup(' width="{}" height="{}"').format(*size)
+    if len(widths := images.copies(file)) > 1:
+        every = ", ".join(f"{image(path)} {width}w" for path, width in widths.items())
+        found += Markup(' srcset="{}" sizes="{}"').format(every, sizes)
+    return found
 
 
 def preview(file: str) -> str:

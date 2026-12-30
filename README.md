@@ -70,21 +70,25 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 
 ## Data
 
+This is about the site on a computer or a server. For Cloudflare see Server.
+
 - Names and phones are deleted 2 days after a trip. Another number: Admin → Settings. Empty: never.
+- Uploaded photos lose everything hidden inside, like the place. Phones get a smaller copy.
 - Backup: `uv run flask --app aktivup backup [folder]`, the site keeps working. Without a folder the zip goes to `instance/backups/`: copy it to another disk.
 - Restore: stop the site, then `uv run flask --app aktivup restore <zip>`. The current data is first saved to `instance/backups/`, delete that zip when everything is fine.
 - Everything is as on the day of the copy again: the old password and helper codes, deleted requests and photos. If you changed the password or codes because of a leak, change them again at once.
 - The database is broken and commands fail: move `aktivup.db*` out of `instance/`, then restore.
-- The zip has names and phones inside. Keep it private, delete old copies.
+- The zip has names and phones inside. Keep it private and delete it after 30 days: the site promises this to visitors.
 - A copy got into wrong hands: set a new password and create new codes for helpers. The links of visitors to their requests are in the copy too.
 - Update: replace everything except `instance/`. The database updates itself at the start.
 - `instance/` needs a permanent disk. Never put it in git.
 
 ## Server
 
-- Plan: the site moves into Cloudflare Workers, without a server. It already runs there on a computer, photos are the next step. Until then a server is the ready way.
+- Plan: the site moves into Cloudflare Workers, without a server. On a computer all of it already works there, photos too. The next step is the release.
 - Try the site as in Cloudflare (needs [Node.js](https://nodejs.org)): copy `worker/.dev.vars.example` to `worker/.dev.vars`, fill it in, then `uv run --directory worker pywrangler dev`
 - Check all of it at once, with temporary data: `uv run python scripts/check_worker.py`
+- Backup in Cloudflare: it keeps every change for 30 days. Return the database to an earlier moment: `uv run python scripts/return_database.py "2026-12-29 18:00"`
 - Ubuntu or Debian: the steps to install and update are in [deploy.md](.claude/rules/deploy.md), section Server.
 - The site starts after a reboot and restarts when it does not answer.
 - Domain: `aktivuphiking.com`, bought, the site is not there yet. Domain and https: section Cloudflare in the same file. No open ports.
@@ -99,7 +103,6 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 - [x] The club gave the packing list and the words about payment
 - [x] The club chose when names and phones are deleted: 2 days after the trip
 - [x] The club takes care that people on photos agree
-- [ ] One process only: the spam counters live in its memory
 
 All open work is in [TASKS.md](TASKS.md), as epics: one epic is one session.
 

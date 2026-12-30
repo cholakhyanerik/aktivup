@@ -11,8 +11,10 @@
   {% set wide = (4 - (count + 3) % 4) % 4 if count != 2 else 0 %}
   <div class="gallery{% if count < 3 %} few{% endif %}" data-gallery>
     {% for photo in photos %}
-    <button type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" class="{% if loop.first %}big{% elif loop.revindex <= wide %}wide{% endif %}">
-      <img src="{{ photo.file|image }}" alt="{{ photo|tr('caption') }}">
+    {% set look = 'big' if loop.first else 'wide' if loop.revindex <= wide else '' %}
+    {% set sizes = {'big': '(max-width: 600px) 112vw, 640px', 'wide': '(max-width: 600px) 87vw, 600px', '': '(max-width: 600px) 55vw, 320px'} %}
+    <button type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" class="{{ look }}">
+      <img {{ photo.file|photo(sizes[look]) }} alt="{{ photo|tr('caption') }}"{% if not loop.first %} loading="lazy"{% endif %}>
       {% if photo|tr('caption') %}<span aria-hidden="true">{{ photo|tr('caption') }}</span>{% endif %}
     </button>
     {% endfor %}

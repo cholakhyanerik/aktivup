@@ -146,8 +146,8 @@ def restore(archive: ZipFile, copy: sqlite3.Connection) -> tuple[int, int]:
     seen = version(conn)
     old = {photo.name for photo in uploads.iterdir()}  # до save(): удалим только то, что в неё попало
     click.echo(f"Прежние данные: {save()}. Внутри имена и телефоны: проверь сайт и удали этот файл.")
-    files = copy.execute(store.FILES)
-    used = {file.removeprefix("uploads/") for (file,) in files if images.UPLOADED.fullmatch(file)}
+    photos = [paths for (file,) in copy.execute(store.FILES) if (paths := images.files(file))]
+    used = {path.removeprefix("uploads/") for paths in photos for path in paths}
     names = set(archive.namelist())
     found = {name for name in used if f"uploads/{name}" in names}
     extra = found - old  # не вышло: убираем фото, которые успели добавить
@@ -166,4 +166,4 @@ def restore(archive: ZipFile, copy: sqlite3.Connection) -> tuple[int, int]:
         for name in extra:
             with suppress(OSError):  # Windows не удаляет файл, который сейчас кто-то смотрит
                 (uploads / name).unlink()
-    return len(found), len(used)
+    return sum(names.issuperset(paths) for paths in photos), len(photos)

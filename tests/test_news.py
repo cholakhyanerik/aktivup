@@ -5,9 +5,9 @@ import time
 from contextvars import Context
 
 import pytest
-from conftest import fill, picture
+from conftest import fill, photos, picture
 
-from aktivup import create_app, forms, i18n, store
+from aktivup import create_app, forms, i18n, images, store
 
 POST = {"title_hy": "Ձմեռային սեզոն", "text_hy": "Բացում ենք ձմեռային սեզոնը։\r\nՄիացե՛ք։"}
 
@@ -133,11 +133,11 @@ def test_club_edits_and_hides_news_of_a_helper(app, club, helper, visitor):
 def test_photo_leaves_the_disk_when_it_is_not_needed(app, helper):
     files = app.config["UPLOADS"]
     add(helper, POST | {"image": picture()})
-    [first], url = files.iterdir(), f"/events/news/{saved(app)[0]['id']}"
+    [first], url = photos(app), f"/events/news/{saved(app)[0]['id']}"
     helper.post(url, POST)
     assert first.exists(), "правка текста фото не трогает"
     helper.post(url, POST | {"image": picture()}, content_type="multipart/form-data")
-    [second] = files.iterdir()
+    [second] = photos(app)
     assert second != first
     helper.post(url, POST | {"no_image": "1"})
     assert [*files.iterdir()] == [] and saved(app)[0]["image"] == ""
@@ -169,7 +169,7 @@ def test_editing_the_text_keeps_a_photo_added_meanwhile(app, helper, club, meanw
     new_photo = POST | {"image": picture()}
     meanwhile(club.post, f"/admin/news/{post_id}", new_photo, content_type="multipart/form-data")
     helper.post(f"/events/news/{post_id}", POST | {"title_hy": "Նոր վերնագիր"})
-    [post], [file] = saved(app), app.config["UPLOADS"].iterdir()
+    [post], [file] = saved(app), photos(app)
     assert (post["title_hy"], post["image"]) == ("Նոր վերնագիր", f"uploads/{file.name}")
 
 
@@ -183,13 +183,14 @@ def test_two_photos_at_once_leave_no_extra_files(app, helper, club, meanwhile, d
         meanwhile(club.post, f"/admin/{url}", POST | {"image": picture()}, content_type="multipart/form-data")
     helper.post(f"/events/{url}", POST | {"image": picture()}, content_type="multipart/form-data")
     files = {f"uploads/{file.name}" for file in app.config["UPLOADS"].iterdir()}
-    assert files == {post["image"] for post in saved(app)} and len(files) == (not deleted)
+    needed = [file for post in saved(app) for file in images.files(post["image"])]
+    assert files == {*needed} and len(files) == (0 if deleted else 2)
 
 
 def test_post_is_deleted_while_someone_looks_at_its_photo(app, helper):
     """Windows не даёт удалить открытый файл, и раньше помощник видел ошибку 500."""
     add(helper, POST | {"image": picture()})
-    [photo] = app.config["UPLOADS"].iterdir()
+    [photo] = photos(app)
     with photo.open("rb"):
         assert helper.post(f"/events/news/{saved(app)[0]['id']}/delete").status_code == 200
     assert saved(app) == []

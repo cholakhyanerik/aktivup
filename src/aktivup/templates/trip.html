@@ -6,7 +6,7 @@
 {% set about = [trip|dates ~ year, trip|country, t.kind[trip.kind], trip.price|money if trip.price else '']|select|join(' · ') %}
 {% set shared = trip.image %}
 {% block main %}
-<div class="cover"><img src="{{ trip.image|image }}" alt=""></div>
+<div class="cover"><img {{ trip.image|photo('(max-width: 600px) 74vw, 100vw') }} alt=""></div>
 <div class="wrap trip">
   <div class="about">
     <a class="back" href="{{ url_for('public.hikes') }}">{{ t.back }}</a>

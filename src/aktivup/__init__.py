@@ -17,6 +17,13 @@ CSP = (
     "form-action 'self'; frame-ancestors 'self'"
 )
 YEAR = 365 * 24 * 3600
+# Есть у каждого ответа. В Cloudflare файлам из static/ их даёт _headers, фото из R2 — worker/entry.py
+HEADERS = {
+    "Content-Security-Policy": CSP.format(nonce=""),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
 
 
 def data_dir() -> Path:
@@ -127,18 +134,17 @@ def create_app(config: dict | None = None) -> Flask:
         written_in=lambda row, field: i18n.written_in(row, field, g.lang),
         full_date=lambda day: i18n.full_date(day, g.lang),
         country=lambda trip: i18n.country(trip, g.lang),
-        image=links.image,
+        photo=links.photo,
         preview=links.preview,
         linked=links.linked,
     )
 
     @app.after_request
     def headers(response):
-        nonce = f" 'nonce-{g.nonce}'" if "nonce" in g else ""
-        response.headers.setdefault("Content-Security-Policy", CSP.format(nonce=nonce))
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if "nonce" in g:
+            response.headers["Content-Security-Policy"] = CSP.format(nonce=f" 'nonce-{g.nonce}'")
+        for name, value in HEADERS.items():
+            response.headers.setdefault(name, value)
         # год только https; без includeSubDomains: про другие сайты домена мы ничего не знаем
         if behind_proxy and request.is_secure:
             response.headers.setdefault("Strict-Transport-Security", f"max-age={YEAR}")
@@ -170,10 +176,12 @@ def error_page(error):
     title, text = {
         404: (err["404"], err["404p"]),
         405: (err["405"], err["405p"]),
-        413: (err["413"], ""),
+        413: (err["413"], err["413p"].format(mb=current_app.config["MAX_CONTENT_LENGTH"] // 1024**2)),
         429: (err["many"], ""),
     }.get(error.code, (error.description, ""))
-    page = render_template("error.html", title=title, text=text, code=error.code)
+    form = error.code == 413 and request.url_rule and "GET" in request.url_rule.methods
+    back = request.full_path.rstrip("?") if form else None  # сюда же, где человек выбирал фото
+    page = render_template("error.html", title=title, text=text, code=error.code, back=back)
     return page, error.code, {"Allow": ", ".join(error.valid_methods)} if error.code == 405 else {}
 
 

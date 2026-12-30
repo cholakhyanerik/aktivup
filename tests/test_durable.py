@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from conftest import PASSWORD_HASH, picture
+from conftest import PASSWORD_HASH
 
 from aktivup import CSP, YEAR, create_app, db, i18n, store
 from aktivup.durable import Database
@@ -145,14 +145,6 @@ def test_rows_are_like_in_sqlite(storage):
     row = Database(storage, Refused).execute("SELECT 1 AS id, NULL AS price, 'Sis' AS name").fetchone()
     assert dict(row) == {"id": 1, "price": None, "name": "Sis"}
     assert row["name"] == row[2] == "Sis" and tuple(row) == (1, None, "Sis")
-
-
-def test_photo_without_pillow_is_refused_politely(club, monkeypatch):
-    """В Worker Pillow нет: пока фото там не принимаем (AKT-60), но и страница не ломается."""
-    monkeypatch.setattr("aktivup.images.Image", None)
-    data = {"photos": picture((60, 40))}
-    page = club.post("/admin/photos", data, content_type="multipart/form-data").get_data(as_text=True)
-    assert i18n.texts("hy")["adm"]["badimage"] in page
 
 
 # ---------- настройки Worker ----------

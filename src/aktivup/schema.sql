@@ -79,3 +79,18 @@ CREATE TABLE IF NOT EXISTS bookings (
 );
 
 CREATE INDEX IF NOT EXISTS bookings_trip ON bookings (trip_id, status);
+
+-- Попытки входа и заявки за последнее время, по ним limits.py останавливает перебор и спам.
+-- Адреса посетителя здесь нет, только отпечаток, из которого его не восстановить без ключа сайта
+CREATE TABLE IF NOT EXISTS attempts (
+    mark  TEXT PRIMARY KEY,
+    hits  INTEGER NOT NULL,
+    until INTEGER NOT NULL                        -- секунды с 1970 года, потом счёт начинается заново
+);
+CREATE INDEX IF NOT EXISTS attempts_until ON attempts (until);
+
+-- Файлы в R2, про которые ещё не решено, нужны ли они. На компьютере таблица пустая
+CREATE TABLE IF NOT EXISTS loose_files (
+    file  TEXT PRIMARY KEY,
+    since TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);

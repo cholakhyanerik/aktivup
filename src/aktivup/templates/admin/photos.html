@@ -12,7 +12,7 @@
 <ul class="photos">
   {% for photo in photos %}
   <li class="card">
-    <img src="{{ photo.file|image }}" alt="">
+    <img {{ photo.file|photo('(max-width: 600px) 74vw, 340px') }} alt="" loading="lazy">
     <form class="stack" method="post" action="{{ url_for('admin.change_photo', row_id=photo.id) }}">
       {{ csrf_field(csrf) }}
       {% for code in langs %}

@@ -13,10 +13,14 @@ from .. import forms, i18n, images, limits, store
 bp = Blueprint("events", __name__, url_prefix="/events")
 
 
+def signed_in() -> dict | None:
+    return store.helper_by_code(session.get("helper", ""))
+
+
 def helper_only(view):
     @wraps(view)
     def wrapper(**kwargs):
-        g.helper = store.helper_by_code(session.get("helper", ""))
+        g.helper = signed_in()
         if not g.helper:  # не вошёл, или клуб закрыл доступ
             session.pop("helper", None)
             return redirect(url_for("events.login"))

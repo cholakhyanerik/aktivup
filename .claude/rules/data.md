@@ -1,6 +1,6 @@
 ---
 description: "Seats, queue, SQLite and migrations"
-paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/aktivup/schema.sql"
+paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/aktivup/bucket.py, src/aktivup/limits.py, src/aktivup/schema.sql"
 ---
 # Data
 
@@ -26,8 +26,15 @@ paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 **News and photo files**
 
 - A post has both a title and a text in a language, or neither: `forms.news` checks it. So `i18n.written_in(post, "title")` is also the language of the text, and pages never mix two languages.
+- The database has one name per photo, `uploads/<id>-<width>x<height>.jpg`. A photo larger than 960 px has a second file with `-s` before `.jpg`, the copy for phones. `images.files(name)` gives both: use it whenever files are deleted or copied. Names of versions before 0.18.0 have no size and no copy.
+- `loose_files` in Cloudflare: photos nobody decided about yet. A name gets there before the file goes to R2 and when the club removes a photo, and leaves when `store.unused()` was asked and R2 has answered. The nightly alarm finishes what was interrupted, but only after an hour: a younger one may belong to a form that is being read.
 - `store.FILES` lists every column with a photo file. A new one must be added there, otherwise `unused()` deletes a photo that is still needed and `restore()` loses it.
 - `save_trip()`, `save_news()`, `delete_news()` and `delete_photo()` return the file to delete, give it to `images.remove()`. The old file is read inside the transaction: someone else may have changed the photo while the form was open. A repeated event shares the photo with the first one, that is why `unused()` asks the database.
+
+**Counters against spam**
+
+- `attempts`: one row per visitor and action with the number of tries and the end of the period. The period starts with the first try. Old rows go away with the next `limits.check()`.
+- The address is never written, only its HMAC with the key of the site.
 
 **Backup and restore**
 

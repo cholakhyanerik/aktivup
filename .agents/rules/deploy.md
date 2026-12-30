@@ -1,7 +1,7 @@
 ---
 description: "Hosting on Cloudflare, GitHub Actions minutes, versions"
 trigger: glob
-globs: "deploy/**, worker/**, scripts/check_live.py, scripts/check_worker.py, src/aktivup/_headers, src/aktivup/.assetsignore, .github/**, pyproject.toml, .python-version, .env.example, src/aktivup/cli.py"
+globs: "deploy/**, worker/**, scripts/check_live.py, scripts/check_worker.py, scripts/return_database.py, src/aktivup/_headers, src/aktivup/.assetsignore, .github/**, pyproject.toml, .python-version, .env.example, src/aktivup/cli.py"
 ---
 # Deploy
 
@@ -18,14 +18,14 @@ globs: "deploy/**, worker/**, scripts/check_live.py, scripts/check_worker.py, sr
 - Keep Rocket Loader and Web Analytics off in Cloudflare: they add scripts to the pages, and `CSP` blocks them.
 - `/healthz`: on the server ask `http://127.0.0.1:8000/healthz` (the app), from outside `https://<domain>/healthz` (the app and the tunnel). 503 means the database, no answer means the app or the tunnel. Allow 5 seconds for the answer: a locked database is an error after one.
 - A check every few minutes also runs the daily `store.forget_old()` on days without visitors.
-- One process only. `AKTIVUP_DEMO=0` only after the club agrees.
+- One process. `AKTIVUP_DEMO=0` only after the club agrees.
 
 **Workers**
 
 The site in Cloudflare, folder `worker/`. It works on a computer since 0.17.0, nothing is published yet (AKT-61).
 
 ```sh
-uv run python scripts/check_worker.py      check everything in a local Worker, half a minute, needs Node.js
+uv run python scripts/check_worker.py      check everything in a local Worker, less than a minute, needs Node.js
 uv run --directory worker pywrangler dev   the site on http://localhost:8787, first copy .dev.vars.example to .dev.vars
 ```
 
@@ -35,12 +35,37 @@ uv run --directory worker pywrangler dev   the site on http://localhost:8787, fi
 - Files from `static/` are given out by Cloudflare without Flask: their headers are in `src/aktivup/_headers`, and `src/aktivup/.assetsignore` decides what is published. A photo in `.gitignore` must be there too, a test compares them.
 - Secrets: `AKTIVUP_SECRET_KEY` and `AKTIVUP_PASSWORD_HASH`. The password of the club is what the second one says at every start, `flask set-password` does not exist there. Change the secret to change the password. A value that is not a hash closes `/admin` for everyone.
 - `.dev.vars` is read as it is. In a file for `--env-file` wrangler replaces `$name` with a variable, so `$` needs a backslash.
-- The form is read before Flask starts. While Python code runs, no other request can come in between. `run_sync` breaks this: never use it inside the site.
+- The form is read before Flask starts. While Python code runs, no other request can come in between. `run_sync` breaks this: never use it inside the site. Only an `await` lets others in, so between Flask and `settle()` there is none.
+- Photos: `entry.py` takes the form apart, `bucket.Photos.accept` makes each photo smaller with Images and puts it into R2, Flask gets the name of the file instead of the photo. After the answer `settle()` deletes what is not needed. `Default` gives `/uploads/` out of R2 itself, without the Durable Object.
+- The form with photos is taken apart by JavaScript, not by werkzeug: the memory of Python grows for one big photo and never gets smaller.
+- A form without photos may have 64 KB (`MAX_FORM`), with photos 25 MB and 30 files (`MAX_UPLOAD`, `MAX_PHOTOS`) and only from someone signed in, more is 413. All photos at once 32 MB (`MAX_READING`), the next one waits. Forms of visitors are not in that sum: otherwise 512 connections that announce a form and send nothing would close the booking for everyone. Every form has a time limit.
+- A form that is refused is still read to the end and thrown away (`skip`), at most 15 seconds. An answer before that breaks the connection, and the person sees an error of the browser instead of the page.
+- `/uploads/` and `/static/` never reach the Durable Object, also when there is no such file: the rate limiting rule does not count them, and there is one queue for the whole site.
+- Images takes a photo up to 20 MB, 5000 photos a month are free (then error 9422, the club sees "not a picture"). It keeps the copyright from EXIF and cannot be told not to, so `bucket.clean` removes the rest. The local Images ignores `quality`: photos there come out smaller in pixels.
+- `alarm()` runs every night at 00:05 in Yerevan: erases old names, deletes leftover photos. An error means one more try in an hour. The alarm lives in the database and survives a restart.
+- An object without visitors falls asleep after 70 to 140 seconds and loses its memory: whatever must survive goes into the database.
 - `hashlib.scrypt` does not exist there, `entry.py` adds it from `node:crypto`, the hashes are the same. Python cannot take a `Buffer` from JavaScript: return a string.
-- `/tmp` is memory and is lost at every start. All memory is 128 MB, more restarts the site and clears the counters of `limits.py`. That is why a form may have 1 MB (`MAX_BODY`).
+- `/tmp` is memory and is lost at every start. All memory is 128 MB, more restarts the site.
 - The address of a visitor is `CF-Connecting-IP`, taken from the request itself. In the WSGI `environ` a header `CF_Connecting_IP` of the visitor would be mixed into it. `X-Forwarded-*` come from the visitor unchanged, `entry.py` deletes them.
 - Workers Logs stay off: they keep the address of every page, also `/request/<token>`. `wrangler tail` shows errors live.
+- `Keeper` in `entry.py` is a second entrance, only for this account: `scripts/return_database.py` calls it through a remote service binding. Never give it a route.
 - Size 2.4 MB, the limit is 64. The first request after a start takes 3 s on a computer, a page about 15 ms, a password check 54 ms. Cloudflare makes a snapshot of the memory, there the start should be faster.
+
+**The database of an earlier moment**
+
+Cloudflare keeps every change of the database for 30 days. This is the backup, nothing has to be started for it.
+
+```sh
+uv run python scripts/return_database.py "2026-12-29 18:00"   Yerevan time, needs the wrangler login of the owner
+```
+
+- Everything written later is lost: requests, trips, news. Helper codes become the old ones, the password of the club stays the current one (it comes from the secret).
+- The command prints a bookmark. The same command with it undoes the return: write it down before anything else.
+- Photos are in R2, not in the database. Those deleted since then do not come back, their places stay empty until the club adds them again. Those added since then stay in R2 and still open by their address, but the club does not see them: when the return is final, compare the list of the bucket with `store.FILES` and delete the rest.
+- Names whose time is over come back too and are erased with the first request. The 30 days of the history start again for them: do not return the database without need.
+- A helper code that was closed since then works again. Close it at once.
+- The restart breaks what the site is doing at that moment, one request may fail.
+- It does not work in the local Worker: there is no history there. The command was checked there up to that point, the real return is the rest of AKT-60.
 
 **Server**
 
@@ -73,7 +98,7 @@ systemctl daemon-reload && systemctl restart aktivup
 ```
 
 - The site starts after a reboot and 5 seconds after a crash. Every minute `aktivup-health.timer` asks `/healthz`: no answer three times in a row means a restart, a hung site is back in one or two minutes. 503 is an answer, a restart does not repair a database.
-- A restart clears the counters of `limits.py`, so nobody outside may be able to cause one. That is why waitress accepts 500 connections: cloudflared alone keeps up to 100 open.
+- Nobody outside may be able to cause a restart. That is why waitress accepts 500 connections: cloudflared alone keeps up to 100 open.
 - `/opt/aktivup` belongs to root, never `chown` it to `aktivup`: root runs the units from there and puts values from `.env` into a shell command. Secrets in `.env` need `chmod 600`.
 - `systemctl stop aktivup` keeps the site stopped, the timer does not start it again. Do this before `restore`, then `systemctl start aktivup`.
 - Always give `UV_PYTHON_INSTALL_DIR`. Otherwise uv puts Python into `/root`, where the service cannot read it.

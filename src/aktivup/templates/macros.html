@@ -32,7 +32,7 @@
 {% macro post_card(post, tag='h2') %}
 {% set code = post|written_in('title') %}
 <li class="card">
-  {% if post.image %}<img src="{{ post.image|image }}" alt="" loading="lazy">{% endif %}
+  {% if post.image %}<img {{ post.image|photo('(max-width: 700px) 74vw, 380px') }} alt="" loading="lazy">{% endif %}
   <div>
     <time datetime="{{ post.day }}">{{ post.day|full_date }}</time>
     <{{ tag }} lang="{{ code }}"><a href="{{ url_for('public.news_post', post_id=post.id) }}">{{ post['title_' ~ code] }}</a></{{ tag }}>
@@ -60,7 +60,7 @@
 </details>
 {% endfor %}
 <div class="actions">
-  {% if v.image %}<img class="thumb" src="{{ v.image|image }}" alt="">{% endif %}
+  {% if v.image %}<img class="thumb" {{ v.image|photo('96px') }} alt="">{% endif %}
   <div class="field">
     <label for="f-image">{{ t.ev.photo }}</label>
     <input id="f-image" name="image" type="file" accept="image/*"{% if errors.image %} aria-invalid="true" aria-describedby="e-image" autofocus{% endif %}>

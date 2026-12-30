@@ -7,7 +7,7 @@
 <ul class="items">
   {% for post in posts %}
   <li>
-    {% if post.image %}<img src="{{ post.image|image }}" alt="">{% endif %}
+    {% if post.image %}<img {{ post.image|photo('96px') }} alt="">{% endif %}
     <div><b>{{ post|tr('title') }}</b><small>{{ post.day|full_date }}{% if post.hidden %} · {{ t.nw.hidden }}{% endif %}{% if post.author %} · {{ a.h_by.format(name=post.author) }}{% endif %}</small></div>
     <a class="btn small outline" href="{{ url_for('admin.news_post', post_id=post.id) }}">{{ a.edit }}</a>
   </li>

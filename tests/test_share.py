@@ -7,7 +7,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
-from conftest import Browser, picture
+from conftest import Browser, photos, picture
 from PIL import Image
 
 import aktivup
@@ -66,7 +66,7 @@ def test_heavy_photo_becomes_light_enough_for_a_chat(app, club):
     noise.save(file, "PNG")
     file.seek(0)
     club.post("/admin/photos", {"photos": (file, "a.png")}, content_type="multipart/form-data")
-    [photo] = app.config["UPLOADS"].iterdir()
+    [photo] = photos(app)
     assert photo.stat().st_size <= 300_000 and max(Image.open(photo).size) >= 1024
 
 

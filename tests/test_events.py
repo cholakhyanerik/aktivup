@@ -2,7 +2,7 @@ import sqlite3
 from datetime import timedelta
 
 import pytest
-from conftest import fill, picture
+from conftest import fill, photos, picture
 
 from aktivup import create_app, i18n, store
 
@@ -114,10 +114,10 @@ def test_photo_of_an_event_is_deleted_with_it(app, helper, event):
     """Раньше файл оставался на диске и открывался по прямой ссылке."""
     files = app.config["UPLOADS"]
     helper.post("/events/new", event | {"image": picture()}, content_type="multipart/form-data")
-    [trip], [first] = added(app), files.iterdir()
+    [trip], [first] = added(app), photos(app)
     helper.post(f"/events/new?from={trip['id']}", event)
     helper.post(f"/events/{trip['id']}", event | {"image": picture()}, content_type="multipart/form-data")
-    assert first.exists() and len([*files.iterdir()]) == 2, "прежнее фото ещё нужно повтору ивента"
+    assert first.exists() and len(photos(app)) == 2, "прежнее фото ещё нужно повтору ивента"
     for trip in added(app):
         helper.post(f"/events/{trip['id']}/delete")
     assert [*files.iterdir()] == []

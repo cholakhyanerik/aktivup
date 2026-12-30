@@ -118,7 +118,7 @@
   "keep": "They stay on the site until the club deletes them, even if you cancel the request. If you want them deleted, write to us.",
   "keep_trip": "The site deletes your name and phone number {days} after the trip, not when you cancel the request. If you want them deleted sooner, write to us.",
   "keep_weekly": "The site deletes your name and phone number {days} after you send the request, not when you cancel it. If you want them deleted sooner, write to us.",
-  "copies": "Backup copies keep them until the club deletes those copies.",
+  "copies": "After that, the backup keeps them for 30 more days.",
   "erased": "The name and phone number are deleted.",
   "total": "Total",
   "direct_text": "For questions, or if you would rather skip the form.",
@@ -168,7 +168,8 @@
     "405p": "Only a button on the site leads here, not an address.",
     "500": "Something broke on the site",
     "500p": "It is our fault, not yours. Try again in a few minutes.",
-    "413": "The file is too large"
+    "413": "Too much at once",
+    "413p": "The site takes up to {mb}\u00a0MB at once. If you chose several photos, send them one by one."
   },
   "adm": {
     "title": "Manage",
@@ -248,7 +249,7 @@
     "pay": "How to pay",
     "pay_help": "Empty: the site says \"{usual}.\" Do not write account, card or Idram numbers here: everyone who sent a request sees this text, and it goes into the confirmation message. There is no card payment on the site.",
     "keep": "How many days after the hike to delete names and phone numbers",
-    "keep_help": "Leave it empty and the site deletes nothing by itself. For a hike without a date, the period starts one week after the request. A new period applies at once, to past hikes too. Deleted data cannot be brought back on the site, but old backup copies still have it: delete them too. Visitors see this period when they book: if you make it longer, it also becomes longer for those who were promised less.",
+    "keep_help": "Leave it empty and the site deletes nothing by itself. For a hike without a date, the period starts one week after the request. A new period applies at once, to past hikes too. Deleted data cannot be brought back on the site, but the backup keeps it for 30 more days. Visitors see this period when they book: if you make it longer, it also becomes longer for those who were promised less.",
     "keep_sure": "Save this period? Names and phone numbers whose time is over are deleted at once and cannot be brought back.",
     "badkeep": "Not saved. Enter a number of days from {min} to {max}, or leave the field empty.",
     "m_new": "Hello, {name}! We have your request: {trip}, spots: {n}.",

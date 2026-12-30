@@ -52,7 +52,8 @@ def make_backup(folder: str | None) -> None:
     # без --env-file команда возьмёт другую базу: пусть это будет видно
     requests = sum(trip["requests"] for trip in store.trips())
     click.echo(f"База: {current_app.config['DATABASE']}, заявок: {requests}")
-    click.echo("Внутри имена и телефоны: храни копию в закрытом месте и удаляй старые.")
+    click.echo("Внутри имена и телефоны: храни копию в закрытом месте и удали через 30 дней.")
+    click.echo("Этот срок сайт обещает людям при бронировании.")
 
 
 @click.command("restore")
@@ -101,5 +102,5 @@ def main() -> None:
     print(f"Сайт: http://{host}:{port}   Управление: http://{host}:{port}/admin", flush=True)
     # waitress сам вырезает X-Forwarded-*; верить им или нет, решает ProxyFix в create_app
     # Туннель держит до 100 открытых соединений. При обычном пределе 100 проверка /healthz не получила бы
-    # ответа и перезапустила бы рабочий сайт, а с ним обнулились бы счётчики в limits.py
+    # ответа и перезапустила бы рабочий сайт
     serve(app, host=host, port=port, clear_untrusted_proxy_headers=False, connection_limit=500)

@@ -10,7 +10,7 @@
 <ul class="items">
   {% for event in events %}
   <li>
-    <img src="{{ event.image|image }}" alt="">
+    <img {{ event.image|photo('96px') }} alt="">
     <div>
       <b>{% if event.open %}<a href="{{ url_for('public.trip', trip_id=event.id) }}">{{ event|tr('name') }}</a>{% else %}{{ event|tr('name') }}{% endif %}</b>
       <small>{{ event|dates }}{% if event.date_from %} {{ event|years }}{% endif %} · {{ event|left }}{% if event.past %} · {{ t.adm.past }}{% endif %}{% if event.hidden %} · {{ t.adm.hidden }}{% endif %}</small>
@@ -30,7 +30,7 @@
 <ul class="items">
   {% for post in news %}
   <li>
-    {% if post.image %}<img src="{{ post.image|image }}" alt="">{% endif %}
+    {% if post.image %}<img {{ post.image|photo('96px') }} alt="">{% endif %}
     <div>
       <b>{% if post.hidden %}{{ post|tr('title') }}{% else %}<a href="{{ url_for('public.news_post', post_id=post.id) }}">{{ post|tr('title') }}</a>{% endif %}</b>
       <small>{{ post.day|full_date }}{% if post.hidden %} · {{ t.nw.hidden }}{% endif %}</small>
