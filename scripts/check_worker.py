@@ -38,6 +38,8 @@ STRANGER = "203.0.113.7"  # guesses the password of the club
 LANGS = ("hy", "ru", "en")
 PUBLIC = ("/", "/hikes", "/trip/{trip}", "/book", "/news", "/gallery", "/calendar.ics", "/healthz")
 CLUB = ("/admin/", "/admin/trips", "/admin/trips/{trip}", "/admin/news", "/admin/helpers", "/admin/photos")
+CLUB += ("/admin/settings", "/admin/trips/{trip}/people", "/admin/trips/{trip}/people/table")
+MAIL = "club@example.com"  # nothing is sent there, the local Cloudflare writes letters into files
 HELPER = ("/events/", "/events/new", "/events/news/new")
 STRANGE = ("/uploads/" + "a" * 1500 + ".jpg", "/uploads/", "/uploads/../healthz", "/static/none")
 PRIVATE = ("/static/img/sign.jpg", "/static/img/yeranos.jpg", "/db.py", "/schema.sql", "/templates/base.html")
@@ -156,6 +158,21 @@ def wait(process: subprocess.Popen, browser: Browser, page: str, log: Path) -> N
     raise SystemExit(f"FAIL the Worker does not start:\n{log.read_text(encoding='utf-8')[-3000:]}")
 
 
+# ---------- letters ----------
+def letters(log: Path) -> list[tuple[str, str]]:
+    """Subject and text of every letter the Worker has sent since its start."""
+    found = re.findall(r"^Subject: (.*)\s+Text: (.*)$", log.read_text(encoding="utf-8"), re.MULTILINE)
+    return [(subject, Path(file).read_text(encoding="utf-8")) for subject, file in found]
+
+
+def letter(log: Path, amount: int) -> tuple[str, str]:
+    """The last of so many letters. A visitor does not wait for it, so it may come a moment later."""
+    deadline = time.monotonic() + 10
+    while len(found := letters(log)) < amount and time.monotonic() < deadline:
+        time.sleep(0.2)
+    return found[-1] if len(found) == amount else (f"{len(found)} letters instead of {amount}", "")
+
+
 # ---------- checks ----------
 def add_trip(club: Browser, name: str, seats: int, **more) -> str:
     """Returns the id of the new trip."""
@@ -257,6 +274,18 @@ def first_day(base: str, password: str, seen: dict):
     _, page = club.post("/admin/login", {"password": password})
     yield "the club signs in with the password from the secret", 'action="/admin/logout"' in page
     seen |= {"club": club, "visitor": visitor, "trip": add_trip(club, "Aragats", 1)}
+
+    club.ask("/lang/en")  # letters come in the language of the club
+    page = club.post("/admin/settings/mail", {"mail": MAIL})[1]
+    hello = letter(seen["log"], 1)
+    yield f"the club gets a trial letter: {hello[0]}", f"{base}/admin/" in hello[1] and MAIL in page
+    early = add_trip(club, "Hatis", 3)
+    book(visitor, early, "Tigran")
+    subject, text = letter(seen["log"], 2)
+    yield f"a letter about a request nobody sent: {subject}", "Hatis" in subject and "/admin/#b1" in text
+    yield "names and phones are not in the letter", not re.search("Tigran|000000|^$", text)
+    number = re.search(r'action="/admin/bookings/(\d+)/delete"', club.ask("/admin/")[2])[1]
+    club.post(f"/admin/bookings/{number}/delete", {})
 
     with ThreadPoolExecutor(2) as people:  # one seat, two people at the same moment
         two = [*people.map(lambda name: book(Browser(base), seen["trip"], name), ("Ani", "Aram"))]
@@ -419,11 +448,13 @@ def main() -> int:
         }
         text = "".join(f"{key}='{value}'\n" for key, value in lines.items())
         (folder / "secrets").write_text(text, encoding="utf-8")
+        seen["log"] = folder / "worker.log"
         with worker(folder) as base:
             fine &= report(first_day(base, password, seen))
         fine &= report(night(folder, seen))
         with worker(folder) as base:
             fine &= report(next_day(base, seen))
+    shutil.rmtree(ROOT / "worker" / ".wrangler" / "tmp" / "email", ignore_errors=True)  # the trial letters
     return 0 if fine else 1
 
 

@@ -54,6 +54,84 @@ document.querySelectorAll('[data-copy]').forEach((control) => {
   });
 });
 
+document.querySelectorAll('[data-print]').forEach((button) => {
+  button.addEventListener('click', () => print());
+});
+
+// Фото уменьшаем до отправки: из гор по слабой связи десять мегабайт не дошли бы. Место съёмки при этом тоже
+// остаётся в телефоне. Что браузер не умеет открыть, уходит как есть
+const lighter = async (file) => {
+  if (file.size < 500_000) return file;
+  try {
+    const source = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, 2000 / Math.max(source.width, source.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(source.width * scale);
+    canvas.height = Math.round(source.height * scale);
+    const pen = canvas.getContext('2d');
+    pen.fillStyle = '#fff'; // прозрачное иначе стало бы чёрным
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(source, 0, 0, canvas.width, canvas.height);
+    source.close(); // память телефона нужна следующему фото
+    const small = await new Promise((done) => { canvas.toBlob(done, 'image/jpeg', 0.85); });
+    return small && small.size < file.size ? new File([small], 'photo.jpg', { type: small.type }) : file;
+  } catch {
+    return file;
+  }
+};
+document.querySelectorAll('[data-photos]').forEach((input) => {
+  const status = document.createElement('p');
+  status.className = 'note';
+  status.setAttribute('role', 'status');
+  input.after(status);
+  let choice = 0; // какой по счёту выбор: пока готовим одни фото, человек мог взять другие
+  let work = null;
+  let waiting = false;
+  let sent = 0; // когда форма ушла: второе нажатие за полминуты добавило бы те же фото ещё раз
+  const refuse = (reason) => { // пусто: всё в порядке, форму можно отправить
+    input.setCustomValidity(reason);
+    status.textContent = reason;
+  };
+  const prepare = async (files, mine) => {
+    const ready = new DataTransfer();
+    for (const [index, file] of files.entries()) {
+      status.textContent = input.dataset.shrinking.replace('{n}', index + 1).replace('{all}', files.length);
+      ready.items.add(await lighter(file));
+      if (mine !== choice) return;
+    }
+    input.files = ready.files;
+    const size = [...ready.files].reduce((sum, file) => sum + file.size, 0);
+    refuse(size > Number(input.dataset.mb) * 1024 ** 2 ? input.dataset.heavy : '');
+    work = null;
+  };
+  input.addEventListener('change', () => {
+    const files = [...input.files];
+    const tooMany = files.length > Number(input.dataset.photos);
+    refuse(tooMany ? input.dataset.many : '');
+    choice += 1;
+    work = tooMany || !files.length ? null : prepare(files, choice);
+  });
+  input.form.addEventListener('submit', async (event) => {
+    if (!work) {
+      if (!input.files.length) return;
+      if (Date.now() - sent < 30_000) event.preventDefault();
+      else sent = Date.now();
+      status.textContent = input.dataset.sending;
+      return;
+    }
+    event.preventDefault();
+    if (waiting) return;
+    waiting = true;
+    while (work) await work;
+    waiting = false;
+    input.form.requestSubmit(event.submitter);
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) { status.textContent = ''; sent = 0; }
+  }); // вернулись кнопкой «Назад»
+});
+
 // кнопки − и + у числа мест, сумма считается на ходу
 document.querySelectorAll('[data-stepper]').forEach((input) => {
   const total = input.form.querySelector('[data-total]');

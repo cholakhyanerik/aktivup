@@ -27,6 +27,7 @@ Board in Jira/Trello style. Rules:
 - Before the first launch choose the place of the Durable Object: a `locationHint` for Yerevan. It cannot be changed later.
 - `pywrangler` runs the newest `wrangler` from npm with the login of the owner: fix its version in `worker/package.json` with a lock file, for `scripts/return_database.py` too.
 - Secrets: a new `AKTIVUP_SECRET_KEY` and `AKTIVUP_PASSWORD_HASH`. Decide how errors are seen: Workers Logs are off, because they keep private links.
+- Letters to the club: turn on Email Sending for `aktivuphiking.com` (`wrangler email sending enable`, it adds DNS records) before the first launch, `send_email` in `wrangler.jsonc` needs it. On the free plan the address of the club must also be verified: Cloudflare sends it a link to press. Then the club writes its address in Settings: the trial letter and one about a real request must arrive, not in Spam.
 - Connect the domain: certificate Active, `www` leads to the main address, decide about Request Body Buffering.
 - A new empty database, nothing from the trial moves there. `AKTIVUP_DEMO=0`. The club gets its password.
 - Send a link to a trip and to a post in WhatsApp and look at the card.
@@ -37,21 +38,7 @@ Board in Jira/Trello style. Rules:
 
 - `scripts/check_live.py https://aktivuphiking.com` says OK from two computers.
 - The club signed in and added the first trip.
-
-### AKT-64 · P2 · Admin area for everyday work
-
-**Goal.** The club manages trips from a phone without asking anyone.
-
-**To do**
-
-- A new booking reaches the club even if the visitor did not press "send": email or Telegram.
-- Participant list of a trip for printing and as CSV.
-- Photos get smaller in the browser before they are sent (canvas, about 2000 px): fast from a phone in the mountains, and many photos fit into one form. Without JavaScript everything stays as now.
-- The limit in MB stands next to the field for photos. On small tiles of the gallery a long caption takes one line.
-- Photos: the first two cards say where they stand on the home page, the others get a button "Make second". Then the help text gets shorter.
-- Last login of each helper.
-
-**Done when** a booking made without "send" is noticed, and the list for a trip fits on one printed page.
+- A letter about a request came to the club.
 
 ## After 1.0
 

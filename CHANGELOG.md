@@ -2,6 +2,28 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.20.0 - 2026-12-30
+
+### Added
+
+- The club gets an email about every new request and every cancellation, also when the visitor did not press "send". The address is set in Admin → Settings, a trial letter comes at once. No name and no phone number is in a letter, only the hike, the seats and a link to the request. Letters go out only in Cloudflare.
+- A letter that did not go out is sent again with the next request or within an hour, and Admin says so.
+- List of participants of a hike: to call from a phone, to print on one page with a box to tick, or as a table (CSV) for Excel.
+- Photos get smaller in the browser before they are sent: three photos of 9 MB are now 4 MB together. The place where a photo was taken stays in the phone. Without JavaScript everything works as before.
+- The limits stand next to every field for photos: 30 photos at once, and without JavaScript also the size in MB.
+- Admin → Photos says which two photos are on the home page, and any other photo can be made the second.
+- Admin → Helpers shows the day of the last sign-in.
+
+### Changed
+
+- A long caption on a small tile of the gallery takes one line.
+
+### Fixed
+
+- An old page of the club, open while a visitor cancelled, brought the cancelled request back. Now the club is told that the request has changed.
+- A second press while photos are being sent no longer adds them twice.
+- The form of a hike could not be sent without a Russian and an English name, although only the Armenian one is needed.
+
 ## 0.19.0 - 2026-12-30
 
 ### Security

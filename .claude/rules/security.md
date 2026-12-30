@@ -1,6 +1,6 @@
 ---
 description: "Access, CSRF, uploads and personal data"
-paths: "worker/**, src/aktivup/_headers, src/aktivup/.assetsignore, src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, src/aktivup/limits.py, src/aktivup/images.py, src/aktivup/bucket.py, scripts/return_database.py"
+paths: "worker/**, src/aktivup/_headers, src/aktivup/.assetsignore, src/aktivup/__init__.py, src/aktivup/views/*.py, src/aktivup/forms.py, src/aktivup/limits.py, src/aktivup/images.py, src/aktivup/bucket.py, src/aktivup/letters.py, src/aktivup/links.py, scripts/return_database.py"
 ---
 # Security
 
@@ -20,6 +20,11 @@ paths: "worker/**, src/aktivup/_headers, src/aktivup/.assetsignore, src/aktivup/
 - Names of helpers are for the club only, never on public pages.
 - The texts `privacy`, `keep*` and `copies` in `locales/` promise what a booking stores, who sees it and for how long. Change them together with the code, in all three languages.
 - Names and phones never go to logs, error pages, URLs or tests. The same for private links `/request/<token>`.
+- A letter to the club has no name, no phone and no private link: the site cannot erase it from a mailbox after the promised days. Its links come from the address the club had when it saved the setting, never from the request of a visitor (`Host` can be forged).
+- The list of participants and its table are `no-store`. Their addresses must not end with `.csv` or another extension that Cloudflare keeps in its cache by itself.
+- A name comes from a visitor: in a table for Excel it goes through `links._cell`, otherwise `=...` would run as a formula. Every cell is in quotes, because Excel splits by the separator of its country, not of our language.
+- Names of trips in a letter are one printable line: helpers write them too. At most `letters.MOST` letters an hour, the rest comes later in one.
+- After a leak of the club password also check the address for letters in Settings.
 - Bank details never go on the site, into texts or into the code: the club sends them in a message. The payment words from the settings are shown only after a request, never on open pages: an old one may have details inside.
 - The log gets the pattern of an address, not the address: `log_error` in `__init__.py`.
 - werkzeug limits the fields only in forms with files. `prepare()` refuses any other form above 500 KB: two megabytes of `a&a&a` take 85 MB of memory.

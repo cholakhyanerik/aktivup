@@ -55,7 +55,9 @@ def test_title_and_text_go_together(app, helper, bad, empty):
     response = add(helper, POST | bad | {"image": picture()})
     page = response.get_data(as_text=True)
     assert response.status_code == 422
-    assert re.findall(r'aria-describedby="e-(\w+)"', page) == [*empty, "image"], "ошибка видна у своего поля"
+    assert re.findall(r'aria-describedby="(?:h-\w+ )?e-(\w+)"', page) == [*empty, "image"], (
+        "ошибка видна у своего поля"
+    )
     assert i18n.texts("hy")["nw"]["again"] in page, "браузер забыл выбранное фото"
     typed = [value.replace("\r\n", "\n").strip() for value in (POST | bad).values()]
     assert all(value in page for value in typed), "набранное не пропадает"

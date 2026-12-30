@@ -1,0 +1,37 @@
+{% set tab = 'bookings' %}
+{% extends 'admin/base.html' %}
+{% block title %}{{ t.adm.people }}{% endblock %}
+{% block pane %}
+{% set a = t.adm %}
+<p class="note">{{ a.people }}</p>
+<h2>{{ trip|tr('name') }}</h2>
+<p class="muted">{{ trip|dates }}{% if trip.date_from %} {{ trip|years }}{% endif %}. {{ a.summary.format(taken=trip.taken, cap=trip.capacity if trip.capacity is not none else '?', wait=trip.waiting, paid=((trip.price or 0) * trip.paid_seats)|money) }}{% if trip.held %}, {{ a.held.format(n=trip.held) }}{% endif %}</p>
+{% if trip.meet %}<p class="muted">{{ a.m_meet.format(v=trip.meet)|trim }}</p>{% endif %}
+{% if people %}
+<div class="roll">
+  <div class="actions">
+    <button class="btn small" type="button" data-print data-js>{{ a.print }}</button>
+    <a class="btn small outline" href="{{ url_for('admin.people_table', trip_id=trip.id) }}">{{ a.table }}</a>
+    <p class="note">{{ a.people_help }}</p>
+  </div>
+  {# На телефоне строки таблицы становятся сеткой, и без role браузер перестал бы считать её таблицей #}
+  <table class="sheet" role="table" aria-label="{{ a.people }}">
+    <thead role="rowgroup"><tr role="row">{% for name in ('№', a.name, a.phone, a.seats, a.pay_col) %}<th scope="col" role="columnheader">{{ name }}</th>{% endfor %}<td class="tick"></td></tr></thead>
+    <tbody role="rowgroup">
+      {% for item in people %}
+      <tr role="row">
+        <td role="cell">{{ loop.index }}</td>
+        <th scope="row" role="rowheader">{{ item.name }} <small>{{ [a.first if item.first_time, t.st.new if item.status == 'new']|select|join(' · ') }}</small></th>
+        <td role="cell"><a href="tel:{{ item.phone|dial }}">{{ item.phone|phone }}</a></td>
+        <td role="cell">{{ item.seats }}</td>
+        <td role="cell">{% if item.paid %}{{ a.paid }}{% elif trip.price %}{{ a.owes.format(sum=(trip.price * item.seats)|money) }}{% endif %}</td>
+        <td class="tick"><i></i></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted empty">{{ a.people_none }}</p>
+{% endif %}
+{% endblock %}

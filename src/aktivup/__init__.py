@@ -8,7 +8,7 @@ from pathlib import Path
 from flask import Flask, abort, current_app, g, render_template, request, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from . import cli, db, i18n, links, store
+from . import cli, db, i18n, images, links, store
 from .views import admin, events, health, public
 
 # только свои файлы; {nonce} пропускает <style> с ключом этой страницы
@@ -124,6 +124,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.jinja_env.filters.update(
         money=i18n.money,
         phone=i18n.phone,
+        dial=lambda number: f"+{i18n.digits(number)}",
         dates=lambda trip: i18n.dates(trip, g.lang),
         years=i18n.years,
         years_of=lambda trips: i18n.years(*trips),
@@ -138,6 +139,14 @@ def create_app(config: dict | None = None) -> Flask:
         preview=links.preview,
         linked=links.linked,
     )
+
+    # пишем рядом с полем для фото: в горах обидно узнать об этом после долгой отправки
+    together = app.config["MAX_CONTENT_LENGTH"] // 1024**2
+    app.jinja_env.globals["photo_limits"] = {
+        "n": images.MAX_PHOTOS,
+        "mb": together,
+        "one": min(images.MAX_PHOTO_MB, together),
+    }
 
     @app.after_request
     def headers(response):

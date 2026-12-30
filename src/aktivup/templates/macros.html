@@ -22,9 +22,21 @@
 {% endmacro %}
 
 {% macro field(name, label, value='', type='text', error='') %}
+{% set hints = ['e-' ~ name if error, kwargs.pop('aria-describedby', '')]|select|join(' ') %}
 <div class="field">
   <label for="f-{{ name }}">{{ label }}</label>
-  <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"{% if error %} aria-invalid="true" aria-describedby="e-{{ name }}" autofocus{% endif %}{{ kwargs|xmlattr }}>
+  <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"{% if hints %} aria-describedby="{{ hints }}"{% endif %}{% if error %} aria-invalid="true" autofocus{% endif %}{{ kwargs|xmlattr }}>
+  {% if error %}<p class="error" id="e-{{ name }}">{{ error }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{# Поле для фото. Скрипт уменьшает их до отправки, поэтому предел в мегабайтах важен только без него #}
+{% macro photo_field(t, name, label, error='', many=false) %}
+{% set most, heavy = t.adm.limit_many.format(**photo_limits), t.adm.limit_mb.format(mb=photo_limits.mb if many else photo_limits.one) %}
+<div class="field">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input id="f-{{ name }}" name="{{ name }}" type="file" accept="image/*" aria-describedby="h-{{ name }}{% if error %} e-{{ name }}{% endif %}"{% if error %} aria-invalid="true" autofocus{% endif %}{% if many %} multiple required{% endif %} data-photos="{{ photo_limits.n }}" data-many="{{ most }}" data-mb="{{ photo_limits.mb if many else photo_limits.one }}" data-heavy="{{ heavy }}" data-shrinking="{{ t.adm.shrinking }}" data-sending="{{ t.adm.sending }}">
+  <p class="note" id="h-{{ name }}">{% if many %}{{ most }} {% endif %}<span data-nojs>{{ heavy }}</span></p>
   {% if error %}<p class="error" id="e-{{ name }}">{{ error }}</p>{% endif %}
 </div>
 {% endmacro %}
@@ -61,11 +73,7 @@
 {% endfor %}
 <div class="actions">
   {% if v.image %}<img class="thumb" {{ v.image|photo('96px') }} alt="">{% endif %}
-  <div class="field">
-    <label for="f-image">{{ t.ev.photo }}</label>
-    <input id="f-image" name="image" type="file" accept="image/*"{% if errors.image %} aria-invalid="true" aria-describedby="e-image" autofocus{% endif %}>
-    {% if errors.image %}<p class="error" id="e-image">{{ errors.image }}</p>{% endif %}
-  </div>
+  {{ photo_field(t, 'image', t.ev.photo, errors.image) }}
   {% if v.image %}<label class="check"><input type="checkbox" name="no_image" value="1">{{ n.no_image }}</label>{% endif %}
 </div>
 {% endmacro %}

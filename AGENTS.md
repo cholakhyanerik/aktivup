@@ -57,6 +57,7 @@ browser ── Cloudflare ─┬ waitress ────────┬─ Flask a
                                       ├─ db.py             SQLite connection, atomic, migrate
                                       ├─ durable.py        the same for the database in Cloudflare
                                       ├─ links.py          WhatsApp, Instagram, Google Calendar, .ics
+                                      ├─ letters.py        emails to the club about requests, only in Cloudflare
                                       ├─ peaks.py          draws the picture of peaks from the trips
                                       ├─ i18n.py           languages, dates, plurals, phones
                                       ├─ images.py         checks and shrinks uploaded photos
@@ -66,9 +67,9 @@ browser ── Cloudflare ─┬ waitress ────────┬─ Flask a
 - Views read the request and render. Rules live in `store.py`, SQL in `store.py` and `db.py` only.
 - `templates/` is Jinja, `static/` has one stylesheet and one script, `locales/*.json` has all texts.
 - `instance/` (database, uploads, secret key) is created on the first run and never goes to git.
-- Two ways to run the same code: waitress on a computer, one Durable Object in Cloudflare (`worker/`). Everything must work in both.
+- Two ways to run the same code: waitress on a computer, one Durable Object in Cloudflare (`worker/`). Everything must work in both, only letters need Cloudflare.
 - One process, nothing important in its memory: in Cloudflare it falls asleep without visitors.
-- The site never sends messages by itself. It prepares text, a person sends it in WhatsApp or Instagram.
+- The site never writes to visitors by itself. It prepares text, a person sends it in WhatsApp or Instagram. Only the club gets emails, without names and phones.
 
 ## Where the details are
 
@@ -77,8 +78,8 @@ Path rules load by themselves in Claude Code and Antigravity. In Gemini CLI open
 | Rules file (`.claude/rules/`, `.agents/rules/`) | Open it before you change |
 |---|---|
 | `python.md` | any Python file |
-| `data.md` | `store.py`, `db.py`, `durable.py`, `bucket.py`, `limits.py`, `schema.sql` |
-| `security.md` | `worker/`, `views/`, `__init__.py`, `forms.py`, `limits.py`, `images.py`, `bucket.py` |
+| `data.md` | `store.py`, `db.py`, `durable.py`, `bucket.py`, `letters.py`, `limits.py`, `schema.sql` |
+| `security.md` | `worker/`, `views/`, `__init__.py`, `forms.py`, `limits.py`, `images.py`, `bucket.py`, `letters.py` |
 | `frontend.md` | `templates/`, `static/` |
 | `texts.md` | `locales/`, `i18n.py`, `links.py` |
 | `tests.md` | `tests/` |

@@ -7,7 +7,7 @@
   <form method="post" enctype="multipart/form-data">
     {{ csrf_field(csrf) }}
     <div class="grid">
-      {% for code in langs %}{{ field('name_' ~ code, a.name_l ~ ' ' ~ a.langs[code], v['name_' ~ code], required=(code == 'hy'), maxlength=80) }}{% endfor %}
+      {% for code in langs %}{{ field('name_' ~ code, a.name_l ~ ' ' ~ a.langs[code], v['name_' ~ code], required=true if code == 'hy' else none, maxlength=80) }}{% endfor %}
       {{ field('date_from', a.starts, v.date_from, 'date', errors.date_from) }}
       {{ field('date_to', a.ends, v.date_to, 'date') }}
       <div class="field"><label for="f-kind">{{ a.kind }}</label><select id="f-kind" name="kind">{% for kind in kinds %}<option value="{{ kind }}"{% if kind == v.kind %} selected{% endif %}>{{ t.kind[kind] }}</option>{% endfor %}</select></div>
@@ -26,7 +26,7 @@
     <div class="field"><label for="f-pack">{{ t.adm.pack }}</label><textarea id="f-pack" name="pack" rows="4" maxlength="1000" aria-describedby="h-pack">{{ v.pack }}</textarea><p class="note" id="h-pack">{{ t.adm.pack_help.format(usual=(t['items'].values()|list)[:-1]|join(', ')|lower) }}</p></div>
     <div class="actions">
       {% if v.image %}<img class="thumb" {{ v.image|photo('96px') }} alt="">{% endif %}
-      <div class="field"><label for="f-image">{{ a.image }}</label><input id="f-image" name="image" type="file" accept="image/*"></div>
+      {{ photo_field(t, 'image', a.image) }}
       <label class="check"><input type="checkbox" name="hidden" value="1"{% if v.hidden %} checked{% endif %}>{{ a.hide }}</label>
     </div>
     <div class="actions">

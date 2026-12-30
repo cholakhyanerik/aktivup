@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS helpers (
     id         INTEGER PRIMARY KEY,
     name       TEXT NOT NULL,
-    code_hash  TEXT UNIQUE                        -- NULL: доступ закрыт
+    code_hash  TEXT UNIQUE,                       -- NULL: доступ закрыт
+    last_login TEXT                               -- день последнего входа, NULL: ещё не было
 );
 
 CREATE TABLE IF NOT EXISTS trips (
@@ -75,6 +76,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     status     TEXT NOT NULL CHECK (status IN ('new', 'ok', 'wait', 'off')),
     paid       INTEGER NOT NULL DEFAULT 0,
     channel    TEXT NOT NULL DEFAULT '',          -- wa, ig или пусто, если добавил клуб
+    told       INTEGER NOT NULL DEFAULT 1,        -- 0: клуб ещё не получил письмо, см. letters.py
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 

@@ -14,7 +14,7 @@ from datetime import time as clock
 from urllib.parse import urlsplit
 
 import js
-from pyodide.ffi import JsException
+from pyodide.ffi import JsException, create_proxy
 from workers import (
     Blob,
     DurableObject,
@@ -29,16 +29,17 @@ from workers import (
 from aktivup import HEADERS, YEAR, create_app, store
 from aktivup.bucket import Photos
 from aktivup.durable import Database
-from aktivup.images import FILE
+from aktivup.images import FILE, MAX_PHOTOS
+from aktivup.letters import Letters
 from aktivup.views import admin, events
 
 PASSWORD_HASH = re.compile(r"scrypt:\d+:\d+:\d+\$\w+\$[0-9a-f]{128}")  # так его пишет werkzeug
 # Форма лежит в памяти целиком, а всей памяти 128 МБ
 MAX_FORM = 64 * 1024  # без фото: в таких формах только имя, телефон или пароль
 MAX_UPLOAD = 25 * 1024 * 1024  # с фото, от клуба и помощников. Одно фото Images берёт до 20 МБ
-MAX_PHOTOS = 30  # в одной форме: бесплатно Images делает 5000 фото в месяц, и украденный код съел бы их все
 MAX_READING = 32 * 1024 * 1024  # все фото, которые приходят одновременно
 PATIENCE = 15  # секунд: столько ждём маленькую форму, ненужную форму или очередь за другим фото
+HOUR = 3600 * 1000  # миллисекунд: через столько повторяем то, что не удалось
 SLOW = 300  # секунд на форму с фото: в горах связь медленная, но пропавший телефон не должен мешать другим
 TOO_BIG = b"", {"CONTENT_LENGTH": str(MAX_UPLOAD + 1)}, []  # Flask увидит размер и ответит 413
 
@@ -96,6 +97,7 @@ class Site(DurableObject):
         )
         self.photos = Photos(self.app, env.PHOTOS, self.shrink, JsException)
         self.app.config["PHOTOS"] = self.photos
+        self.app.config["LETTERS"] = self.letters = Letters(self.app, self.send, (JsException, TimeoutError))
         self.reading = 0  # сколько байт форм с фото сейчас в памяти
         self.scheduled = False
         self.set_password(env.AKTIVUP_PASSWORD_HASH)
@@ -119,6 +121,24 @@ class Site(DurableObject):
         answer = await picture.output({"format": "image/jpeg", "quality": quality})
         return await answer.response().bytes()
 
+    async def send(self, address: str, subject: str, text: str) -> None:
+        post = import_from_javascript("aktivup/send.mjs")
+        await asyncio.wait_for(post.send(self.env.AKTIVUP_SENDER, address, subject, text), PATIENCE)
+
+    async def write_to_club(self, urgent: bool = False) -> None:
+        """Письма о заявках. Не ушли: попробуем через час, даже если на сайт никто не зайдёт."""
+        if not await self.letters.deliver(urgent=urgent):
+            soon = int(time.time() * 1000) + HOUR
+            if (await self.ctx.storage.getAlarm() or soon + 1) > soon:
+                await self.ctx.storage.setAlarm(soon)
+
+    def later(self, work) -> None:
+        """Доделать после ответа. Саму корутину waitUntil здесь не берёт: она пропадает вместе с вызовом."""
+        task = asyncio.ensure_future(work)
+        proxy = create_proxy(task)
+        task.add_done_callback(lambda _: proxy.destroy())
+        self.ctx.waitUntil(proxy)
+
     # ---------- запросы ----------
     async def fetch(self, request):
         await self.schedule()
@@ -129,6 +149,12 @@ class Site(DurableObject):
         address = {"REMOTE_ADDR": request.headers.get("CF-Connecting-IP") or ""}
         response = wsgi.process_request(prepared(self.app, changes | address), request, self.env, body)
         await self.photos.settle(photos)
+        if request.method == "POST":
+            # 303: клуб вошёл, и адрес сохранён. Он сразу увидит, ушло ли пробное письмо
+            if urlsplit(request.url).path == "/admin/settings/mail" and response.status == 303:
+                await self.write_to_club(urgent=True)
+            else:
+                self.later(self.write_to_club())  # посетитель письма не ждёт
         return response
 
     async def read(self, request) -> tuple[bytes, dict[str, str], list[str]]:
@@ -206,9 +232,11 @@ class Site(DurableObject):
             with self.app.app_context():
                 store.forget_old()
             await self.photos.tidy()
+            if not await self.letters.deliver(urgent=True):
+                again = min(again, int(time.time() * 1000) + HOUR)
         except Exception:  # сам Cloudflare повторит только шесть раз, а потом забудет про будильник
             self.app.logger.exception("Ежедневная уборка не удалась, повторим через час")
-            again = int((time.time() + 3600) * 1000)
+            again = int(time.time() * 1000) + HOUR
         await self.ctx.storage.setAlarm(again)
 
     # ---------- возврат базы ----------

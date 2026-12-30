@@ -4,7 +4,7 @@ from datetime import timedelta
 import pytest
 from conftest import BEFORE_0_19, fill, photos, picture
 
-from aktivup import create_app, i18n, store
+from aktivup import create_app, db, i18n, store
 
 
 @pytest.fixture
@@ -60,8 +60,9 @@ def test_helper_sees_no_personal_data(app, helper, visitor, event):
     trip_id = added(app)[0]["id"]
     visitor.post("/book", {"trip": trip_id, "name": "Secret Name", "phone": "094112233", "seats": "2"})
     page = helper.html("/events/") + helper.html(f"/events/{trip_id}")
-    assert "Secret" not in page and "112" not in page
-    assert "13" in page, "число свободных мест видно"
+    # номер целиком и без пробелов: короткий кусок бывает и в случайном номере похода
+    assert "Secret" not in page and "94112233" not in page.replace("\u00a0", "")
+    assert "13 տեղ" in page, "число свободных мест видно"
 
 
 def test_helper_changes_only_own_events(app, helper, make_helper, event):
@@ -188,3 +189,22 @@ def test_names_deleted_by_an_old_version_leave_the_file(tmp_path):
     assert b"Old Name" in file.read_bytes()
     create_app({"TESTING": True, "DATA_DIR": tmp_path})
     assert b"Old Name" not in file.read_bytes()
+
+
+def test_club_sees_when_a_helper_was_here(club, make_helper):
+    a = i18n.texts("hy")["adm"]
+    page = club.post("/admin/helpers", {"name": "Gor"}).get_data(as_text=True)
+    assert a["h_never"] in page
+    today = i18n.full_date(store.today().isoformat(), "hy")
+    assert a["h_seen"].format(day=today) not in page
+    make_helper("Lilit")
+    page = club.html("/admin/helpers")
+    assert page.count(a["h_seen"].format(day=today)) == page.count(a["h_never"]) == 1
+
+
+def test_old_helper_is_not_called_a_stranger(app, club, helper, event):
+    """До 0.20.0 день входа не записывался."""
+    helper.post("/events/new", event)
+    with app.app_context():
+        db.get().execute("UPDATE helpers SET last_login = NULL")
+    assert i18n.texts("hy")["adm"]["h_never"] not in club.html("/admin/helpers")

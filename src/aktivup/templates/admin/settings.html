@@ -13,6 +13,17 @@
   <div class="actions"><button class="btn">{{ a.save }}</button></div>
 </form>
 
+{% if letters %}
+<form class="card" method="post" action="{{ url_for('admin.mail') }}">
+  {{ csrf_field(csrf) }}
+  <h2>{{ t.mail.title }}</h2>
+  {{ field('mail', t.mail.label, wrong or club.mail, 'email', t.mail.bad if wrong, maxlength=254, autocomplete='email', **{'aria-describedby': 's-mail h-mail'}) }}
+  {% if not wrong %}<p id="s-mail" class="{{ 'error' if stuck else 'note' }}">{% if stuck %}{{ t.mail.failed }}{% elif club.mail %}{{ t.mail.works.format(mail=club.mail) }}{% endif %}</p>{% endif %}
+  <p class="note" id="h-mail">{{ t.mail.help }}</p>
+  <div class="actions"><button class="btn">{{ a.save }}</button></div>
+</form>
+{% endif %}
+
 {# Отдельная форма: удаление нельзя отменить, поэтому обычное сохранение настроек его не запускает #}
 <form class="card" method="post" action="{{ url_for('admin.keep') }}">
   {{ csrf_field(csrf) }}

@@ -1,8 +1,22 @@
 """Управление для клуба: заявки, походы, новости, фото, настройки."""
 
+import re
 from functools import wraps
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    flash,
+    g,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash
 
 from .. import forms, i18n, images, limits, links, store
@@ -10,6 +24,7 @@ from .. import forms, i18n, images, limits, links, store
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 STATUSES = ("new", "ok", "wait", "off")
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", re.ASCII)
 
 
 def signed_in() -> bool:
@@ -74,9 +89,15 @@ def bookings():
             item["reply"] = links.whatsapp(item["phone"], text)
         groups.append({"trip": trip, "items": items, "next": store.next_in_queue(trip, items)})
     choices = [trip for trip in everything if not trip["past"]]
-    return render_template(
-        "admin/bookings.html", groups=groups, trips=choices, fresh=not everything, statuses=STATUSES
+    page = render_template(
+        "admin/bookings.html",
+        groups=groups,
+        trips=choices,
+        fresh=not everything,
+        statuses=STATUSES,
+        stuck=store.mail_stuck(),
     )
+    return private(make_response(page))
 
 
 @bp.post("/bookings")
@@ -105,6 +126,9 @@ def change_booking(row_id):
     status = request.form.get("status", item["status"])
     if status not in STATUSES:
         abort(404)
+    if request.form.get("was", item["status"]) != item["status"]:
+        # пока страница была открыта, человек отменил заявку: прежний статус вернул бы её
+        return done(".bookings", "changed", _anchor=f"b{row_id}")
     try:
         store.set_status(row_id, status)
     except store.NotEnoughSeats:
@@ -165,6 +189,30 @@ def delete_trip(trip_id):
         return done(".trip", "hasbook", trip_id=trip_id)
     images.remove(store.unused(image))
     return done(".trips", "deleted")
+
+
+@bp.get("/trips/<trip_id>/people")
+@club_only
+def people(trip_id):
+    """Список участников, чтобы напечатать его или проверить людей у автобуса."""
+    trip = store.trip(trip_id) or abort(404)
+    page = render_template("admin/people.html", trip=trip, people=store.participants(trip_id))
+    return private(make_response(page))
+
+
+@bp.get("/trips/<trip_id>/people/table")  # не .csv в конце: такие адреса Cloudflare кладёт в общий кэш
+@club_only
+def people_table(trip_id):
+    trip = store.trip(trip_id) or abort(404)
+    file = Response(links.table(store.participants(trip_id), g.lang), mimetype="text/csv")
+    file.headers["Content-Disposition"] = f'attachment; filename="aktivup-{trip["date_from"] or trip_id}.csv"'
+    return private(file)
+
+
+def private(response: Response) -> Response:
+    """Имена и телефоны не должны оставаться ни в браузере, ни по пути к нему."""
+    response.cache_control.no_store = True
+    return response
 
 
 def trip_form(current, values, errors=None):
@@ -257,9 +305,10 @@ def show_code(name: str, code: str):
 def photos():
     if request.method == "GET":
         return render_template("admin/photos.html", photos=store.photos())
-    for file in request.files.getlist("photos"):
-        if not file.filename:
-            continue
+    files = [file for file in request.files.getlist("photos") if file.filename]
+    if len(files) > images.MAX_PHOTOS:
+        abort(413)
+    for file in files:
         try:
             store.add_photo(images.save(file))
         except images.BadImage:
@@ -276,6 +325,8 @@ def change_photo(row_id):
         return done(".photos", "deleted")
     if action == "first":
         store.make_first(row_id)
+    if action == "second":
+        store.make_second(row_id)
     captions = {
         f"caption_{lang}": request.form.get(f"caption_{lang}", "").strip()[:80] for lang in i18n.LANGS
     }
@@ -288,7 +339,7 @@ def change_photo(row_id):
 @club_only
 def settings():
     if request.method == "GET":
-        return render_template("admin/settings.html", period=store.KEEP_DAYS, days=store.keep_days())
+        return settings_form()
     if len(phone := i18n.digits(request.form.get("whatsapp", ""))) >= 10:
         store.set_setting("whatsapp", phone)
     # принимаем и ник, и @ник, и ссылку на профиль
@@ -297,6 +348,32 @@ def settings():
         store.set_setting("instagram", name[:60])
     store.set_setting("payment", request.form.get("payment", "").strip()[:400])
     return done(".settings")
+
+
+@bp.route("/settings/mail", methods=["GET", "POST"])  # GET: со страницы с ошибкой сменили язык
+@club_only
+def mail():
+    """Куда писать о заявках. Пустое поле: никуда."""
+    address = forms.text("mail", 254)
+    if address and not EMAIL.fullmatch(address):
+        return settings_form(wrong=address), 422
+    if request.method == "POST":
+        limits.check("mail", 10, 3600)  # на каждый новый адрес уходит письмо
+        store.set_mail(address, url_for(".bookings", _external=True), g.lang)
+        flash(g.t["adm"]["saved"])
+    return redirect(url_for(".settings", _anchor="f-mail"), 303)
+
+
+def settings_form(wrong: str = "") -> str:
+    """wrong: адрес почты, который не подошёл. Остаётся в поле, чтобы его исправить."""
+    return render_template(
+        "admin/settings.html",
+        period=store.KEEP_DAYS,
+        days=store.keep_days(),
+        letters="LETTERS" in current_app.config,
+        stuck=store.mail_stuck(),
+        wrong=wrong,
+    )
 
 
 @bp.post("/settings/keep")

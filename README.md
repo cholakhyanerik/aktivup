@@ -4,7 +4,7 @@ Website of the Aktiv Up hiking club in Armenian, Russian and English.
 The club approved it, the launch is being prepared.
 
 - Visitors: trips, booking through WhatsApp or Instagram, calendar, news, gallery.
-- Club: bookings, seats, queue, trips, news, photos, helpers.
+- Club: bookings, seats, queue, list of participants, trips, news, photos, helpers. An email about every new request.
 - Helpers: a simple page to add events and news.
 
 Built with Python 3.15, uv, Flask, Jinja and SQLite. Works without JavaScript.
@@ -52,8 +52,10 @@ Notes:
 3. The visitor sends the prepared message to the club.
 4. The club confirms the request and marks the payment.
 5. A seat becomes free: the club sees "Give the seat" next to the first person in the queue.
+6. Before the trip the club prints the list of participants or takes it as a table (CSV).
 
-The site does not send messages by itself and does not take card payments.
+- The club gets an email about new requests and cancellations, also when step 3 did not happen. The address is in Admin → Settings. Letters have no names or phones and go out only in Cloudflare.
+- The site never writes to visitors by itself and does not take card payments.
 
 ## Settings
 

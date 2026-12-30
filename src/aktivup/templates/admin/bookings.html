@@ -2,14 +2,16 @@
 {% extends 'admin/base.html' %}
 {% block pane %}
 {% set a = t.adm %}
+{% if stuck %}<p class="flash warn">{{ t.mail.stuck.format(mail=club.mail) }} <a href="{{ url_for('admin.settings', _anchor='f-mail') }}">{{ a.settings }}</a></p>{% endif %}
 {% for group in groups %}
 {% set trip = group.trip %}
 <section class="card">
   <h2>{{ trip|tr('name') }}</h2>
   <p class="muted">{{ trip|dates }}{% if trip.date_from %} {{ trip|years }}{% endif %}. {{ a.summary.format(taken=trip.taken, cap=trip.capacity if trip.capacity is not none else '?', wait=trip.waiting, paid=((trip.price or 0) * trip.paid_seats)|money) }}{% if trip.held %}, {{ a.held.format(n=trip.held) }}{% endif %}</p>
+  {% if trip.booked %}<p class="actions"><a class="btn small outline" href="{{ url_for('admin.people', trip_id=trip.id) }}">{{ a.people }}</a></p>{% endif %}
   {% if group.next %}
   <form class="flash" method="post" action="{{ url_for('admin.change_booking', row_id=group.next.id) }}">
-    {{ csrf_field(csrf) }}<input type="hidden" name="status" value="ok">
+    {{ csrf_field(csrf) }}<input type="hidden" name="status" value="ok"><input type="hidden" name="was" value="wait">
     {{ a.next.format(name=group.next.name, n=group.next.seats) }} <button class="btn small">{{ a.give }}</button>
   </form>
   {% endif %}
@@ -19,7 +21,7 @@
       <div class="who">{% if item.phone %}<b>{{ item.name }}</b>{% else %}<span class="muted">{{ t.erased }}</span>{% endif %}<small>{% if item.phone %}{{ item.phone|phone }} · {% endif %}{{ item.code }}{% if item.first_time %} · {{ a.first }}{% endif %}{% if item.channel %} · {{ 'Instagram' if item.channel == 'ig' else 'WhatsApp' }}{% endif %}</small></div>
       <b class="count">{{ item.seats }}</b>
       <form method="post" action="{{ url_for('admin.change_booking', row_id=item.id) }}">
-        {{ csrf_field(csrf) }}<input type="hidden" name="row" value="1">
+        {{ csrf_field(csrf) }}<input type="hidden" name="row" value="1"><input type="hidden" name="was" value="{{ item.status }}">
         <select name="status" aria-label="{{ t.status }}" data-submit>{% for status in statuses if item.phone or status != 'wait' %}<option value="{{ status }}"{% if status == item.status %} selected{% endif %}>{{ t.st[status] }}</option>{% endfor %}</select>
         <label class="check"><input type="checkbox" name="paid" value="1" data-submit{% if item.paid %} checked{% endif %}>{{ a.paid }}</label>
         <button class="btn small outline" data-nojs>{{ a.save }}</button>

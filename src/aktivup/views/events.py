@@ -54,6 +54,7 @@ def login():
         limits.check("login", 10, 900)
         if helper := store.helper_by_code(request.form.get("code", "")):
             session["helper"] = [helper["id"], mark(helper)]
+            store.helper_came(helper["id"])
             return redirect(url_for(".index"), 303)
         flash(g.t["ev"]["bad"])
     return render_template("events/login.html")

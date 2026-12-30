@@ -136,7 +136,8 @@ def my_request(token):
 @bp.post("/request/<token>/cancel")
 def cancel(token):
     item = store.booking_by_token(token) or abort(404)
-    store.set_status(item["id"], "off")
+    if item["status"] != "off":  # второе нажатие клубу не новость
+        store.set_status(item["id"], "off", told=False)
     return redirect(url_for(".my_request", token=token), 303)
 
 

@@ -10,7 +10,7 @@ from flask import Flask, current_app, g
 from . import durable
 
 HERE = Path(__file__).parent
-VERSION = 6  # номер нынешней схемы, см. migrate()
+VERSION = 7  # номер нынешней схемы, см. migrate()
 # Новый сайт пустой: походы, фото и новости клуб добавляет сам. Без контактов не работали бы кнопки чатов
 CONTACTS = {"whatsapp": "37494807615", "instagram": "aktivup_hiking_club", "payment": ""}
 
@@ -144,6 +144,8 @@ def upgrade(conn: Connection) -> None:
     if old < 6:
         conn.atomic(partial(hide_secrets, conn))
         conn.compact()  # здесь же из файла уходят имена, которые прошлые версии стёрли не до конца
+    if old < 7:
+        conn.atomic(partial(add_letters, conn))
 
 
 def upgrade_trips(conn: File) -> None:
@@ -177,6 +179,16 @@ def hide_secrets(conn: Connection) -> None:
             update(conn, "bookings", row["id"], {"token_hash": digest(row["token_hash"])})
         for row in conn.execute("SELECT id, code_hash FROM helpers WHERE code_hash IS NOT NULL").fetchall():
             update(conn, "helpers", row["id"], {"code_hash": slow_digest(row["code_hash"])})
+
+
+def add_letters(conn: Connection) -> None:
+    """Письма о заявках и последний вход помощника. О заявках, которые уже есть, писать не надо."""
+    for table, column, kind in (
+        ("bookings", "told", "INTEGER NOT NULL DEFAULT 1"),
+        ("helpers", "last_login", "TEXT"),
+    ):
+        if column not in {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
 
 def drop_samples(conn: File) -> None:

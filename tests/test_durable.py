@@ -89,6 +89,7 @@ def test_every_page_opens(visitor, club, helper, lang):
     pages = {
         visitor: "/ /hikes /trip/elbrus /book /news /gallery /calendar.ics /trip/elbrus.ics /healthz",
         club: "/admin/ /admin/trips /admin/trips/new /admin/trips/elbrus /admin/news /admin/news/new"
+        " /admin/trips/elbrus/people /admin/trips/elbrus/people/table"
         " /admin/helpers /admin/photos /admin/settings",
         helper: "/events/ /events/new /events/news/new",
     }
@@ -185,3 +186,5 @@ def test_worker_settings_are_safe():
     assert config["observability"] == {"enabled": False}, "в журнал попали бы личные ссылки /request/…"
     assert config["secrets"]["required"] == ["AKTIVUP_SECRET_KEY", "AKTIVUP_PASSWORD_HASH"]
     assert not set(config["vars"]) & set(config["secrets"]["required"])
+    [mail] = config["send_email"]
+    assert mail["allowed_sender_addresses"] == [config["vars"]["AKTIVUP_SENDER"]]

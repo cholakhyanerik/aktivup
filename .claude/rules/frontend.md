@@ -26,9 +26,12 @@ paths: "src/aktivup/templates/**, src/aktivup/static/**"
 - The site starts empty: every list needs a text for "nothing yet". `test_empty.py` opens such pages.
 - The picture of peaks is an `<svg>` drawn by `peaks.py` from the trips with the mark `peak`, a height and a date. After a change look at 1, 4 and 9 mountains with long names, at 360 and 1280 px.
 - The home page shows the first two photos of the gallery, whatever the club uploads. Check `.hero::after` with a white photo at 360, 768 and 1280 px: the text must stay readable (contrast 4.5).
+- Every field for photos is `photo_field` from `macros.html`: the limit stands next to it and `site.js` makes the photos smaller (2000 px) before they are sent. What the browser cannot open, like HEIC in Chrome, goes as it is, the server makes it smaller anyway.
+- `@media print` turns the colours around for every page. The list of participants must fit on one page of A4 with 45 people: check it with `page.pdf()`.
 
 **Pitfalls**
 
+- `field(..., required=false)` writes `required="False"`, and for a browser that means required. Give `none` instead: `required=true if ... else none`. The same for every attribute without a value.
 - Arrow keys change a closed `<select>` at every step, so `data-submit` sends the form only when the person leaves the list. What the list shows and what is sent must never differ: on `/book` that would be a request for another trip. Test it with two presses, not one.
 - `t.copy`, `t.items`, `t.get`, `t.keys`, `t.values`, `t.pop`, `t.update` in Jinja return dict methods, not texts. Pick another key, like `copy_text`.
 - Read `input.form` before `replaceWith`: a detached input has no form.

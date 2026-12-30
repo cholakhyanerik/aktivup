@@ -150,7 +150,7 @@ def _new_code() -> str:
 
 
 def helpers() -> list[dict]:
-    query = """SELECT id, name, code_hash IS NOT NULL AS active,
+    query = """SELECT id, name, last_login, code_hash IS NOT NULL AS active,
                       (SELECT COUNT(*) FROM trips WHERE author_id = helpers.id) AS events,
                       (SELECT COUNT(*) FROM news WHERE author_id = helpers.id) AS news
                FROM helpers ORDER BY active DESC, name"""
@@ -166,6 +166,10 @@ def helper_by_code(code: str) -> dict | None:
     query = "SELECT id, name, code_hash FROM helpers WHERE code_hash = ?"
     row = db.get().execute(query, (_code_hash(code),)).fetchone()
     return dict(row) if row else None
+
+
+def helper_came(row_id: int) -> None:
+    db.update(db.get(), "helpers", row_id, {"last_login": today().isoformat()})
 
 
 def add_helper(name: str) -> tuple[str, str]:
@@ -214,6 +218,7 @@ def book(trip_id: str, *, name: str, phone: str, seats: int, first_time: bool, c
             "first_time": first_time,
             "status": "wait" if free == 0 else "new",
             "channel": channel,
+            "told": not channel,  # заявку, которую добавил сам клуб, он и так знает
         },
     )
     return booking(row_id)
@@ -246,9 +251,17 @@ def bookings(trip_id: str | None = None) -> list[dict]:
     return [dict(row) for row in db.get().execute(query + " ORDER BY id", args)]
 
 
+def participants(trip_id: str) -> list[dict]:
+    """Кто едет: держит место, и имя ещё не стёрто."""
+    return [item for item in bookings(trip_id) if item["status"] in ACTIVE and item["phone"]]
+
+
 @db.atomic
-def set_status(row_id: int, status: str) -> None:
-    """Меняет статус. Из очереди или отмены в активные переводит, только если хватает мест."""
+def set_status(row_id: int, status: str, *, told: bool = True) -> None:
+    """Меняет статус. Из очереди или отмены в активные переводит, только если хватает мест.
+
+    told=False: это сделал сам посетитель, и клуб об этом ещё не знает.
+    """
     item = booking(row_id)
     if not item["phone"] and (status == "wait" or item["status"] not in ACTIVE):
         return  # данные стёрты, пока страница клуба была открыта: место отдать некому
@@ -256,7 +269,7 @@ def set_status(row_id: int, status: str) -> None:
         free = trip(item["trip_id"])["free"]
         if free is not None and item["seats"] > free:
             raise NotEnoughSeats(free)
-    db.update(db.get(), "bookings", row_id, {"status": status})
+    db.update(db.get(), "bookings", row_id, {"status": status, "told": told})
 
 
 def set_paid(row_id: int, paid: bool) -> None:
@@ -306,6 +319,58 @@ def next_in_queue(current: dict, items: list[dict]) -> dict | None:
     free = current["free"]
     fits = (item for item in items if item["status"] == "wait" and (free is None or item["seats"] <= free))
     return next(fits, None)
+
+
+# ---------- письма клубу ----------
+# told = 0: посетитель записался или отменил заявку, а письмо об этом ещё не ушло. Стёртых не считаем
+UNSENT = "FROM bookings JOIN trips ON trips.id = trip_id WHERE told = 0 AND phone != ''"
+
+
+@db.atomic
+def set_mail(address: str, link: str, lang: str) -> None:
+    """Куда писать о заявках. Пусто: никуда. На новый адрес сначала уйдёт пробное письмо.
+
+    Адрес управления и язык берём у клуба, когда он сохраняет настройку: от посетителя им нельзя верить.
+    """
+    old = settings().get("mail", "")
+    if not old:  # писем раньше не было, и старые заявки клуб уже видел
+        db.get().execute("UPDATE bookings SET told = 1 WHERE told = 0")
+    if address != old:
+        set_setting("mail_hello", address)
+        set_setting("mail_failed", "")
+    for key, value in {"mail": address, "mail_link": link, "mail_lang": lang}.items():
+        set_setting(key, value)
+
+
+def unsent() -> list[dict]:
+    query = f"""SELECT bookings.id, code, seats, status, name_hy, name_ru, name_en, date_from, date_to
+                {UNSENT} ORDER BY bookings.id LIMIT 50"""
+    return [dict(row) for row in db.get().execute(query)]
+
+
+def greeted(address: str) -> None:
+    """Пробное письмо ушло. Если адрес за это время сменили, новому оно ещё нужно."""
+    db.get().execute("UPDATE settings SET value = '' WHERE key = 'mail_hello' AND value = ?", (address,))
+
+
+@db.atomic
+def tell(items: list[dict]) -> None:
+    """Письмо ушло. Если заявку за это время отменили, о ней напишем ещё раз."""
+    for item in items:
+        # по коду, а не по id: id удалённой заявки SQLite отдаёт следующей
+        query = "UPDATE bookings SET told = 1 WHERE code = ? AND status = ?"
+        db.get().execute(query, (item["code"], item["status"]))
+
+
+def mail_result(failed: bool) -> None:
+    """Запоминает, ушло ли последнее письмо: если нет, клуб увидит это в управлении."""
+    if bool(settings().get("mail_failed")) != failed:
+        set_setting("mail_failed", "1" if failed else "")
+
+
+def mail_stuck() -> bool:
+    club = settings()
+    return bool(club.get("mail") and club.get("mail_failed"))
 
 
 # ---------- новости ----------
@@ -406,6 +471,13 @@ def make_first(row_id: int) -> None:
     db.get().execute(
         "UPDATE photos SET position = (SELECT MIN(position) FROM photos) - 1 WHERE id = ?", (row_id,)
     )
+
+
+def make_second(row_id: int) -> None:
+    """Ставит фото сразу после первого. Если это и есть первое, порядок не меняется."""
+    query = """UPDATE photos SET position = (SELECT MIN(position) FROM photos) - IIF(id = ?, 1, 2)
+               WHERE id IN (?, (SELECT id FROM photos ORDER BY position, id LIMIT 1))"""
+    db.get().execute(query, (row_id, row_id))
 
 
 def delete_photo(row_id: int) -> str | None:

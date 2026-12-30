@@ -15,8 +15,10 @@
   // Photos: Images makes them smaller, R2 keeps them
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "aktivup-photos" }],
   "images": { "binding": "IMAGES" },
+  // Letters to the club about new requests. The domain must be turned on in Email Service first
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["site@aktivuphiking.com"] }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Site"] }],
-  "vars": { "AKTIVUP_DEMO": "1", "AKTIVUP_PROXY": "1" },
+  "vars": { "AKTIVUP_DEMO": "1", "AKTIVUP_PROXY": "1", "AKTIVUP_SENDER": "site@aktivuphiking.com" },
   "secrets": { "required": ["AKTIVUP_SECRET_KEY", "AKTIVUP_PASSWORD_HASH"] },
   // Logs keep the address of a page, and /request/<token> opens the request of a visitor
   "observability": { "enabled": false },

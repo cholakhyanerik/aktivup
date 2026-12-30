@@ -23,6 +23,9 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-30: chosen without asking: the club learns about requests by email, not by Telegram. The domain is already in Cloudflare, so there is no bot, no token and no new account, and everyone has a mailbox. Names and phones are not in the letters: the site promises to erase them, and a mailbox does not. Letters also tell about cancellations, a free seat is news too.
+- 2026-12-30: letters work only in Cloudflare. On a computer the setting is not shown: that way of running goes away in AKT-61, SMTP for it would be thrown away with it.
+- 2026-12-30: the CSV has semicolons in Armenian and Russian and commas in English, that is what Excel expects in these languages. Google Sheets understands both.
 - 2026-12-30: chosen without asking: the token of a private link is not random any more, it is counted from the booking code with the key of the site. So the site can show "Your requests" without keeping a link anywhere. The database keeps its hash, so links also outlive a new key. The price: whoever has both the database and the key can count the links, also after the key was changed. And if a deleted booking and a new one ever get the same code (1 in 28 million), they get the same link.
 - 2026-12-30: helper codes stay 12 letters, longer ones are hard to type. With a plain SHA-256 rented video cards would find one from a leaked database in days, so the database keeps `scrypt` of it, counted only at the login.
 - 2026-12-30: measured with random data: `secure_delete` alone left a token in 21 of 868 updated databases and a phone in 9 of 2757 after single deletions, `VACUUM` left none. After the daily deletion of names there was nothing left in 3200 databases, so it has no `VACUUM`.

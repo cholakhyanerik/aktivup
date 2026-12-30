@@ -1,6 +1,6 @@
 ---
 description: "Seats, queue, SQLite and migrations"
-paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/aktivup/bucket.py, src/aktivup/limits.py, src/aktivup/schema.sql"
+paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/aktivup/bucket.py, src/aktivup/letters.py, src/aktivup/limits.py, src/aktivup/schema.sql"
 ---
 # Data
 
@@ -22,6 +22,16 @@ paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 - An empty `phone` means "deleted": pages show the text `erased`, there is nobody to write to, `wait` becomes `off`.
 - The current setting works for all requests, old ones too. A trip date moves the deadline: `forms.good_dates` limits dates, helpers cannot edit a past event with requests.
 - `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. It is not enough when SQLite moves rows between pages: a copy of a row can stay in the empty part of a page. So `conn.compact()` (`VACUUM`) runs after a step of `migrate()` that changes secrets, after `delete_booking()` and in every backup. Not after `forget()`: measured, nothing stays there. A new table or column with personal data must be added to `forget()`.
+
+**Letters to the club**
+
+- `bookings.told` is 0 while the club does not know about a request or a cancellation made by a visitor. `Letters.deliver()` sends everything with 0, then `store.tell()` sets 1, but only if the status is still the one from the letter. A letter may come twice after a crash, never zero times.
+- Everything that changes the status goes through `set_status()`: `told=False` only when a visitor did it.
+- Mark a booking by its `code`, never by its id, when there was an `await` in between: SQLite gives the id of a deleted booking to the next one.
+- `mail_failed` in the settings is what `mail_stuck()` shows to the club. Letters that wait because of the limit are not a failure.
+- A form of the club sends `was`, the status its page showed. If a visitor changed the request since then, nothing is written.
+- `mail_hello` in the settings is the address that still waits for its trial letter. `mail_link` and `mail_lang` are written when the club saves the address: the alarm has no request to take them from.
+- A corrected address gets what the wrong one missed. Turned on after a pause: old requests are not sent.
 
 **News and photo files**
 
@@ -82,7 +92,7 @@ paths: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 - A trip with bookings is never deleted, it is hidden.
 - A new database is empty, only `db.CONTACTS` is written. Never put sample trips or photos into the code: the club fills the site itself. Tests have theirs in `conftest.fill`.
 - `drop_samples()` is the one step of `migrate()` that deletes: the sample trips of versions before 0.13.0, only while the version is below 2. A row must equal the sample in every field (`SAMPLES` are fingerprints) and have no bookings. Never make this looser: one changed field is work of the club.
-- The version is in the table `schema_version`, until 0.17.0 it was in `PRAGMA user_version`. `db.VERSION` is 6 now, the next step takes 7. A new database gets the current version at once and skips all steps.
+- The version is in the table `schema_version`, until 0.17.0 it was in `PRAGMA user_version`. `db.VERSION` is 7 now, the next step takes 8. A new database gets the current version at once and skips all steps.
 - A step runs inside `conn.atomic()` and reads the version and the columns again there: another process may have done it while this one waited.
 - Steps up to 5 are for files only. From 6 on a step must also work in the Durable Object.
 - "Today" is `store.today()`, Yerevan time. Never `date.today()`: the server may be in another time zone.

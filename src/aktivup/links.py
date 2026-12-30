@@ -1,5 +1,7 @@
-"""Ссылки на чаты и календари, тексты сообщений."""
+"""Ссылки на чаты и календари, тексты сообщений и писем, таблица участников."""
 
+import csv
+import io
 import re
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote, urlencode
@@ -94,6 +96,65 @@ def reply_text(item: dict, trip: dict, payment: str, position: int, lang: str) -
         sum=m["m_sum"].format(v=i18n.money(trip["price"] * item["seats"])) if trip["price"] else "",
         pay=pay,
     )
+
+
+# ---------- письма клубу ----------
+def hello_letter(link: str, lang: str) -> tuple[str, str]:
+    m = i18n.texts(lang)["mail"]
+    return m["hello"], m["hello_text"].format(link=link)
+
+
+def _one_line(text: str) -> str:
+    """Название похода пишет и помощник: с новой строки он добавил бы в письмо что-то от имени сайта."""
+    return " ".join("".join(ch if ch.isprintable() else " " for ch in text).split())
+
+
+def letter(items: list[dict], link: str, lang: str) -> tuple[str, str]:
+    """Тема и текст письма о заявках. Имён и телефонов здесь быть не должно, см. letters.py."""
+    m = i18n.texts(lang)["mail"]
+    rows = [
+        m["row"].format(
+            what=m[item["status"]],
+            trip=_one_line(_title(item, lang)),
+            n=item["seats"],
+            code=item["code"],
+            link=f"{link}#b{item['id']}",
+        )
+        for item in items
+    ]
+    subject = m["many"].format(n=len(items)) if len(items) > 1 else rows[0].splitlines()[0]
+    return subject, "\n\n".join([*rows, m["end"]])
+
+
+# ---------- таблица участников ----------
+def _cell(text: str) -> str:
+    """Имя пишет посетитель, а текст, который начинается с этих знаков, Excel выполнил бы как формулу."""
+    return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+
+
+def table(people: list[dict], lang: str) -> str:
+    """CSV для Excel и Google Таблиц. Excel ждёт запятую только в английской версии, иначе точку с запятой.
+
+    Ждёт он разделитель своей страны, а не языка сайта. Поэтому кавычки везде: без них чужой разделитель
+    внутри имени начал бы новую ячейку, и в ней могла бы оказаться формула.
+    """
+    t, file = i18n.texts(lang), io.StringIO()
+    a, yes = t["adm"], t["msg_yes"]
+    rows = csv.writer(file, delimiter="," if lang == "en" else ";", quoting=csv.QUOTE_ALL)
+    rows.writerow([a["name"], a["phone"], a["seats"], a["first"], t["status"], a["paid"], t["msg_code"]])
+    rows.writerows(
+        [
+            _cell(item["name"]),
+            i18n.phone(item["phone"]).replace(i18n.NBSP, " "),  # иначе Excel принял бы номер за число
+            item["seats"],
+            yes if item["first_time"] else "",
+            t["st"][item["status"]],
+            yes if item["paid"] else "",
+            item["code"],
+        ]
+        for item in people
+    )
+    return "\ufeff" + file.getvalue()  # с этой отметкой Excel читает армянский и русский
 
 
 # ---------- календарь ----------

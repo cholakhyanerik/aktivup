@@ -23,7 +23,7 @@
   <div class="field"><label for="f-pack">{{ t.adm.pack }}</label><textarea id="f-pack" name="pack" rows="4" maxlength="1000" aria-describedby="h-pack">{{ v.pack }}</textarea><p class="note" id="h-pack">{{ t.adm.pack_help.format(usual=(t['items'].values()|list)[:-1]|join(', ')|lower) }}</p></div>
   <div class="actions">
     {% if v.image %}<img class="thumb" {{ v.image|photo('96px') }} alt="">{% endif %}
-    <div class="field"><label for="f-image">{{ e.photo }}</label><input id="f-image" name="image" type="file" accept="image/*"></div>
+    {{ photo_field(t, 'image', e.photo) }}
   </div>
   <p class="note">{{ e.note }}</p>
   <div class="actions">
