@@ -26,3 +26,4 @@ python_modules/
 .claude/settings.local.json
 .claude/agent-memory-local/
 CLAUDE.local.md
+node_modules/

@@ -39,6 +39,7 @@ LANGS = ("hy", "ru", "en")
 PUBLIC = ("/", "/hikes", "/trip/{trip}", "/book", "/news", "/gallery", "/calendar.ics", "/healthz")
 CLUB = ("/admin/", "/admin/trips", "/admin/trips/{trip}", "/admin/news", "/admin/helpers", "/admin/photos")
 CLUB += ("/admin/settings", "/admin/trips/{trip}/people", "/admin/trips/{trip}/people/table")
+SITE = "aktivuphiking.com"  # the local Cloudflare takes it from wrangler.jsonc
 MAIL = "club@example.com"  # nothing is sent there, the local Cloudflare writes letters into files
 HELPER = ("/events/", "/events/new", "/events/news/new")
 STRANGE = ("/uploads/" + "a" * 1500 + ".jpg", "/uploads/", "/uploads/../healthz", "/static/none")
@@ -122,6 +123,14 @@ def stop(process: subprocess.Popen) -> None:
     process.wait(20)
 
 
+def wrangler() -> str:
+    """The version from worker/package.json. Without it npx would take the newest one from the internet."""
+    tools = ROOT / "worker" / "node_modules" / ".bin"
+    if not shutil.which("wrangler", path=tools):
+        subprocess.run([shutil.which("npm"), "ci"], cwd=ROOT / "worker", check=True)
+    return shutil.which("wrangler", path=tools)
+
+
 def worker(folder: Path, page: str = "/healthz"):
     """The site with the data from this folder."""
     command = [shutil.which("uv"), "run", "pywrangler", "dev", "--env-file", str(folder / "secrets")]
@@ -179,9 +188,11 @@ def add_trip(club: Browser, name: str, seats: int, **more) -> str:
     day = (date.today() + timedelta(days=30)).isoformat()
     form = {"name_hy": name, "country": "am", "kind": "climb", "date_from": day, "capacity": seats}
     before = set(re.findall(r"/admin/trips/([0-9a-f]{8})", club.ask("/admin/trips")[2]))
-    _, page = club.post("/admin/trips/new", form | more)
-    [trip] = set(re.findall(r"/admin/trips/([0-9a-f]{8})", page)) - before
-    return trip
+    status, page = club.post("/admin/trips/new", form | more)
+    new = set(re.findall(r"/admin/trips/([0-9a-f]{8})", page)) - before
+    if len(new) != 1:
+        raise SystemExit(f"FAIL the trip {name} is not added, the site answers {status}: {page[-300:]}")
+    return new.pop()
 
 
 def book(browser: Browser, trip: str, name: str, seats: int = 1) -> tuple[int, str]:
@@ -277,8 +288,9 @@ def first_day(base: str, password: str, seen: dict):
 
     club.ask("/lang/en")  # letters come in the language of the club
     page = club.post("/admin/settings/mail", {"mail": MAIL})[1]
-    hello = letter(seen["log"], 1)
-    yield f"the club gets a trial letter: {hello[0]}", f"{base}/admin/" in hello[1] and MAIL in page
+    subject, text = letter(seen["log"], 1)
+    known = f"{SITE}/admin/" in text and MAIL in page
+    yield f"the club gets a trial letter with the address of the site: {subject}", known
     early = add_trip(club, "Hatis", 3)
     book(visitor, early, "Tigran")
     subject, text = letter(seen["log"], 2)
@@ -437,6 +449,7 @@ def main() -> int:
     if not shutil.which("npx"):
         print("FAIL Node.js is not installed")
         return 1
+    wrangler()
     password, seen, fine = secrets.token_urlsafe(12), {}, True
     with TemporaryDirectory(ignore_cleanup_errors=True) as name:
         folder = Path(name)

@@ -250,6 +250,11 @@ class Site(DurableObject):
         self.ctx.abort("база возвращается к прежнему моменту")
 
 
+def site(env):
+    """Объект со всем сайтом. Место для него выбирает самый первый вызов: ближе всего Восточная Европа."""
+    return env.SITE.getByName("aktivup", locationHint="eeur")
+
+
 class Keeper(WorkerEntrypoint):
     """Вход для scripts/return_database.py. Из интернета его не открыть, только из этого же аккаунта.
 
@@ -257,10 +262,10 @@ class Keeper(WorkerEntrypoint):
     """
 
     async def return_to(self, moment: int | str) -> str:
-        return await self.env.SITE.getByName("aktivup").return_to(moment)
+        return await site(self.env).return_to(moment)
 
     async def restart(self) -> None:
-        await self.env.SITE.getByName("aktivup").restart()
+        await site(self.env).restart()
 
 
 class Default(WorkerEntrypoint):
@@ -272,7 +277,7 @@ class Default(WorkerEntrypoint):
             return await self.photo(request, path[1:])
         if path.startswith("/static/"):  # то, что есть, Cloudflare уже отдал сам
             return missing()
-        return await self.env.SITE.getByName("aktivup").fetch(request)
+        return await site(self.env).fetch(request)
 
     async def photo(self, request, name: str) -> Response:
         if request.method not in ("GET", "HEAD") or not FILE.fullmatch(name):

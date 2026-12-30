@@ -5,7 +5,7 @@
   "guide": "776030568b2c7711",
   "rules/agent-files.md": "2a0ed81ac02ddf6b",
   "rules/data.md": "65bd16817402d8d0",
-  "rules/deploy.md": "1a003fb8a84e0d64",
+  "rules/deploy.md": "e88fbe653c217e1a",
   "rules/frontend.md": "8e599df942dd54fd",
   "rules/python.md": "7b498167293b6bd9",
   "rules/security.md": "4a2aac6ae379dba8",
@@ -13,5 +13,5 @@
   "rules/texts.md": "1bd3bfa2c6e9e285",
   "skills/check-site/SKILL.md": "eeabe801190b850b",
   "skills/finish-task/SKILL.md": "47fd7e4239c41a8c",
-  "skills/update-deps/SKILL.md": "93f2190248268c7b"
+  "skills/update-deps/SKILL.md": "ef1651eb5c2ec66f"
 }

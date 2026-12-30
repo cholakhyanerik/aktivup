@@ -2,6 +2,21 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.0.0 - 2026-12-30
+
+**The site is open: https://aktivuphiking.com**
+
+### Added
+
+- The site runs in Cloudflare, without a server: empty, in three languages, with https. `www` leads to the main address.
+- The database lives in Eastern Europe, the nearest place to Yerevan that Cloudflare offers.
+
+### Changed
+
+- The line "sample site" is gone, search engines may see the site.
+- A link to the site in a chat is signed with the words of the home page, not with "Home".
+- The version of `wrangler` is fixed in `worker/package.json`.
+
 ## 0.20.0 - 2026-12-30
 
 ### Added

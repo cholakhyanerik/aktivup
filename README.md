@@ -1,7 +1,7 @@
 # aktivup
 
 Website of the Aktiv Up hiking club in Armenian, Russian and English.
-The club approved it, the launch is being prepared.
+Open since 30 December 2026: **https://aktivuphiking.com**
 
 - Visitors: trips, booking through WhatsApp or Instagram, calendar, news, gallery.
 - Club: bookings, seats, queue, list of participants, trips, news, photos, helpers. An email about every new request.
@@ -87,20 +87,20 @@ This is about the site on a computer or a server. For Cloudflare see Server.
 
 ## Server
 
-- Plan: the site moves into Cloudflare Workers, without a server. On a computer all of it already works there, photos too. The next step is the release.
+- The site runs in Cloudflare Workers, without a server. Update it: `uv run --directory worker pywrangler deploy`
 - Try the site as in Cloudflare (needs [Node.js](https://nodejs.org)): copy `worker/.dev.vars.example` to `worker/.dev.vars`, fill it in, then `uv run --directory worker pywrangler dev`
 - Check all of it at once, with temporary data: `uv run python scripts/check_worker.py`
 - Backup in Cloudflare: it keeps every change for 30 days. Return the database to an earlier moment: `uv run python scripts/return_database.py "2026-12-29 18:00"`
-- Ubuntu or Debian: the steps to install and update are in [deploy.md](.claude/rules/deploy.md), section Server.
+- Spare way, Ubuntu or Debian: the steps to install and update are in [deploy.md](.claude/rules/deploy.md), section Server.
 - The site starts after a reboot and restarts when it does not answer.
-- Domain: `aktivuphiking.com`, bought, the site is not there yet. Domain and https: section Cloudflare in the same file. No open ports.
-- Check the published site: `uv run python scripts/check_live.py https://<domain>`
+- Domain of a server and https: section Cloudflare in the same file. No open ports.
+- Check the published site: `uv run python scripts/check_live.py https://aktivuphiking.com`
 
-## Before going public
+## Release
 
-- [ ] https is on and `AKTIVUP_PROXY=1`, `scripts/check_live.py` says OK
+- [x] https is on and `AKTIVUP_PROXY=1`, `scripts/check_live.py` says OK
 - [x] The club agreed
-- [ ] The site is on its domain with a new, empty database, then `AKTIVUP_DEMO=0`
+- [x] The site is on its domain with a new, empty database, `AKTIVUP_DEMO=0`
 - [ ] The club has its password and adds trips, photos and news
 - [x] The club gave the packing list and the words about payment
 - [x] The club chose when names and phones are deleted: 2 days after the trip

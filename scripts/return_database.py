@@ -7,14 +7,13 @@ Everything written after that moment is lost: requests, trips, news, helper code
 stays the current one. Photos are not in the database: those deleted since then do not come back, those
 added since then stay in R2, see .claude/rules/deploy.md.
 
-Needs Node.js and the wrangler login of the owner (`npx wrangler login`). The command starts a tiny Worker
-on this computer that calls Keeper in worker/entry.py. Keeper is not reachable from the internet.
+Needs Node.js and the wrangler login of the owner: `npx wrangler login` in worker/. The command starts
+a tiny Worker on this computer that calls Keeper in worker/entry.py. Nobody reaches Keeper from outside.
 """
 
 import json
 import re
 import secrets
-import shutil
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -24,7 +23,7 @@ from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, build_opener
 
-from check_worker import serving
+from check_worker import serving, wrangler
 
 YEREVAN = timezone(timedelta(hours=4))
 BOOKMARK = re.compile(r"[\w-]{30,}")  # like 0000007b-0000b26e-00001538-0c3e87bb37b3db5cc52eedb93cd3b96b
@@ -65,7 +64,7 @@ def return_to(target: int | str, name: str = "aktivup") -> None:
         (folder / "call.mjs").write_text(CALL % key, encoding="utf-8")
         text = json.dumps(config | {"services": [keeper]})
         (folder / "wrangler.json").write_text(text, encoding="utf-8")
-        with serving([shutil.which("npx"), "--yes", "wrangler", "dev"], folder, folder, "/") as base:
+        with serving([wrangler(), "dev"], folder, folder, "/") as base:
             for _ in range(TRIES):  # the first call may come before the connection; asking twice is harmless
                 done, answer = call(f"{base}/{key}/return_to", target)
                 if done:

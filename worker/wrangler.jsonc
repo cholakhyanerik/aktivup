@@ -18,11 +18,12 @@
   // Letters to the club about new requests. The domain must be turned on in Email Service first
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["site@aktivuphiking.com"] }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Site"] }],
-  "vars": { "AKTIVUP_DEMO": "1", "AKTIVUP_PROXY": "1", "AKTIVUP_SENDER": "site@aktivuphiking.com" },
+  "vars": { "AKTIVUP_DEMO": "0", "AKTIVUP_PROXY": "1", "AKTIVUP_SENDER": "site@aktivuphiking.com" },
   "secrets": { "required": ["AKTIVUP_SECRET_KEY", "AKTIVUP_PASSWORD_HASH"] },
   // Logs keep the address of a page, and /request/<token> opens the request of a visitor
   "observability": { "enabled": false },
-  // Nothing is public until the release (AKT-61)
+  // The only address. www leads to it by a redirect rule of the domain, see deploy.md
+  "routes": [{ "pattern": "aktivuphiking.com", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false
 }

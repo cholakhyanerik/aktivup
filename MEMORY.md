@@ -15,7 +15,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Product
 
-- The club approved the site (the owner said so on 2026-12-28). Demo mode goes off at the launch, not before. The club puts its photos on the site itself, so it also decides about people on them.
+- The club approved the site (the owner said so on 2026-12-28). It is open since 2026-12-30, demo mode is off. The club puts its photos on the site itself, so it also decides about people on them.
 - Bookings go through WhatsApp or Instagram, that is how the club already talks to people.
 - The owner asked for these pages: home, trips with calendar buttons, booking, gallery. Then a separate simple page for people who only add events (`/events`). On 2026-12-29 the club asked for a news blog, filled in the same simple way.
 - Colours come from the logo of the club: black, lime, white.
@@ -23,14 +23,18 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-30: the owner allowed the deploy of the release, and only of the release. Every later deploy needs a new permission.
+- 2026-12-30: measured on the free plan with trial copies, now deleted: a page 0.1 to 0.2 s, 6 to 8 ms of CPU, the login and photos up to 400 ms, ten photos at once 3.7 s. About 3800 requests, none was stopped, although the documentation gives 10 ms. So Workers Paid is not bought. The owner asked to be told when it is needed.
+- 2026-12-30: chosen without asking: the spare way with a server is deleted a week after the release, not with it (AKT-69). If something is wrong with the Worker, there is somewhere to go.
+- 2026-12-30: the first password of the club is in a file in the home folder of the owner, never in the project or in a chat. The secret key is nowhere outside Cloudflare: a new one only signs people out.
 - 2026-12-30: chosen without asking: the club learns about requests by email, not by Telegram. The domain is already in Cloudflare, so there is no bot, no token and no new account, and everyone has a mailbox. Names and phones are not in the letters: the site promises to erase them, and a mailbox does not. Letters also tell about cancellations, a free seat is news too.
-- 2026-12-30: letters work only in Cloudflare. On a computer the setting is not shown: that way of running goes away in AKT-61, SMTP for it would be thrown away with it.
+- 2026-12-30: letters work only in Cloudflare. On a computer the setting is not shown: that way of running goes away in AKT-69, SMTP for it would be thrown away with it.
 - 2026-12-30: the CSV has semicolons in Armenian and Russian and commas in English, that is what Excel expects in these languages. Google Sheets understands both.
 - 2026-12-30: chosen without asking: the token of a private link is not random any more, it is counted from the booking code with the key of the site. So the site can show "Your requests" without keeping a link anywhere. The database keeps its hash, so links also outlive a new key. The price: whoever has both the database and the key can count the links, also after the key was changed. And if a deleted booking and a new one ever get the same code (1 in 28 million), they get the same link.
 - 2026-12-30: helper codes stay 12 letters, longer ones are hard to type. With a plain SHA-256 rented video cards would find one from a leaked database in days, so the database keeps `scrypt` of it, counted only at the login.
 - 2026-12-30: measured with random data: `secure_delete` alone left a token in 21 of 868 updated databases and a phone in 9 of 2757 after single deletions, `VACUUM` left none. After the daily deletion of names there was nothing left in 3200 databases, so it has no `VACUUM`.
 - 2026-12-30: a stolen cookie still works in another browser, as on any site, only nothing can be read out of it. A helper is helped by a new code, everyone at once by a new `AKTIVUP_SECRET_KEY`.
-- 2026-12-30: R2 is not turned on in the Cloudflare account. It is a subscription, so the owner turns it on, not an agent. Until then photos are checked with the local R2.
+- 2026-12-30: the owner turned R2 on. It is a subscription without a monthly price, 10 GB are free.
 - 2026-12-30: photos stay in R2 as planned, not in the database of the Durable Object, although that would be simpler (one place, returned in time together with the rest): every photo would then wait in the one queue of the site.
 - 2026-12-30: chosen without asking: a small copy of 960 px for phones, one size is enough. The return in time is a command for the owner of the account, not a button in `/admin`: it erases every request made since then. The counters against spam moved into the database on a computer too, to have one way instead of two.
 - 2026-12-30: a trial Worker without a public address was in the account for a short time, then deleted. The owner allowed that one command, a deploy needs a permission every time. The return of the database and Images work for real, R2 is still to be tried (AKT-61).
@@ -42,7 +46,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 - 2026-12-29: photos are saved at most 300 KB. The documentation of Meta allows 600 KB for a preview in WhatsApp, several other sources saw only 300 work. A real message was not sent yet, that is in AKT-61.
 - 2026-12-29: "no pictures" in the release includes the two photos of the home page. They were fixed in the template and the club could not change them, so now they are the first two of the gallery. Contacts of the club stay in a new database: without them the buttons do not work. Drawings by type of trip stay for trips without a photo. The owner asked to delete the old samples from the database on his computer too: version 0.14.0 does it at its first start, except samples with requests or changes. Agents may not open `instance/`, the permissions forbid it.
 - 2026-12-29: news live on the helper page `/events`, with the same code: the club already knows it. Every helper can write news, and a post appears at once, like an event. The club did not say who may write or show an example, so this was chosen by analogy.
-- 2026-12-29: the domain is `aktivuphiking.com`, the club chose the name and the owner bought it in Cloudflare. Paid until 2027-12-29, renews by itself, 11.17 USD a year, the owner's data is hidden in WHOIS. It has no DNS records yet: the site is not there until AKT-61.
+- 2026-12-29: the domain is `aktivuphiking.com`, the club chose the name and the owner bought it in Cloudflare. Paid until 2027-12-29, renews by itself, 11.17 USD a year, the owner's data is hidden in WHOIS.
 - 2026-12-29: the trial worked on a computer: Flask in a Durable Object with its SQLite shows the pages, takes a booking and keeps it after a restart. So the plan of 2026-12-28 stays. Workers have Python 3.14 and ours is 3.15: the Worker has its own `pyproject.toml`, the site keeps the system version.
 - 2026-12-28: the site moves into Cloudflare Workers, no server. Cloudflare sells no ordinary server with a disk, and the owner buys nothing elsewhere. Flask runs in Python Workers, one Durable Object keeps SQLite and is one process like now, photos go to R2. Expected price: 5 USD a month (Workers Paid), the free plan gives 10 ms of CPU per request and one page alone takes more. The server files in `deploy/` stay as a spare way until the move works.
 - 2026-12-28: the Cloudflare account is connected to Claude as the connector `claude.ai Cloudflare` (`mcp.cloudflare.com`). The connectors `Cloudflare Developer Platform` and `plugin:cloudflare` are not signed in, do not use them. A session sees a connector only if it was added before the session started.

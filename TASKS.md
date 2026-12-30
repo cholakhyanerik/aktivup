@@ -7,38 +7,43 @@ Board in Jira/Trello style. Rules:
 - P1 blocks version 1.0, P2 should be in it, P3 can wait. The first card that waits for nobody is the next one.
 - A new idea goes into the epic it belongs to. Every session updates and improves the epics.
 - **Delete an epic when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-68**.
+- New ids go on from the last number. Last used: **AKT-69**.
 
-## For version 1.0
+## Now
 
-### AKT-61 · P1 · Release on aktivuphiking.com
+### AKT-61 · P1 · The club starts to use the site
 
-**Goal.** The site is open for everyone, empty, and the club starts to fill it. The code is ready since 0.18.1 and was tried once in the real Cloudflare, except R2.
+**Goal.** The site is open since 1.0.0 (2026-12-30), empty. The club signs in, adds the first trip and gets its letters.
 
-**Waits for** the owner: the permission to deploy, and in one visit to the Cloudflare dashboard:
+**Waits for** the club and the owner:
 
-- R2 turned on (Storage & databases, R2, Overview). It is a subscription without a monthly price: 10 GB are free, the photos of the club take less than 1.
-- Plan Workers Paid, 5 USD a month, if the measurement shows that the free plan is not enough. Probably yes: a page takes 13 to 17 ms on a computer, a password check 54, the free plan gives 10. It also stops the site after 100,000 written rows a day.
+- The owner gives the club its password.
+- The address for letters. The account is on the free plan, there Cloudflare sends letters only to verified addresses: the owner adds the address in Cloudflare, the club presses the link in the letter of Cloudflare, then writes the address in Settings.
+- The logo as a file: header, `icon.svg`, `share.png`. Nothing waits for it.
 
 **To do**
 
-- Create the bucket `aktivup-photos`, without a public address.
-- First launch on a temporary `workers.dev` address (`workers_dev` in `wrangler.jsonc`, off now) in demo mode, without real requests of people. Measure the cold start and the CPU time of the Durable Object (`durableObjectsPeriodicGroups` in the GraphQL API, it comes with a delay). Add, change and delete a photo with the real R2, look at the time for ten photos at once.
-- Before the first launch choose the place of the Durable Object: a `locationHint` for Yerevan. It cannot be changed later.
-- `pywrangler` runs the newest `wrangler` from npm with the login of the owner: fix its version in `worker/package.json` with a lock file, for `scripts/return_database.py` too.
-- Secrets: a new `AKTIVUP_SECRET_KEY` and `AKTIVUP_PASSWORD_HASH`. Decide how errors are seen: Workers Logs are off, because they keep private links.
-- Letters to the club: turn on Email Sending for `aktivuphiking.com` (`wrangler email sending enable`, it adds DNS records) before the first launch, `send_email` in `wrangler.jsonc` needs it. On the free plan the address of the club must also be verified: Cloudflare sends it a link to press. Then the club writes its address in Settings: the trial letter and one about a real request must arrive, not in Spam.
-- Connect the domain: certificate Active, `www` leads to the main address, decide about Request Body Buffering.
-- A new empty database, nothing from the trial moves there. `AKTIVUP_DEMO=0`. The club gets its password.
+- The trial letter and one about a real request came, not into Spam.
 - Send a link to a trip and to a post in WhatsApp and look at the card.
-- The logo as a file, if the club has sent it by then: header, `icon.svg`, `share.png`. The release does not wait for it, the name in letters stays until then.
-- Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `upgrade_trips()`, `hide_secrets()` and `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`. With them the version in `PRAGMA user_version`.
+- `scripts/check_live.py https://aktivuphiking.com` from a second computer.
+- After a week look at the statistics of the Worker in Cloudflare. Outcomes `exceededCpu` or error 1102 mean: tell the owner that Workers Paid (5 USD a month) is needed. After it a new deploy, the limit is written into a version at the upload.
 
 **Done when**
 
-- `scripts/check_live.py https://aktivuphiking.com` says OK from two computers.
 - The club signed in and added the first trip.
 - A letter about a request came to the club.
+
+### AKT-69 · P2 · Only one way to run the site
+
+**Goal.** The spare way with a server is gone, the project is much smaller. **Waits for** AKT-61: the spare way stays until the club has used the site for a week.
+
+**To do**
+
+- Delete `deploy/`, waitress, `flask backup` and `restore`, `flask set-password`, `ProxyFix`, `upgrade_trips()`, `hide_secrets()` and `drop_samples()` in `db.py`, the version in `PRAGMA user_version`, their tests, sections Server and Cloudflare in `deploy.md`, the server part of `README.md`.
+- Decide how the site is started for development: `flask run` with a password from `.env`, or only the local Worker.
+- `scripts/check_live.py`: the part for a server (`--limits` from the server itself).
+
+**Done when** all pages work in the local Worker and in development, and nothing in the project speaks about a server.
 
 ## After 1.0
 

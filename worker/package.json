@@ -1,0 +1,6 @@
+{
+  "name": "aktivup-worker",
+  "private": true,
+  "description": "Only the version of wrangler: pywrangler would take the newest one from npm",
+  "devDependencies": { "wrangler": "4.177.0" }
+}

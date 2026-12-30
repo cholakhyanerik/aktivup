@@ -8,7 +8,7 @@ globs: "deploy/**, worker/**, scripts/check_live.py, scripts/check_worker.py, sc
 **Hosting**
 
 - `instance/` needs a permanent disk. The disk of Cloudflare Containers is erased when the container sleeps, so SQLite and uploads cannot live there.
-- **Plan since 2026-12-28: Cloudflare Workers without a server**, see section Workers. Left: epic AKT-61. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
+- **The site is in Cloudflare Workers since 2026-12-30**, see section Workers. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way until AKT-69.
 - One Durable Object with SQLite, not D1: its SQL is synchronous and it is one process, like the site now. D1 has neither, `store.py` would have to change. Photos go to R2.
 - `AKTIVUP_PROXY=1` behind Cloudflare. The app trusts exactly one proxy: the tunnel must talk to waitress directly, without nginx or Caddy between them, or the spam limits will see one address for everyone.
 - waitress removes `X-Forwarded-*` by default, `cli.py` turns that off and `ProxyFix` decides whom to trust. The test client skips waitress: check proxy changes through `cli.main()`, as `test_server_passes_what_the_proxy_says` does.
@@ -18,16 +18,28 @@ globs: "deploy/**, worker/**, scripts/check_live.py, scripts/check_worker.py, sc
 - Keep Rocket Loader and Web Analytics off in Cloudflare: they add scripts to the pages, and `CSP` blocks them.
 - `/healthz`: on the server ask `http://127.0.0.1:8000/healthz` (the app), from outside `https://<domain>/healthz` (the app and the tunnel). 503 means the database, no answer means the app or the tunnel. Allow 5 seconds for the answer: a locked database is an error after one.
 - A check every few minutes also runs the daily `store.forget_old()` on days without visitors.
-- One process. `AKTIVUP_DEMO=0` only after the club agrees.
+- One process.
 
 **Workers**
 
-The site in Cloudflare, folder `worker/`. It works on a computer since 0.17.0, nothing is published yet (AKT-61).
+The site https://aktivuphiking.com, folder `worker/`.
 
 ```sh
 uv run python scripts/check_worker.py      check everything in a local Worker, less than a minute, needs Node.js
 uv run --directory worker pywrangler dev   the site on http://localhost:8787, first copy .dev.vars.example to .dev.vars
+uv run --directory worker pywrangler deploy     update the real site: only with the permission of the owner, after all checks and the commit
+uv run python scripts/check_live.py https://aktivuphiking.com     after every deploy
 ```
+
+- The version of `wrangler` is in `worker/package.json`, `npm ci` in `worker/` installs it. Raise it together with the other dependencies.
+- Secrets stay when the site is updated. A new password of the club: `npx wrangler secret put AKTIVUP_PASSWORD_HASH` in `worker/`, the hash as in `.dev.vars.example`. Then check the address for letters in Settings.
+- A brand-new Worker is unknown to some servers of Cloudflare for half a minute: they answer 404 with "error code: 1042", also after others have answered 200. A form sent then is lost. Wait two minutes before the first use.
+- The database is in Eastern Europe (`locationHint="eeur"` in `entry.py`), the first call decided that. It cannot be moved.
+- The free plan gives 10 ms of CPU per request, more only now and then. If visitors see error 1102, the site needs Workers Paid and a new deploy.
+- Rate limit of the domain: 40 requests in 10 seconds from one address. Scripts that check the real site must be slow, otherwise they get 429.
+- `www` is a proxied record `AAAA 100::` and a redirect rule of the domain. The record of the main address is made by the deploy.
+- Cloudflare put its Web Analytics into the pages by itself, although `settings/rum` of the domain said `off`. After writing `off` once more the script was gone in two minutes. `check_live.py` sees it.
+- Trying something in the real Cloudflare also needs a permission: another `name`, another bucket and `workers_dev: true` in a copy of `wrangler.jsonc`, then delete all of it. Never try on the real site.
 
 - `worker/entry.py`: every request goes to one Durable Object `aktivup`, which holds Flask and the database. `create_app()` runs in its `__init__`. Everything else is the usual code from `src/aktivup/`, taken by `base_dir`.
 - `worker/` is its own uv project: Workers have Python 3.14.2 (`compatibility_date` 2026-12-22) and only Flask, no Pillow and no waitress. `pylock.toml` is written by `pywrangler`, keep both lock files in git.
