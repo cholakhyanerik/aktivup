@@ -1,8 +1,8 @@
 """База сайта: файл SQLite на сервере или Durable Object в Cloudflare. Схема и контакты нового сайта."""
 
+import hashlib
 import sqlite3
 from functools import partial, wraps
-from hashlib import sha256
 from pathlib import Path
 
 from flask import Flask, current_app, g
@@ -10,7 +10,7 @@ from flask import Flask, current_app, g
 from . import durable
 
 HERE = Path(__file__).parent
-VERSION = 5  # номер нынешней схемы, см. migrate()
+VERSION = 6  # номер нынешней схемы, см. migrate()
 # Новый сайт пустой: походы, фото и новости клуб добавляет сам. Без контактов не работали бы кнопки чатов
 CONTACTS = {"whatsapp": "37494807615", "instagram": "aktivup_hiking_club", "payment": ""}
 
@@ -50,6 +50,14 @@ class File(sqlite3.Connection):
         )  # иначе у занятой базы четыре проверки заняли бы все потоки
         self.execute(query)
 
+    def compact(self) -> None:
+        """Собирает файл заново, чтобы в нём не осталось стёртого.
+
+        Одного secure_delete мало: когда из-за удаления или длинной правки SQLite переносит записи между
+        страницами, прежняя копия записи иногда остаётся в пустой части страницы.
+        """
+        self.execute("VACUUM")
+
 
 type Connection = File | durable.Database
 
@@ -62,7 +70,7 @@ def connect(database: Path | durable.Database) -> Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
-    conn.execute("PRAGMA secure_delete = ON")  # иначе удалённые имена остаются в файле базы
+    conn.execute("PRAGMA secure_delete = ON")  # иначе удалённые имена остаются в файле базы, см. compact()
     return conn
 
 
@@ -126,15 +134,16 @@ def version(conn: Connection) -> int:
     return row["version"] if row else conn.execute("PRAGMA user_version").fetchone()[0]
 
 
-def upgrade(conn: File) -> None:
+def upgrade(conn: Connection) -> None:
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}
     if "author_id" not in columns:
         conn.execute("ALTER TABLE trips ADD COLUMN author_id INTEGER REFERENCES helpers (id)")
     old = version(conn)
-    if old < 1:
-        conn.execute("VACUUM")  # до secure_delete удалённые имена оставались в файле, один раз вычищаем
     if old < 4:
         conn.atomic(partial(upgrade_trips, conn))
+    if old < 6:
+        conn.atomic(partial(hide_secrets, conn))
+        conn.compact()  # здесь же из файла уходят имена, которые прошлые версии стёрли не до конца
 
 
 def upgrade_trips(conn: File) -> None:
@@ -157,6 +166,19 @@ def upgrade_trips(conn: File) -> None:
     conn.execute("PRAGMA user_version = 4")
 
 
+def hide_secrets(conn: Connection) -> None:
+    """Один раз заменяет секреты личных ссылок отпечатками, а отпечатки кодов стойкими.
+
+    Сами ссылки и коды у людей работают дальше.
+    """
+    if "token" in {row["name"] for row in conn.execute("PRAGMA table_info(bookings)")}:
+        conn.execute("ALTER TABLE bookings RENAME COLUMN token TO token_hash")
+        for row in conn.execute("SELECT id, token_hash FROM bookings").fetchall():
+            update(conn, "bookings", row["id"], {"token_hash": digest(row["token_hash"])})
+        for row in conn.execute("SELECT id, code_hash FROM helpers WHERE code_hash IS NOT NULL").fetchall():
+            update(conn, "helpers", row["id"], {"code_hash": slow_digest(row["code_hash"])})
+
+
 def drop_samples(conn: File) -> None:
     """Убирает примеры прошлых версий.
 
@@ -165,12 +187,26 @@ def drop_samples(conn: File) -> None:
     """
     free = "NOT EXISTS (SELECT 1 FROM bookings WHERE trip_id = trips.id)"
     for row in conn.execute(f"SELECT {SAMPLE_FIELDS} FROM trips WHERE {free}").fetchall():
-        if sha256(repr(tuple(row)).encode()).hexdigest()[:16] in SAMPLES:
+        if hashlib.sha256(repr(tuple(row)).encode()).hexdigest()[:16] in SAMPLES:
             conn.execute("DELETE FROM trips WHERE id = ?", (row["id"],))
     conn.execute("""UPDATE trips SET image = CASE kind WHEN 'trek' THEN 'img/trip-annapurna.svg'
                     WHEN 'climb' THEN 'img/trip-kackar.svg' ELSE 'img/trip-weekly.svg' END
                     WHERE image LIKE 'img/trip-%'""")
     conn.execute("DELETE FROM photos WHERE file IN ('img/lake.jpg', 'img/sunset.jpg')")
+
+
+def digest(secret: str) -> str:
+    """Что база помнит вместо секрета ссылки. Он случайный и длинный: перебрать его и для SHA-256 нельзя."""
+    return hashlib.sha256(secret.encode()).hexdigest()
+
+
+def slow_digest(mark: str) -> str:
+    """Стойкий отпечаток для кода помощника. Код короткий, его вводят руками: SHA-256 перебрали бы за дни.
+
+    Соль у всех одна, потому что помощника ищем по коду. Внутри прежний SHA-256: так старые базы
+    обновляются, не зная самих кодов.
+    """
+    return hashlib.scrypt(mark.encode(), salt=b"aktivup-helper", n=2**14, r=8, p=1, maxmem=2**26).hex()
 
 
 # Имена таблиц и колонок в этих двух функциях приходят только из кода, не от пользователя.

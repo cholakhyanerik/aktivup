@@ -12,6 +12,9 @@ from aktivup import cli, create_app, db, forms, store
 
 PASSWORD = "gagat-na-meste"
 PASSWORD_HASH = generate_password_hash(PASSWORD)  # один на все тесты: scrypt нарочно медленный
+# SQL, который возвращает базе вид версии 0.18: секреты личных ссылок лежали в ней как есть
+BEFORE_0_19 = """ALTER TABLE bookings RENAME COLUMN token_hash TO token;
+                 UPDATE schema_version SET version = 5;"""
 TRIPS = {  # страна, вид, высота вершины и то, чем поход отличается от остальных
     "weekly": ("am", "day", None, {"date_from": None, "date_to": None}),
     "annapurna": ("np", "trek", 4130, {}),

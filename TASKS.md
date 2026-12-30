@@ -31,26 +31,12 @@ Board in Jira/Trello style. Rules:
 - A new empty database, nothing from the trial moves there. `AKTIVUP_DEMO=0`. The club gets its password.
 - Send a link to a trip and to a post in WhatsApp and look at the card.
 - The logo as a file, if the club has sent it by then: header, `icon.svg`, `share.png`. The release does not wait for it, the name in letters stays until then.
-- Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `upgrade_trips()` and `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`. With them the version in `PRAGMA user_version`.
+- Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `upgrade_trips()`, `hide_secrets()` and `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`. With them the version in `PRAGMA user_version`.
 
 **Done when**
 
 - `scripts/check_live.py https://aktivuphiking.com` says OK from two computers.
 - The club signed in and added the first trip.
-
-### AKT-63 · P2 · A leaked copy of the data opens nothing
-
-**Goal.** Whoever gets the database or a cookie cannot act as a visitor or a helper.
-
-**To do**
-
-- The session of a helper keeps the id and a mark of the code instead of the code itself. A new code ends old sessions, as now.
-- The database keeps only a hash of the booking `token`, like helper codes. Old links still work, old databases are converted once.
-
-**Done when**
-
-- A test finds neither tokens nor codes in the database file and in the cookie.
-- Links to requests made before the change open and cancel.
 
 ### AKT-64 · P2 · Admin area for everyday work
 

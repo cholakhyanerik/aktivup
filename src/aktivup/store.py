@@ -1,10 +1,11 @@
 """Походы, заявки, новости, фото и настройки. Все правила про места и очередь здесь."""
 
-import hashlib
+import base64
+import hmac
 import secrets
 from datetime import UTC, date, datetime, timedelta, timezone
 
-from flask import g
+from flask import current_app, g
 
 from . import db
 
@@ -26,6 +27,11 @@ class NotEnoughSeats(Exception):
 
 def today() -> date:
     return datetime.now(UTC).astimezone(YEREVAN).date()
+
+
+def sign(purpose: str, value: str) -> bytes:
+    """Подпись ключом сайта. В базе и её копиях ключа нет, поэтому с ними одними подпись не повторить."""
+    return hmac.digest(current_app.secret_key.encode(), f"{purpose} {value}".encode(), "sha256")
 
 
 # ---------- настройки ----------
@@ -136,8 +142,7 @@ def clean_code(code: str) -> str:
 
 
 def _code_hash(code: str) -> str:
-    # код случайный и длинный, поэтому хватает SHA-256: перебрать его нельзя
-    return hashlib.sha256(clean_code(code).encode()).hexdigest()
+    return db.slow_digest(db.digest(clean_code(code)))
 
 
 def _new_code() -> str:
@@ -153,14 +158,12 @@ def helpers() -> list[dict]:
 
 
 def helper(row_id: int) -> dict | None:
-    row = db.get().execute("SELECT id, name FROM helpers WHERE id = ?", (row_id,)).fetchone()
+    row = db.get().execute("SELECT id, name, code_hash FROM helpers WHERE id = ?", (row_id,)).fetchone()
     return dict(row) if row else None
 
 
 def helper_by_code(code: str) -> dict | None:
-    if not code:
-        return None
-    query = "SELECT id, name FROM helpers WHERE code_hash = ?"
+    query = "SELECT id, name, code_hash FROM helpers WHERE code_hash = ?"
     row = db.get().execute(query, (_code_hash(code),)).fetchone()
     return dict(row) if row else None
 
@@ -183,18 +186,27 @@ def close_helper(row_id: int) -> None:
 
 
 # ---------- заявки ----------
+def request_token(code: str) -> str:
+    """Секрет в личной ссылке посетителя. Нигде не лежит: по коду заявки его может посчитать только сайт.
+
+    База хранит его отпечаток, поэтому ссылка работает и после смены ключа. До 0.19.0 секрет был случайным.
+    """
+    return base64.urlsafe_b64encode(sign("request", code)[:18]).decode()
+
+
 @db.atomic
 def book(trip_id: str, *, name: str, phone: str, seats: int, first_time: bool, channel: str = "") -> dict:
     """Новая заявка. Места есть: держим их до ответа клуба. Мест нет: ставим в очередь."""
     free = trip(trip_id)["free"]
     if free and seats > free:
         raise NotEnoughSeats(free)
+    code = "AU-" + "".join(secrets.choice(CODE_LETTERS) for _ in range(5))
     row_id = db.insert(
         db.get(),
         "bookings",
         {
-            "code": "AU-" + "".join(secrets.choice(CODE_LETTERS) for _ in range(5)),
-            "token": secrets.token_urlsafe(18),
+            "code": code,
+            "token_hash": db.digest(request_token(code)),
             "trip_id": trip_id,
             "name": name,
             "phone": phone,
@@ -213,8 +225,18 @@ def booking(row_id: int) -> dict | None:
 
 
 def booking_by_token(token: str) -> dict | None:
-    row = db.get().execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
+    row = db.get().execute("SELECT * FROM bookings WHERE token_hash = ?", (db.digest(token),)).fetchone()
     return dict(row) if row else None
+
+
+def bookings_by_codes(codes: list[str]) -> list[dict]:
+    """Заявки с этими кодами и названия их походов."""
+    if not codes:
+        return []
+    query = f"""SELECT code, seats, status, name_hy, name_ru, name_en
+                FROM bookings JOIN trips ON trips.id = trip_id
+                WHERE code IN ({", ".join("?" * len(codes))}) ORDER BY bookings.id"""
+    return [dict(row) for row in db.get().execute(query, codes)]
 
 
 def bookings(trip_id: str | None = None) -> list[dict]:
@@ -243,6 +265,7 @@ def set_paid(row_id: int, paid: bool) -> None:
 
 def delete_booking(row_id: int) -> None:
     db.get().execute("DELETE FROM bookings WHERE id = ?", (row_id,))
+    db.get().compact()  # соседние записи сдвинулись, и копия имени могла остаться в пустой части файла
 
 
 # Срок идёт от конца похода, но не раньше самой заявки: в годе может быть опечатка. У похода без даты

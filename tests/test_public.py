@@ -185,8 +185,8 @@ def test_post_without_csrf_is_refused(visitor, rows):
 
 
 def test_visitor_cancels_and_seats_return(app, visitor, rows):
-    visitor.post("/book", ANI)
-    visitor.post(f"/request/{rows()[0]['token']}/cancel")
+    link = visitor.post("/book", ANI).request.path
+    visitor.post(f"{link}/cancel")
     assert rows()[0]["status"] == "off"
     with app.app_context():
         assert store.trip("elbrus")["free"] == 5

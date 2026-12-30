@@ -27,12 +27,12 @@ def snapshot() -> bytes:
 
     Снимок собираем в памяти, чтобы имена и телефоны не оставались во временном файле.
     """
-    with closing(sqlite3.connect(":memory:", isolation_level=None)) as copy:
+    with closing(sqlite3.connect(":memory:", isolation_level=None, factory=db.File)) as copy:
         db.get().backup(copy)
         check(copy)
         if days := store.keep_days():  # стираем в копии: живая база может быть только для чтения
-            copy.execute("PRAGMA secure_delete = ON")
             store.forget(copy, days)
+        copy.compact()  # то, что в живой базе стёрто не до конца, в копию не попадёт
         return copy.serialize()
 
 

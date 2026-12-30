@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from conftest import PASSWORD_HASH
+from conftest import BEFORE_0_19, PASSWORD_HASH, Browser
 
 from aktivup import CSP, YEAR, create_app, db, i18n, store
 from aktivup.durable import Database
@@ -133,6 +133,16 @@ def test_restart_keeps_everything(app, storage, tmp_path, visitor, rows):
     with again.app_context():
         assert store.bookings() == before and len(before) == 1
         assert db.version(db.get()) == db.VERSION
+
+
+def test_database_of_the_previous_version_opens(app, storage, tmp_path, visitor):
+    visitor.post("/book", ANI)
+    storage.base.executescript(f"{BEFORE_0_19} UPDATE bookings SET token = 'old-secret';")
+    again = start(storage, tmp_path / "other")
+    assert Browser(again).get("/request/old-secret").status_code == 200
+    with again.app_context():
+        assert db.version(db.get()) == db.VERSION
+        assert "old-secret" not in str(store.bookings())
 
 
 def test_broken_database_is_seen_in_healthz(visitor, storage):

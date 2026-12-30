@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS news (
 CREATE TABLE IF NOT EXISTS bookings (
     id         INTEGER PRIMARY KEY,
     code       TEXT NOT NULL UNIQUE,              -- короткий код для сообщений
-    token      TEXT NOT NULL UNIQUE,              -- секрет в личной ссылке посетителя
+    token_hash TEXT NOT NULL UNIQUE,              -- отпечаток секрета из личной ссылки посетителя
     trip_id    TEXT NOT NULL REFERENCES trips (id) ON DELETE RESTRICT,
     name       TEXT NOT NULL,
     phone      TEXT NOT NULL,

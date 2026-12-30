@@ -2,6 +2,23 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.19.0 - 2026-12-30
+
+### Security
+
+- A copy of the database opens nobody's request: it keeps only a fingerprint of the private link of a visitor. Old links and old codes of helpers work as before, the database updates itself at the first start.
+- Codes of helpers cannot be guessed from a copy of the database: their fingerprints are now as slow to try as the password.
+- New cookies have no code of a helper and no links of a visitor inside. Helpers sign in with their code once more after the update. A cookie of an older version is cleaned by the next login or booking.
+- **Delete backup zips made before this version** when the update is checked: they still have working links inside.
+
+### Fixed
+
+- The phone number of a deleted request could stay in an empty part of the database file. It leaves the file now, also from databases of older versions, and never gets into a backup.
+
+### Changed
+
+- "Your requests" on the booking page needs one question to the database instead of up to twenty. In a browser that already has requests the list starts anew, their links still work.
+
 ## 0.18.1 - 2026-12-30
 
 ### Changed

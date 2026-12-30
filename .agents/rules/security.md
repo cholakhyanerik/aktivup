@@ -9,7 +9,8 @@ globs: "worker/**, src/aktivup/_headers, src/aktivup/.assetsignore, src/aktivup/
 - GET never changes data for a visitor. The one exception is the daily `store.forget_old()`.
 - `/admin`: `@club_only`. The session stores a mark of the password hash, so a new password logs everyone out.
 - `/events`: `@helper_only`. A helper sees and edits only their own events and news (someone else's is 404) and never sees bookings, names or phones.
-- Helper codes are stored as SHA-256 only and shown once.
+- Helper codes are stored as a slow hash only and shown once. The session of a helper has the id and a mark of the code signed with the key of the site: a new code or closed access ends it.
+- Anyone who has a cookie can read it, the signature only stops changes. No secrets in `session`: `mine` has booking codes, which open nothing without the signature. Never the id of a booking: SQLite gives the id of a deleted one to the next person.
 - Check length, range and allowed values on the server, even if HTML already limits them.
 - `limits.check()` protects logins and bookings. A new public form that writes data needs it too. One visitor is an IPv4 address or an IPv6 /64 network, a whole /48 may do ten times more.
 - In the Worker the address comes only from `CF-Connecting-IP` of the request, not from `environ`: there `CF_Connecting_IP` has the same name. `prepared` in `worker/entry.py` deletes `X-Forwarded-*`. Never add `ProxyFix` rules or another header there.

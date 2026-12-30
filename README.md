@@ -79,7 +79,7 @@ This is about the site on a computer or a server. For Cloudflare see Server.
 - Everything is as on the day of the copy again: the old password and helper codes, deleted requests and photos. If you changed the password or codes because of a leak, change them again at once.
 - The database is broken and commands fail: move `aktivup.db*` out of `instance/`, then restore.
 - The zip has names and phones inside. Keep it private and delete it after 30 days: the site promises this to visitors.
-- A copy got into wrong hands: set a new password and create new codes for helpers. The links of visitors to their requests are in the copy too.
+- A copy got into wrong hands: set a new password, a weak one can be guessed from the copy. Codes of helpers and links of visitors cannot be read from it. Only a copy made before 0.19.0 has the links: delete such copies.
 - Update: replace everything except `instance/`. The database updates itself at the start.
 - `instance/` needs a permanent disk. Never put it in git.
 

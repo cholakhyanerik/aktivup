@@ -119,10 +119,10 @@ def test_queue_does_not_wait_for_someone_without_a_phone(visitor, rows, keep, tr
 
 def test_pages_of_an_old_request_still_open(club, visitor, rows, keep, travel, trip_end):
     keep("30")
-    visitor.post("/book", ANI)
+    link = visitor.post("/book", ANI).request.path
     travel(trip_end + timedelta(days=30))
     erased = i18n.texts("hy")["erased"]
-    page = visitor.html(f"/request/{rows()[0]['token']}")
+    page = visitor.html(link)
     assert erased in page and 'id="message"' not in page and "/cancel" not in page
     assert i18n.texts("hy")["pay_after"] not in page
     page = club.html("/admin/")

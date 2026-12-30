@@ -5,7 +5,7 @@ from contextlib import closing
 from datetime import timedelta
 
 import pytest
-from conftest import picture
+from conftest import BEFORE_0_19, picture
 
 from aktivup import create_app, db, i18n, store
 
@@ -131,6 +131,7 @@ def old_database(app, booked=False, version=1, **changed):
         db.insert(conn, "trips", SIS | changed)
         for photo in ("img/lake.jpg", "img/sunset.jpg", "uploads/own.jpg"):
             db.insert(conn, "photos", {"file": photo})
+        conn.executescript(BEFORE_0_19)
         if booked:
             conn.execute("""INSERT INTO bookings (code, token, trip_id, name, phone, seats, status)
                             VALUES ('AU-1', 't', 'sis', 'Ani', '094112233', 1, 'new')""")
@@ -153,11 +154,12 @@ def test_sample_kept_in_the_previous_version_stays(app):
 
 
 def test_database_of_the_previous_version_opens(app):
-    """0.16.0: всё уже на месте, нет только таблицы с номером схемы."""
+    """0.16.0: таблицы с номером схемы ещё нет."""
     with app.app_context():
         store.save_trip(None, {"name_hy": "Արագած", "image": ""})
         store.book(store.trips()[0]["id"], name="Ani", phone="094112233", seats=2, first_time=False)
     with closing(db.connect(app.config["DATABASE"])) as conn:
+        conn.executescript(BEFORE_0_19)
         conn.execute("DROP TABLE schema_version")
         conn.execute("PRAGMA user_version = 4")
     again = create_app({"TESTING": True, "DATA_DIR": app.config["DATA_DIR"]})

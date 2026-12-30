@@ -68,5 +68,8 @@ class Database:
     def probe(self, query: str) -> None:
         self.execute(query)
 
+    def compact(self) -> None:
+        """Файл базы в Cloudflare никому не виден, и VACUUM там запрещён."""
+
     def close(self) -> None:
         """База открыта, пока живёт Durable Object: после запроса закрывать нечего."""

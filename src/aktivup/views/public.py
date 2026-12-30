@@ -111,9 +111,10 @@ def book():
     except store.NotEnoughSeats as error:
         errors["seats"] = g.t["err"]["seats"].format(n=error.free)
         return booking_page(trips, store.trip(chosen["id"]), form, errors), 422
-    session["mine"] = [*session.get("mine", []), item["token"]][-10:]
+    # не сами ссылки, а коды: без подписи сайта они ничего не открывают. Удалённые заявки отсюда уходят
+    session["mine"] = [*(mine["code"] for mine in my_requests()), item["code"]][-10:]
     session.permanent = True
-    return redirect(url_for(".my_request", token=item["token"]), 303)
+    return redirect(url_for(".my_request", token=store.request_token(item["code"])), 303)
 
 
 @bp.get("/request/<token>")
@@ -124,6 +125,7 @@ def my_request(token):
     return render_template(
         "request.html",
         item=item,
+        token=token,
         trip=trip_,
         text=text,
         position=store.queue_position(item),
@@ -220,8 +222,8 @@ def calendar_file(trips: list[dict], name: str) -> Response:
 
 
 def my_requests() -> list[dict]:
-    items = filter(None, map(store.booking_by_token, session.get("mine", [])))
-    return [item | {"trip": store.trip(item["trip_id"])} for item in items]
+    items = store.bookings_by_codes(session.get("mine", []))
+    return [item | {"token": store.request_token(item["code"])} for item in items]
 
 
 def booking_page(trips: list[dict], chosen: dict, form: dict, errors: dict) -> str:

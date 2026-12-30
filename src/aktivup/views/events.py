@@ -13,8 +13,22 @@ from .. import forms, i18n, images, limits, store
 bp = Blueprint("events", __name__, url_prefix="/events")
 
 
+def mark(helper: dict) -> str:
+    """Отпечаток кода для сессии: сменили код — старые входы больше не действуют.
+
+    С ключом сайта, потому что cookie может прочитать любой, у кого она есть, а отпечатки кодов
+    должны знать только сайт и его база.
+    """
+    return store.sign("helper", helper["code_hash"]).hex()[:32]
+
+
 def signed_in() -> dict | None:
-    return store.helper_by_code(session.get("helper", ""))
+    match session.get("helper"):
+        case [int(row_id), str(known)]:
+            helper = store.helper(row_id)
+            if helper and helper["code_hash"] and known == mark(helper):
+                return helper
+    return None  # до 0.19.0 в сессии лежал сам код: такой помощник один раз войдёт заново
 
 
 def helper_only(view):
@@ -38,9 +52,8 @@ def done(message: str, texts: str = "ev"):
 def login():
     if request.method == "POST":
         limits.check("login", 10, 900)
-        code = store.clean_code(request.form.get("code", ""))
-        if store.helper_by_code(code):
-            session["helper"] = code
+        if helper := store.helper_by_code(request.form.get("code", "")):
+            session["helper"] = [helper["id"], mark(helper)]
             return redirect(url_for(".index"), 303)
         flash(g.t["ev"]["bad"])
     return render_template("events/login.html")

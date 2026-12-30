@@ -2,7 +2,7 @@ import sqlite3
 from datetime import timedelta
 
 import pytest
-from conftest import fill, photos, picture
+from conftest import BEFORE_0_19, fill, photos, picture
 
 from aktivup import create_app, i18n, store
 
@@ -179,8 +179,8 @@ def test_names_deleted_by_an_old_version_leave_the_file(tmp_path):
     create_app({"TESTING": True, "DATA_DIR": tmp_path})
     file = tmp_path / "aktivup.db"
     conn = sqlite3.connect(file)
-    conn.executescript("""
-        PRAGMA secure_delete = OFF; DROP TABLE schema_version;
+    conn.executescript(f"""
+        {BEFORE_0_19} PRAGMA secure_delete = OFF; DROP TABLE schema_version;
         INSERT INTO bookings (code, token, trip_id, name, phone, seats, status)
         VALUES ('AU-1', 't', 'sis', 'Old Name', '094112233', 1, 'new');
         DELETE FROM bookings;""")

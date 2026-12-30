@@ -57,7 +57,7 @@
         <h2>{{ t.req_mine }}</h2>
         <ul class="mine">
           {% for item in mine %}
-          <li><a href="{{ url_for('public.my_request', token=item.token) }}">{{ item.trip|tr('name') }}</a><span>{{ item.seats|spots }} · {{ t.st[item.status] }}</span></li>
+          <li><a href="{{ url_for('public.my_request', token=item.token) }}">{{ item|tr('name') }}</a><span>{{ item.seats|spots }} · {{ t.st[item.status] }}</span></li>
           {% endfor %}
         </ul>
       </div>

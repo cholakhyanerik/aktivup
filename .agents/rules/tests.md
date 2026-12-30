@@ -12,7 +12,8 @@ globs: "tests/**"
 - `test_bucket.py` plays the Worker around Flask: Pillow instead of Images, a dictionary instead of R2.
 - `test_durable.py` runs the site on `durable.Database` with a false `storage` that has the rules of Cloudflare. The real Worker is checked by `scripts/check_worker.py`: run it after changes in `worker/`, `db.py`, `durable.py`, `bucket.py`, `limits.py`, `schema.sql` or `static/`. It sends forms byte for byte as browsers do: `encode_multipart` of werkzeug writes empty fields in another way, and Cloudflare misreads them. It is not on GitHub, to save minutes.
 - Everything on Python 3.14, with `PYTHONPATH=src` (Windows PowerShell: `$env:PYTHONPATH = "src"`): `uv run --no-project --python 3.14 --with flask --with pillow --with waitress --with pytest pytest`.
-- An old database in a test: `DROP TABLE schema_version` and the old `PRAGMA user_version`.
+- An old database in a test: `BEFORE_0_19` from `conftest.py` brings back the tokens, for versions before 0.17.0 also `DROP TABLE schema_version` and the old `PRAGMA user_version`.
+- The whole suite takes a minute. In four parts at once it takes half: different files, each part with `-p no:cacheprovider`.
 - `test_deploy.py` checks the systemd units, but only where systemd is installed, that is on GitHub.
 - `Browser.post` adds the CSRF key by itself.
 - `scrypt` is slow on purpose: take `PASSWORD_HASH` from `conftest.py`, do not hash the password in every test.

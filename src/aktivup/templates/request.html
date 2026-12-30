@@ -30,7 +30,7 @@
       </div>
       <p class="hint">{{ t.ig_hint }}</p>
       {% if item.status != 'off' %}
-      <form method="post" action="{{ url_for('public.cancel', token=item.token) }}">
+      <form method="post" action="{{ url_for('public.cancel', token=token) }}">
         {{ csrf_field(csrf) }}
         <button class="link" data-confirm="{{ t.cancel_sure }}">{{ t.cancel }}</button>
       </form>

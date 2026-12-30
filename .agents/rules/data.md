@@ -22,7 +22,7 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 - `forget()` first looks if there is anything to erase and writes only then: a daily write would stop every page on a read-only disk. If it cannot write, the page opens anyway and the next request tries again.
 - An empty `phone` means "deleted": pages show the text `erased`, there is nobody to write to, `wait` becomes `off`.
 - The current setting works for all requests, old ones too. A trip date moves the deadline: `forms.good_dates` limits dates, helpers cannot edit a past event with requests.
-- `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (version 0). A new table or column with personal data must be added to `forget()`.
+- `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. It is not enough when SQLite moves rows between pages: a copy of a row can stay in the empty part of a page. So `conn.compact()` (`VACUUM`) runs after a step of `migrate()` that changes secrets, after `delete_booking()` and in every backup. Not after `forget()`: measured, nothing stays there. A new table or column with personal data must be added to `forget()`.
 
 **News and photo files**
 
@@ -31,6 +31,12 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 - `loose_files` in Cloudflare: photos nobody decided about yet. A name gets there before the file goes to R2 and when the club removes a photo, and leaves when `store.unused()` was asked and R2 has answered. The nightly alarm finishes what was interrupted, but only after an hour: a younger one may belong to a form that is being read.
 - `store.FILES` lists every column with a photo file. A new one must be added there, otherwise `unused()` deletes a photo that is still needed and `restore()` loses it.
 - `save_trip()`, `save_news()`, `delete_news()` and `delete_photo()` return the file to delete, give it to `images.remove()`. The old file is read inside the transaction: someone else may have changed the photo while the form was open. A repeated event shares the photo with the first one, that is why `unused()` asks the database.
+
+**Secrets**
+
+- The database never has a secret itself. Tokens of private links are long, `token_hash` is `db.digest()`, a SHA-256. Codes of helpers are short, `code_hash` is `db.slow_digest()` of the SHA-256 (`scrypt`, about 50 ms): count it only at the login, never for every page.
+- `store.request_token(code)` counts the token from the booking code with the key of the site. `booking_by_token()` looks for its hash and does not count it again: tokens before 0.19.0 were random, and after a new key old links must work too.
+- `store.sign(purpose, value)` is the one place that signs with the key. Every use has its own `purpose`, otherwise a mark of one kind would fit another.
 
 **Counters against spam**
 
@@ -54,7 +60,7 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 
 **Two kinds of database**
 
-- `db.File` is SQLite in a file, `durable.Database` is the Durable Object in Cloudflare. Both have `execute`, `executescript`, `atomic`, `probe` and `close`, the site uses nothing else. `config["DATABASE"]` is a path or a ready `Database`.
+- `db.File` is SQLite in a file, `durable.Database` is the Durable Object in Cloudflare. Both have `execute`, `executescript`, `atomic`, `probe`, `compact` and `close`, the site uses nothing else. `compact` does nothing in Cloudflare. `config["DATABASE"]` is a path or a ready `Database`.
 - `@db.atomic` on a function: everything it writes is saved or nothing. A `with` block is not possible, the Durable Object opens a transaction only around a function. Do not call one atomic function from another: a file refuses a second `BEGIN`.
 - Forbidden in Cloudflare: `BEGIN`, `VACUUM`, `PRAGMA user_version`, `secure_delete` and `busy_timeout`. `PRAGMA table_info` and `RETURNING` work, there is no `lastrowid`.
 - Cloudflare stores `True` as the text `'true'`, which is false for SQLite: a hidden trip would be visible. `durable.py` turns it into 1. Whole numbers arrive as floats, a column of type `INTEGER` makes them whole again, a `TEXT` column would keep `5.0`.
@@ -77,7 +83,7 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 - A trip with bookings is never deleted, it is hidden.
 - A new database is empty, only `db.CONTACTS` is written. Never put sample trips or photos into the code: the club fills the site itself. Tests have theirs in `conftest.fill`.
 - `drop_samples()` is the one step of `migrate()` that deletes: the sample trips of versions before 0.13.0, only while the version is below 2. A row must equal the sample in every field (`SAMPLES` are fingerprints) and have no bookings. Never make this looser: one changed field is work of the club.
-- The version is in the table `schema_version`, until 0.17.0 it was in `PRAGMA user_version`. `db.VERSION` is 5 now, the next step takes 6. A new database gets the current version at once and skips all steps.
+- The version is in the table `schema_version`, until 0.17.0 it was in `PRAGMA user_version`. `db.VERSION` is 6 now, the next step takes 7. A new database gets the current version at once and skips all steps.
 - A step runs inside `conn.atomic()` and reads the version and the columns again there: another process may have done it while this one waited.
 - Steps up to 5 are for files only. From 6 on a step must also work in the Durable Object.
 - "Today" is `store.today()`, Yerevan time. Never `date.today()`: the server may be in another time zone.

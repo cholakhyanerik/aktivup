@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from zipfile import ZipFile
 
 import pytest
-from conftest import picture
+from conftest import BEFORE_0_19, Browser, picture
 from PIL import Image
 
 from aktivup import backup, create_app, db, store
@@ -73,11 +73,11 @@ def edit_database(source, target, script, folder):
 
 
 def test_backup_and_restore_bring_back_the_same_site(app, club, visitor, rows, run, copy):
-    visitor.post("/book", ANI)
+    link = visitor.post("/book", ANI).request.path
     add_photo(club)
     before, pictures, file = rows(), uploads(app), copy()
 
-    club.post(f"/admin/bookings/{before[0]['id']}", {"action": "delete"})
+    club.post(f"/admin/bookings/{before[0]['id']}/delete")
     visitor.post("/book", ANI | {"name": "Later"})
     with app.app_context():
         photo = store.photos()[-1]["id"]
@@ -90,7 +90,7 @@ def test_backup_and_restore_bring_back_the_same_site(app, club, visitor, rows, r
     assert rows() == before and uploads(app) == pictures
     assert "Заявок: 1, фото: 1 из 1" in result.output
     assert ANI["name"] not in result.output and ANI["phone"] not in result.output
-    assert visitor.get(f"/request/{before[0]['token']}").status_code == 200, "ссылка посетителя работает"
+    assert visitor.get(link).status_code == 200, "ссылка посетителя работает"
 
 
 def test_news_comes_back_with_its_photo(app, club, visitor, run, copy):
@@ -120,7 +120,7 @@ def test_restore_can_be_undone(app, club, visitor, rows, run, copy):
 
 
 def test_copy_moves_to_a_new_server(club, visitor, rows, copy, tmp_path):
-    visitor.post("/book", ANI)
+    link = visitor.post("/book", ANI).request.path
     add_photo(club)
     new = create_app({"TESTING": True, "DATA_DIR": tmp_path / "new"})
     key = (tmp_path / "new" / "secret_key").read_bytes()
@@ -128,6 +128,7 @@ def test_copy_moves_to_a_new_server(club, visitor, rows, copy, tmp_path):
     with new.app_context():
         assert store.bookings() == rows()
     assert len(uploads(new)) == 1 and (tmp_path / "new" / "secret_key").read_bytes() == key
+    assert Browser(new).get(link).status_code == 200, "ключ сайта здесь другой, а ссылка посетителя работает"
 
 
 def test_without_yes_nothing_changes(app, visitor, rows, run, copy):
@@ -212,13 +213,14 @@ def test_damaged_photo_on_the_disk_is_repaired(app, club, run, copy):
 
 def test_copy_of_an_older_version_is_upgraded(app, rows, visitor, run, copy, tmp_path):
     visitor.post("/book", ANI)
-    script = """ALTER TABLE trips DROP COLUMN author_id; DROP TABLE news; DROP TABLE helpers;
-                DROP TABLE schema_version;"""
+    script = f"""ALTER TABLE trips DROP COLUMN author_id; DROP TABLE news; DROP TABLE helpers;
+                 {BEFORE_0_19} UPDATE bookings SET token = 'old-secret'; DROP TABLE schema_version;"""
     file = edit_database(copy(), tmp_path / "old.zip", script, tmp_path)
     assert run("restore", file).exit_code == 0
     with app.app_context():
         assert store.helpers() == store.all_news() == [] and store.trip("elbrus")["author"] is None
-    assert len(rows()) == 1
+    assert len(rows()) == 1 and visitor.get("/request/old-secret").status_code == 200
+    assert b"old-secret" not in b"".join(part.read_bytes() for part in tmp_path.glob("aktivup.db*"))
 
 
 @pytest.mark.parametrize("then", ["", "30", "300"])

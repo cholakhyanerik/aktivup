@@ -4,14 +4,13 @@
 в памяти, пропадает. С ними пропал бы и запрет, а разбудить сайт может кто угодно.
 """
 
-import hmac
 import sqlite3
 import time
 from ipaddress import ip_address
 
 from flask import abort, current_app, request
 
-from . import db
+from . import db, store
 
 
 def visitor(address: str) -> dict[str, int]:
@@ -31,7 +30,7 @@ def visitor(address: str) -> dict[str, int]:
 
 def mark(action: str, who: str) -> str:
     """Отпечаток вместо адреса: адреса людей в базе и её копиях не нужны."""
-    return hmac.digest(current_app.secret_key.encode(), f"{action} {who}".encode(), "sha256").hex()[:32]
+    return store.sign(action, who).hex()[:32]
 
 
 def check(action: str, limit: int, seconds: int) -> None:
