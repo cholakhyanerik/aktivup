@@ -49,6 +49,15 @@ def test_https_is_remembered_only_behind_the_proxy(tmp_path, monkeypatch, proxy,
         assert response.headers.get("Strict-Transport-Security") == expected, url
 
 
+def test_form_of_many_empty_fields_is_refused(visitor):
+    """Разбор такой формы занял бы в сорок раз больше памяти, чем она сама."""
+    kind = {"content_type": "application/x-www-form-urlencoded"}
+    assert visitor.http.post("/book", data=b"a&" * 300_000, **kind).status_code == 413
+    assert visitor.http.post("/book", data=b"a&" * 1000, **kind).status_code == 400, (
+        "обычный размер разбираем"
+    )
+
+
 def test_server_passes_what_the_proxy_says(real_server, monkeypatch):
     """Через настоящий waitress: сам он вырезает X-Forwarded-*, и все посетители стали бы одним адресом."""
     seen = {}

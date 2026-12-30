@@ -5,6 +5,7 @@ import sqlite3
 import zlib
 from contextlib import closing, suppress
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
@@ -75,7 +76,7 @@ def unzip(file: str) -> ZipFile:
         raise BadZipFile(str(error)) from error
 
 
-def read(archive: ZipFile) -> sqlite3.Connection:
+def read(archive: ZipFile) -> db.File:
     """База из копии: проверенная, дополненная до нынешней версии сайта и только в памяти."""
     try:
         if damaged := archive.testzip():
@@ -91,7 +92,7 @@ def read(archive: ZipFile) -> sqlite3.Connection:
     # советует документация sqlite3_deserialize, иначе телефоны пришлось бы класть во временный файл.
     if data[18:20] == b"\2\2":
         data[18:20] = b"\1\1"
-    copy = sqlite3.connect(":memory:", isolation_level=None)
+    copy = sqlite3.connect(":memory:", isolation_level=None, factory=db.File)
     try:
         copy.row_factory = sqlite3.Row
         copy.deserialize(data)
@@ -133,6 +134,11 @@ def version(conn: sqlite3.Connection) -> int:
     return conn.execute("PRAGMA data_version").fetchone()[0]
 
 
+def unchanged(conn: db.File, seen: int) -> None:
+    if version(conn) != seen:
+        raise sqlite3.OperationalError("сайт успел принять изменения. Останови его и повтори")
+
+
 def restore(archive: ZipFile, copy: sqlite3.Connection) -> tuple[int, int]:
     """Заменяет базу и фото. Возвращает, сколько фото вернулось и сколько их должно быть."""
     uploads, conn = current_app.config["UPLOADS"], db.get()
@@ -152,9 +158,7 @@ def restore(archive: ZipFile, copy: sqlite3.Connection) -> tuple[int, int]:
             if not photo.exists() or photo.read_bytes() != data:
                 photo.write_bytes(data)
         # если базу кто-то держит, здесь будет ошибка через 10 секунд, а backup() ждал бы вечно
-        with db.transaction():
-            if version(conn) != seen:
-                raise sqlite3.OperationalError("сайт успел принять изменения. Останови его и повтори")
+        conn.atomic(partial(unchanged, conn, seen))
         copy.backup(conn)  # одна транзакция: сайт видит или прежнюю базу, или новую
         g.pop("settings", None)
         extra = old - used

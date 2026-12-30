@@ -134,6 +134,7 @@ def old_database(app, booked=False, version=1, **changed):
         if booked:
             conn.execute("""INSERT INTO bookings (code, token, trip_id, name, phone, seats, status)
                             VALUES ('AU-1', 't', 'sis', 'Ani', '094112233', 1, 'new')""")
+        conn.execute("DROP TABLE schema_version")  # до 0.17.0 номер схемы лежал в заголовке файла
         conn.execute(f"PRAGMA user_version = {version}")
     create_app({"TESTING": True, "DATA_DIR": app.config["DATA_DIR"]})
 
@@ -149,6 +150,21 @@ def test_sample_kept_in_the_previous_version_stays(app):
     old_database(app, version=2, image="img/trip-kackar.svg")
     with app.app_context():
         assert [trip["id"] for trip in store.trips()] == ["sis"]
+
+
+def test_database_of_the_previous_version_opens(app):
+    """0.16.0: всё уже на месте, нет только таблицы с номером схемы."""
+    with app.app_context():
+        store.save_trip(None, {"name_hy": "Արագած", "image": ""})
+        store.book(store.trips()[0]["id"], name="Ani", phone="094112233", seats=2, first_time=False)
+    with closing(db.connect(app.config["DATABASE"])) as conn:
+        conn.execute("DROP TABLE schema_version")
+        conn.execute("PRAGMA user_version = 4")
+    again = create_app({"TESTING": True, "DATA_DIR": app.config["DATA_DIR"]})
+    with again.app_context():
+        assert db.version(db.get()) == db.VERSION
+        assert [item["phone"] for item in store.bookings()] == ["094112233"]
+        assert store.trips()[0]["booked"] == 2
 
 
 @pytest.mark.parametrize(

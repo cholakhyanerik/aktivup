@@ -82,7 +82,9 @@ All commands need the same: `uv run --env-file .env flask --app aktivup backup`.
 
 ## Server
 
-- Plan: the site moves into Cloudflare Workers, without a server. Until then a server is the ready way.
+- Plan: the site moves into Cloudflare Workers, without a server. It already runs there on a computer, photos are the next step. Until then a server is the ready way.
+- Try the site as in Cloudflare (needs [Node.js](https://nodejs.org)): copy `worker/.dev.vars.example` to `worker/.dev.vars`, fill it in, then `uv run --directory worker pywrangler dev`
+- Check all of it at once, with temporary data: `uv run python scripts/check_worker.py`
 - Ubuntu or Debian: the steps to install and update are in [deploy.md](.claude/rules/deploy.md), section Server.
 - The site starts after a reboot and restarts when it does not answer.
 - Domain: `aktivuphiking.com`, bought, the site is not there yet. Domain and https: section Cloudflare in the same file. No open ports.
@@ -123,6 +125,7 @@ GitHub Actions runs the same checks for pull requests and pushes to `main`.
 src/aktivup/   application, templates, texts, styles
 tests/         tests
 scripts/       tools for AI agents, check of the published site
+worker/        the site in Cloudflare Workers
 deploy/        systemd services for a Linux server: site and tunnel
 instance/      data, created at the first start
 ```

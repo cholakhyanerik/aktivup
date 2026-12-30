@@ -11,34 +11,17 @@ Board in Jira/Trello style. Rules:
 
 ## For version 1.0
 
-### AKT-59 · P1 · The site runs in Cloudflare Workers, on a computer
-
-**Goal.** The same site works in a Python Worker with `pywrangler dev`. The site on waitress and all tests keep working. Why Workers: `MEMORY.md`, 2026-12-28. What the trial showed: `deploy.md`, section Workers.
-
-**To do**
-
-- Folder `worker/`: entry file with one Durable Object, `wrangler.jsonc`, its own `pyproject.toml` with Python 3.14 and Flask only.
-- `db.py` works with a file as now and with the SQL API of the Durable Object: rows by name and by number, `lastrowid`, `rowcount`, `:name` values. The version of the schema lives in a table. `transactionSync` takes a function, so `with db.transaction()` needs another form.
-- Password: `scrypt` from `node:crypto`, the same hashes as now. There is no command line there, so the first password comes from a secret of the Worker.
-- Styles, script, fonts and pictures as static assets, with a year of cache for `fonts/` only. `sign.jpg` and `yeranos.jpg` lie in that folder on the owner's computer and must not be uploaded.
-- `secret_key` as a secret, `AKTIVUP_*` as variables. Templates, `*.json` and `schema.sql` stay in the Worker.
-
-**Done when**
-
-- All public pages, `/admin` and `/events` open with `pywrangler dev` in three languages.
-- A booking is still there after a restart, two people cannot take one seat.
-- Tests pass on the system Python and on 3.14.
-
 ### AKT-60 · P1 · Photos and care of data in the Worker
 
-**Goal.** Everything that uses the disk or a timer today works in Cloudflare. After AKT-59.
+**Goal.** Everything that uses the disk or a timer today works in Cloudflare. The site itself already runs there, see `deploy.md`, section Workers.
 
 **To do**
 
-- Photos in R2, made smaller by the Images binding instead of Pillow: a photo of 12 megapixels took 202 MB there and the limit is 128. As now: no EXIF, at most 300 KB.
+- Photos in R2, made smaller by the Images binding instead of Pillow: a photo of 12 megapixels took 202 MB there and the limit is 128. As now: no EXIF, at most 300 KB. Until then `images.save` refuses every photo there. A form is limited to 1 MB in `worker/entry.py` (`MAX_BODY`), a photo needs more. Forms are read into memory and several can arrive at once: count their sum and answer 413 above about 32 MB.
 - Smaller copies for phones (`srcset`).
 - Daily `store.forget_old()` by an alarm. Counters of `limits.py` survive when the object falls asleep.
-- Backup: Cloudflare can return the database to any moment of the last 30 days. A command for it, and the text `copies` under the booking form says 30 days.
+- Backup: Cloudflare can return the database to any moment of the last 30 days. A command for it, and the text `copies` under the booking form says 30 days. `secure_delete` does not exist there, so an erased name also lives that long. After a return in time the password stays the current one, helper codes become the old ones.
+- `scripts/check_worker.py` checks the new parts too.
 
 **Done when**
 
@@ -54,12 +37,15 @@ Board in Jira/Trello style. Rules:
 
 **To do**
 
-- First launch on a temporary `workers.dev` address in demo mode, without real requests of people. Measure the cold start and the CPU time.
+- First launch on a temporary `workers.dev` address (`workers_dev` in `wrangler.jsonc`, off now) in demo mode, without real requests of people. Measure the cold start and the CPU time.
+- Before the first launch choose the place of the Durable Object: a `locationHint` for Yerevan. It cannot be changed later.
+- `pywrangler` runs the newest `wrangler` from npm with the login of the owner: fix its version in `worker/package.json` with a lock file.
+- Secrets: a new `AKTIVUP_SECRET_KEY` and `AKTIVUP_PASSWORD_HASH`. Decide how errors are seen: Workers Logs are off, because they keep private links.
 - Connect the domain: certificate Active, `www` leads to the main address, decide about Request Body Buffering.
 - A new empty database, nothing from the trial moves there. `AKTIVUP_DEMO=0`. The club gets its password.
 - Send a link to a trip and to a post in WhatsApp and look at the card.
 - The logo as a file, if the club has sent it by then: header, `icon.svg`, `share.png`. The release does not wait for it, the name in letters stays until then.
-- Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `upgrade_trips()` and `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`.
+- Delete what is not needed any more: `deploy/`, waitress, `flask backup` and `restore`, `upgrade_trips()` and `drop_samples()` in `db.py`, sections Server and Cloudflare in `deploy.md`. With them the version in `PRAGMA user_version`.
 
 **Done when**
 

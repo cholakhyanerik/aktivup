@@ -37,8 +37,8 @@ def secret_key(folder: Path) -> str:
 
 
 def create_app(config: dict | None = None) -> Flask:
-    app = Flask(__name__)
-    folder = Path((config or {}).get("DATA_DIR") or data_dir())
+    app, config = Flask(__name__), config or {}
+    folder = Path(config.get("DATA_DIR") or data_dir())
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)  # внутри имена и телефоны
     (folder / "uploads").mkdir(exist_ok=True)
 
@@ -47,13 +47,13 @@ def create_app(config: dict | None = None) -> Flask:
         DATA_DIR=folder,
         DATABASE=folder / "aktivup.db",
         UPLOADS=folder / "uploads",
-        SECRET_KEY=secret_key(folder),
+        SECRET_KEY=config.get("SECRET_KEY") or secret_key(folder),
         DEMO=os.environ.get("AKTIVUP_DEMO", "1") != "0",
         MAX_CONTENT_LENGTH=40 * 1024 * 1024,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=behind_proxy,
     )
-    app.config.update(config or {})
+    app.config.update(config)
     if behind_proxy:
         # X-Forwarded-Host не берём: его может прислать посетитель, а туннель и так передаёт Host
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
@@ -88,6 +88,10 @@ def create_app(config: dict | None = None) -> Flask:
         g.lang = i18n.pick(session.get("lang"))
         g.t = i18n.texts(g.lang)
         if request.method == "POST":
+            # werkzeug ограничивает поля только в форме с файлами: два мегабайта «a&a&a…» заняли бы 80 МБ
+            simple = request.mimetype != "multipart/form-data"
+            if simple and (request.content_length or 0) > request.max_form_memory_size:
+                abort(413)
             sent, known = request.form.get("csrf", ""), session.get("csrf", "")
             if not known or not secrets.compare_digest(sent, known):
                 abort(400, g.t["err"]["csrf"])

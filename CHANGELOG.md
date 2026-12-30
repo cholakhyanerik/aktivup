@@ -2,6 +2,21 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.17.0 - 2026-12-30
+
+### Added
+
+- The whole site runs in a Cloudflare Worker, on a computer for now: all pages in three languages, booking, `/admin` and `/events`. Nothing is published yet, and photos cannot be added there until the next step.
+- `scripts/check_worker.py` starts this Worker and uses it like people do: two people want the last seat, the club signs in, a restart keeps the requests.
+
+### Fixed
+
+- A form of a few megabytes made of empty fields could take all the memory of the site. It is refused now.
+
+### Changed
+
+- The version of the database is kept in a table. Databases of older versions update themselves at the first start, old backup zips can still be restored.
+
 ## 0.16.0 - 2026-12-29
 
 ### Added

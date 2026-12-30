@@ -1,6 +1,6 @@
 [project]
 name = "aktivup"
-version = "0.16.0"
+version = "0.17.0"
 description = "Website of the Aktiv Up hiking club: trips, bookings, gallery and club admin"
 readme = "README.md"
 requires-python = ">=3.15.3"
@@ -27,6 +27,8 @@ pythonpath = ["scripts"]
 [tool.ruff]
 line-length = 110
 target-version = "py315"
+# Python Workers have 3.14, the same code runs there
+per-file-target-version = { "src/**" = "py314", "worker/**" = "py314" }
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]

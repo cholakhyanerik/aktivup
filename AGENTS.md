@@ -16,6 +16,7 @@ uv run aktivup                             run the site on http://127.0.0.1:8000
 uv run flask --app aktivup run --debug     development server with reload
 uv run pytest                              tests
 uv run ruff check . && uv run ruff format --check .
+uv run python scripts/check_worker.py      check the site in a local Cloudflare Worker
 uv run python scripts/agents_sync.py       copy and check the agent files
 ```
 
@@ -44,14 +45,16 @@ uv run python scripts/agents_sync.py       copy and check the agent files
 ## Architecture
 
 ```
-browser ── Cloudflare ── waitress ── Flask app (src/aktivup/)
+browser ── Cloudflare ─┬ waitress ────────┬─ Flask app (src/aktivup/)
+                       └ worker/entry.py ─┘
                                       ├─ views/public.py   visitors: trips, booking, news, gallery, .ics
                                       ├─ views/admin.py    the club, password, /admin
                                       ├─ views/events.py   helpers: events and news, personal code, /events
                                       ├─ views/health.py   /healthz for the server and monitoring
                                       ├─ forms.py          reads the trip and news forms for both areas
                                       ├─ store.py          rules: seats, queue, trips, news, photos, helpers
-                                      ├─ db.py             SQLite connection, transaction, migrate
+                                      ├─ db.py             SQLite connection, atomic, migrate
+                                      ├─ durable.py        the same for the database in Cloudflare
                                       ├─ links.py          WhatsApp, Instagram, Google Calendar, .ics
                                       ├─ peaks.py          draws the picture of peaks from the trips
                                       ├─ i18n.py           languages, dates, plurals, phones
@@ -61,6 +64,7 @@ browser ── Cloudflare ── waitress ── Flask app (src/aktivup/)
 - Views read the request and render. Rules live in `store.py`, SQL in `store.py` and `db.py` only.
 - `templates/` is Jinja, `static/` has one stylesheet and one script, `locales/*.json` has all texts.
 - `instance/` (database, uploads, secret key) is created on the first run and never goes to git.
+- Two ways to run the same code: waitress on a computer, one Durable Object in Cloudflare (`worker/`). Everything must work in both.
 - One process: the spam counters in `limits.py` live in its memory.
 - The site never sends messages by itself. It prepares text, a person sends it in WhatsApp or Instagram.
 
@@ -71,12 +75,12 @@ Path rules load by themselves in Claude Code and Antigravity. In Gemini CLI open
 | Rules file (`.claude/rules/`, `.agents/rules/`) | Open it before you change |
 |---|---|
 | `python.md` | any Python file |
-| `data.md` | `store.py`, `db.py`, `schema.sql` |
-| `security.md` | `views/`, `__init__.py`, `forms.py`, `limits.py`, `images.py` |
+| `data.md` | `store.py`, `db.py`, `durable.py`, `schema.sql` |
+| `security.md` | `worker/`, `views/`, `__init__.py`, `forms.py`, `limits.py`, `images.py` |
 | `frontend.md` | `templates/`, `static/` |
 | `texts.md` | `locales/`, `i18n.py`, `links.py` |
 | `tests.md` | `tests/` |
-| `deploy.md` | `deploy/`, `scripts/check_live.py`, `.github/`, `pyproject.toml`, `cli.py`, `.env.example` |
+| `deploy.md` | `worker/`, `deploy/`, `scripts/check_live.py`, `scripts/check_worker.py`, `.github/`, `pyproject.toml`, `cli.py`, `.env.example` |
 | `agent-files.md` | this file, `.claude/`, `.agents/`, `.gemini/`, `scripts/` |
 
 - Skills: `finish-task`, `update-deps`, `check-site`.

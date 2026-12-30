@@ -1,13 +1,16 @@
-"""SQLite: соединение на время запроса, схема и контакты нового сайта."""
+"""База сайта: файл SQLite на сервере или Durable Object в Cloudflare. Схема и контакты нового сайта."""
 
 import sqlite3
-from contextlib import contextmanager
+from functools import partial, wraps
 from hashlib import sha256
 from pathlib import Path
 
 from flask import Flask, current_app, g
 
+from . import durable
+
 HERE = Path(__file__).parent
+VERSION = 5  # номер нынешней схемы, см. migrate()
 # Новый сайт пустой: походы, фото и новости клуб добавляет сам. Без контактов не работали бы кнопки чатов
 CONTACTS = {"whatsapp": "37494807615", "instagram": "aktivup_hiking_club", "payment": ""}
 
@@ -27,9 +30,35 @@ SAMPLE_FIELDS = """id, name_hy, name_ru, name_en, short_hy, short_ru, short_en, 
     date_from, date_to, height, price, capacity, held, meet, plan, image, peak_x, peak_y, hidden, author_id"""
 
 
-def connect(path) -> sqlite3.Connection:
-    # isolation_level=None: транзакции открываем сами, см. transaction()
-    conn = sqlite3.connect(path, isolation_level=None, timeout=10)
+class File(sqlite3.Connection):
+    """База в файле. durable.Database умеет то же самое, поэтому остальному сайту всё равно, где данные."""
+
+    def atomic(self, work):
+        """Вызывает work и пишет всё или ничего. IMMEDIATE не даёт двум заявкам занять одно место."""
+        self.execute("BEGIN IMMEDIATE")
+        try:
+            result = work()
+        except BaseException:
+            self.execute("ROLLBACK")
+            raise
+        self.execute("COMMIT")
+        return result
+
+    def probe(self, query: str) -> None:
+        self.execute(
+            "PRAGMA busy_timeout = 1000"
+        )  # иначе у занятой базы четыре проверки заняли бы все потоки
+        self.execute(query)
+
+
+type Connection = File | durable.Database
+
+
+def connect(database: Path | durable.Database) -> Connection:
+    if isinstance(database, durable.Database):
+        return database
+    # isolation_level=None: транзакции открываем сами, см. atomic()
+    conn = sqlite3.connect(database, isolation_level=None, timeout=10, factory=File)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
@@ -37,23 +66,23 @@ def connect(path) -> sqlite3.Connection:
     return conn
 
 
-def get() -> sqlite3.Connection:
+def get() -> Connection:
     if "db" not in g:
         g.db = connect(current_app.config["DATABASE"])
     return g.db
 
 
-@contextmanager
-def transaction():
-    """Пишет всё или ничего. IMMEDIATE не даёт двум заявкам занять одно место."""
-    conn = get()
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        yield conn
-    except BaseException:
-        conn.execute("ROLLBACK")
-        raise
-    conn.execute("COMMIT")
+def atomic(function):
+    """Всё, что пишет функция, сохраняется целиком или никак.
+
+    Декоратор, а не with: Durable Object открывает транзакцию, только если дать ему функцию.
+    """
+
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+        return get().atomic(partial(function, *args, **kwargs))
+
+    return wrapper
 
 
 def probe() -> None:
@@ -61,9 +90,7 @@ def probe() -> None:
 
     Именно UPDATE: для файла «только чтение» BEGIN IMMEDIATE молча открывает чтение и ошибки не даёт.
     """
-    conn = get()
-    conn.execute("PRAGMA busy_timeout = 1000")  # иначе у занятой базы четыре проверки заняли бы все потоки
-    conn.execute("UPDATE bookings SET paid = paid WHERE id = -1")
+    get().probe("UPDATE bookings SET paid = paid WHERE id = -1")
 
 
 def init_app(app: Flask) -> None:
@@ -77,35 +104,49 @@ def init_app(app: Flask) -> None:
         migrate(conn)
         # пишем, только если чего-то нет: с базой «только для чтения» сайт тоже должен запуститься
         if CONTACTS.keys() - {row["key"] for row in conn.execute("SELECT key FROM settings")}:
-            conn.executemany("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", CONTACTS.items())
+            for contact in CONTACTS.items():
+                conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", contact)
     finally:
         conn.close()
 
 
-def migrate(conn: sqlite3.Connection) -> None:
+def migrate(conn: Connection) -> None:
     """Создаёт таблицы или дополняет базу прошлой версии сайта. Данные клуба не трогает."""
+    new = not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'trips'").fetchone()
     conn.executescript((HERE / "schema.sql").read_text(encoding="utf-8"))
+    if new or version(conn) < VERSION:
+        if not new:
+            upgrade(conn)
+        conn.execute("INSERT OR REPLACE INTO schema_version (id, version) VALUES (1, ?)", (VERSION,))
+
+
+def version(conn: Connection) -> int:
+    row = conn.execute("SELECT version FROM schema_version").fetchone()
+    # до 0.17.0 номер лежал в заголовке файла. В Cloudflare эта PRAGMA запрещена, но и старых баз там нет
+    return row["version"] if row else conn.execute("PRAGMA user_version").fetchone()[0]
+
+
+def upgrade(conn: File) -> None:
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}
     if "author_id" not in columns:
         conn.execute("ALTER TABLE trips ADD COLUMN author_id INTEGER REFERENCES helpers (id)")
-    version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version < 1:
+    old = version(conn)
+    if old < 1:
         conn.execute("VACUUM")  # до secure_delete удалённые имена оставались в файле, один раз вычищаем
-    if version < 4:
-        upgrade_trips(conn)
+    if old < 4:
+        conn.atomic(partial(upgrade_trips, conn))
 
 
-def upgrade_trips(conn: sqlite3.Connection) -> None:
+def upgrade_trips(conn: File) -> None:
     """Один раз приводит походы прошлых версий к нынешнему виду.
 
     Примеры убираем, место горы на рисунке вершин сайт считает сам, у похода есть свой список вещей.
     """
-    conn.execute("BEGIN IMMEDIATE")
     # уже под замком: пока мы его ждали, базу мог обновить другой процесс
-    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    old = version(conn)
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(trips)")}
     if "peak_x" in columns:
-        if version < 2:  # в 0.14.0 примеры уже убраны, и всё, что там осталось, нужно клубу
+        if old < 2:  # в 0.14.0 примеры уже убраны, и всё, что там осталось, нужно клубу
             drop_samples(conn)
         conn.execute("ALTER TABLE trips ADD COLUMN peak INTEGER NOT NULL DEFAULT 0")
         conn.execute("UPDATE trips SET peak = 1 WHERE peak_x IS NOT NULL")
@@ -114,10 +155,9 @@ def upgrade_trips(conn: sqlite3.Connection) -> None:
     if "pack" not in columns:
         conn.execute("ALTER TABLE trips ADD COLUMN pack TEXT NOT NULL DEFAULT ''")
     conn.execute("PRAGMA user_version = 4")
-    conn.execute("COMMIT")
 
 
-def drop_samples(conn: sqlite3.Connection) -> None:
+def drop_samples(conn: File) -> None:
     """Убирает примеры прошлых версий.
 
     Совпасть должно каждое поле: поход, который клуб хоть немного изменил, уже не пример. Поход с заявкой
@@ -134,11 +174,12 @@ def drop_samples(conn: sqlite3.Connection) -> None:
 
 
 # Имена таблиц и колонок в этих двух функциях приходят только из кода, не от пользователя.
-def insert(conn: sqlite3.Connection, table: str, values: dict) -> int:
+def insert(conn: Connection, table: str, values: dict) -> int:
     columns, marks = ", ".join(values), ", ".join("?" * len(values))
-    return conn.execute(f"INSERT INTO {table} ({columns}) VALUES ({marks})", [*values.values()]).lastrowid
+    query = f"INSERT INTO {table} ({columns}) VALUES ({marks}) RETURNING rowid"
+    return conn.execute(query, [*values.values()]).fetchone()[0]
 
 
-def update(conn: sqlite3.Connection, table: str, row_id, values: dict) -> None:
+def update(conn: Connection, table: str, row_id, values: dict) -> None:
     pairs = ", ".join(f"{column} = ?" for column in values)
     conn.execute(f"UPDATE {table} SET {pairs} WHERE id = ?", [*values.values(), row_id])

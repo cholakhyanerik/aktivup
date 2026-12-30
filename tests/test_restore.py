@@ -213,7 +213,7 @@ def test_damaged_photo_on_the_disk_is_repaired(app, club, run, copy):
 def test_copy_of_an_older_version_is_upgraded(app, rows, visitor, run, copy, tmp_path):
     visitor.post("/book", ANI)
     script = """ALTER TABLE trips DROP COLUMN author_id; DROP TABLE news; DROP TABLE helpers;
-                PRAGMA user_version = 0;"""
+                DROP TABLE schema_version;"""
     file = edit_database(copy(), tmp_path / "old.zip", script, tmp_path)
     assert run("restore", file).exit_code == 0
     with app.app_context():

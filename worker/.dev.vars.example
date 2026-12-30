@@ -1,0 +1,11 @@
+# Скопируй в .dev.vars, чтобы запускать сайт как в Cloudflare: uv run --directory worker pywrangler dev
+
+# Любая длинная случайная строка: uv run python -c "import secrets; print(secrets.token_hex(32))"
+AKTIVUP_SECRET_KEY=
+
+# Отпечаток пароля клуба, не сам пароль. Не короче 10 символов. Знаки $ оставь в одинарных кавычках.
+# uv run python -c "from getpass import getpass; from werkzeug.security import generate_password_hash as h; print(h(getpass()))"
+AKTIVUP_PASSWORD_HASH=''
+
+# На компьютере нет https: с единицей браузер не вернул бы cookie
+AKTIVUP_PROXY=0

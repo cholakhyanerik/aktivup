@@ -1,7 +1,7 @@
 ---
 description: "Seats, queue, SQLite and migrations"
 trigger: glob
-globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
+globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/aktivup/schema.sql"
 ---
 # Data
 
@@ -11,7 +11,7 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 - `new` and `ok` hold seats. `free = capacity - held - seats of new and ok`. `held` is seats taken outside the site.
 - `capacity` NULL means the number of seats is not known yet: `free` is None, bookings are accepted.
 - No free seats: the booking goes to the queue. Fewer free seats than asked: `NotEnoughSeats`, nothing is saved.
-- Reading free seats and writing a booking happen inside one `db.transaction()` (`BEGIN IMMEDIATE`). Otherwise two people can take one seat.
+- Reading free seats and writing a booking happen inside one function with `@db.atomic`. Otherwise two people can take one seat.
 - Moving from `wait` or `off` back to an active status checks the seats again.
 
 **Personal data**
@@ -22,7 +22,7 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 - `forget()` first looks if there is anything to erase and writes only then: a daily write would stop every page on a read-only disk. If it cannot write, the page opens anyway and the next request tries again.
 - An empty `phone` means "deleted": pages show the text `erased`, there is nobody to write to, `wait` becomes `off`.
 - The current setting works for all requests, old ones too. A trip date moves the deadline: `forms.good_dates` limits dates, helpers cannot edit a past event with requests.
-- `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (`user_version` 1). A new table or column with personal data must be added to `forget()`.
+- `PRAGMA secure_delete` is on, otherwise deleted text stays in the file. `migrate()` runs `VACUUM` once for older databases (version 0). A new table or column with personal data must be added to `forget()`.
 
 **News and photo files**
 
@@ -41,13 +41,21 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 - The database of a copy is opened in memory, so phones never lie in a temporary file. Memory has no WAL: `read()` changes bytes 18 and 19 of the header, as the SQLite documentation of `sqlite3_deserialize` advises.
 - `read()` checks everything before anything changes and brings an old copy to the current schema with `db.migrate()`.
 - `apply_term()` keeps the current `keep_days` of the site, the one from the copy is only for a new site. Otherwise a wrong copy with a short period would erase names when the restore is undone. Expired names are erased while the copy is still in memory: after the swap they would stay in the `-wal` file of a running site.
-- A write of the running site during the restore stops it (`PRAGMA data_version`), otherwise a new booking would be in neither database. `Connection.backup()` waits for a lock forever, so `db.transaction()` goes first.
+- A write of the running site during the restore stops it (`PRAGMA data_version`), otherwise a new booking would be in neither database. `Connection.backup()` waits for a lock forever, so `conn.atomic()` goes first.
 - From a zip only `aktivup.db` and photos with names of `images.save` are taken, and only photos the database uses. A database with triggers or views is refused: a new trigger or view in `schema.sql` needs a change in `read()`.
 - `secret_key` stays, the old password hash comes back, so old `/admin` sessions work again. The command warns about it before the question.
 
-**SQLite**
+**Two kinds of database**
 
-- `isolation_level=None`: transactions are opened only by `db.transaction()`. A single statement needs none.
+- `db.File` is SQLite in a file, `durable.Database` is the Durable Object in Cloudflare. Both have `execute`, `executescript`, `atomic`, `probe` and `close`, the site uses nothing else. `config["DATABASE"]` is a path or a ready `Database`.
+- `@db.atomic` on a function: everything it writes is saved or nothing. A `with` block is not possible, the Durable Object opens a transaction only around a function. Do not call one atomic function from another: a file refuses a second `BEGIN`.
+- Forbidden in Cloudflare: `BEGIN`, `VACUUM`, `PRAGMA user_version`, `secure_delete` and `busy_timeout`. `PRAGMA table_info` and `RETURNING` work, there is no `lastrowid`.
+- Cloudflare stores `True` as the text `'true'`, which is false for SQLite: a hidden trip would be visible. `durable.py` turns it into 1. Whole numbers arrive as floats, a column of type `INTEGER` makes them whole again, a `TEXT` column would keep `5.0`.
+- Every error of the database is a `sqlite3.Error` in both.
+
+**SQLite in a file**
+
+- `isolation_level=None`: transactions are opened only by `atomic()`. A single statement needs none.
 - The connection lives for one request in `g`. Foreign keys are on, the journal is WAL.
 - `BEGIN IMMEDIATE` on a read-only file gives no error, SQLite silently opens a reading transaction. To find out if writing works, write: see `db.probe()`.
 - On Linux `-wal` and `-shm` get the permissions of the database file. After a read-only disk or a wrong `chmod` fix all three files, not only `aktivup.db`.
@@ -61,6 +69,8 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/schema.sql"
 - A step needs a database that can be written: on a read-only disk only a database of the current version starts.
 - A trip with bookings is never deleted, it is hidden.
 - A new database is empty, only `db.CONTACTS` is written. Never put sample trips or photos into the code: the club fills the site itself. Tests have theirs in `conftest.fill`.
-- `drop_samples()` is the one step of `migrate()` that deletes: the sample trips of versions before 0.13.0, only while `user_version` is below 2. A row must equal the sample in every field (`SAMPLES` are fingerprints) and have no bookings. Never make this looser: one changed field is work of the club.
-- `user_version` is 4 now, the next step takes 5. A step reads the version and the columns again after `BEGIN IMMEDIATE`: another process may have done it while this one waited.
+- `drop_samples()` is the one step of `migrate()` that deletes: the sample trips of versions before 0.13.0, only while the version is below 2. A row must equal the sample in every field (`SAMPLES` are fingerprints) and have no bookings. Never make this looser: one changed field is work of the club.
+- The version is in the table `schema_version`, until 0.17.0 it was in `PRAGMA user_version`. `db.VERSION` is 5 now, the next step takes 6. A new database gets the current version at once and skips all steps.
+- A step runs inside `conn.atomic()` and reads the version and the columns again there: another process may have done it while this one waited.
+- Steps up to 5 are for files only. From 6 on a step must also work in the Durable Object.
 - "Today" is `store.today()`, Yerevan time. Never `date.today()`: the server may be in another time zone.

@@ -2,7 +2,6 @@
 
 import hashlib
 import secrets
-import sqlite3
 from datetime import UTC, date, datetime, timedelta, timezone
 
 from flask import g
@@ -36,7 +35,7 @@ def settings() -> dict:
     return g.settings
 
 
-def set_setting(key: str, value: str, conn: sqlite3.Connection | None = None) -> None:
+def set_setting(key: str, value: str, conn: db.Connection | None = None) -> None:
     (conn or db.get()).execute(
         "INSERT INTO settings (key, value) VALUES (?, ?)"
         " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
@@ -100,21 +99,22 @@ def trips_by(helper_id: int) -> list[dict]:
     return sorted(map(_trip, rows), key=lambda item: item["past"])
 
 
+@db.atomic
 def _save(table: str, old: dict | None, values: dict) -> str | None:
     """Новая запись, если old нет, иначе правка. Возвращает файл фото, который пора удалить.
 
     Пока человек правил, запись могли изменить или удалить. Поэтому нетронутое фото не пишем
     обратно, а прежний файл узнаём в той же транзакции: иначе запись осталась бы без фото.
     """
+    conn = db.get()
     if not old:
-        db.insert(db.get(), table, {"id": secrets.token_hex(4), **values})
+        db.insert(conn, table, {"id": secrets.token_hex(4), **values})
         return None
     if values["image"] == old["image"]:
         values = {key: value for key, value in values.items() if key != "image"}
-    with db.transaction() as conn:
-        row = conn.execute(f"SELECT image FROM {table} WHERE id = ?", (old["id"],)).fetchone()
-        db.update(conn, table, old["id"], values)
-        return unused(row["image"] if row else values.get("image", ""))
+    row = conn.execute(f"SELECT image FROM {table} WHERE id = ?", (old["id"],)).fetchone()
+    db.update(conn, table, old["id"], values)
+    return unused(row["image"] if row else values.get("image", ""))
 
 
 def save_trip(old: dict | None, values: dict) -> str | None:
@@ -183,27 +183,27 @@ def close_helper(row_id: int) -> None:
 
 
 # ---------- заявки ----------
+@db.atomic
 def book(trip_id: str, *, name: str, phone: str, seats: int, first_time: bool, channel: str = "") -> dict:
     """Новая заявка. Места есть: держим их до ответа клуба. Мест нет: ставим в очередь."""
-    with db.transaction() as conn:
-        free = trip(trip_id)["free"]
-        if free and seats > free:
-            raise NotEnoughSeats(free)
-        row_id = db.insert(
-            conn,
-            "bookings",
-            {
-                "code": "AU-" + "".join(secrets.choice(CODE_LETTERS) for _ in range(5)),
-                "token": secrets.token_urlsafe(18),
-                "trip_id": trip_id,
-                "name": name,
-                "phone": phone,
-                "seats": seats,
-                "first_time": first_time,
-                "status": "wait" if free == 0 else "new",
-                "channel": channel,
-            },
-        )
+    free = trip(trip_id)["free"]
+    if free and seats > free:
+        raise NotEnoughSeats(free)
+    row_id = db.insert(
+        db.get(),
+        "bookings",
+        {
+            "code": "AU-" + "".join(secrets.choice(CODE_LETTERS) for _ in range(5)),
+            "token": secrets.token_urlsafe(18),
+            "trip_id": trip_id,
+            "name": name,
+            "phone": phone,
+            "seats": seats,
+            "first_time": first_time,
+            "status": "wait" if free == 0 else "new",
+            "channel": channel,
+        },
+    )
     return booking(row_id)
 
 
@@ -224,17 +224,17 @@ def bookings(trip_id: str | None = None) -> list[dict]:
     return [dict(row) for row in db.get().execute(query + " ORDER BY id", args)]
 
 
+@db.atomic
 def set_status(row_id: int, status: str) -> None:
     """Меняет статус. Из очереди или отмены в активные переводит, только если хватает мест."""
-    with db.transaction() as conn:
-        item = booking(row_id)
-        if not item["phone"] and (status == "wait" or item["status"] not in ACTIVE):
-            return  # данные стёрты, пока страница клуба была открыта: место отдать некому
-        if status in ACTIVE and item["status"] not in ACTIVE:
-            free = trip(item["trip_id"])["free"]
-            if free is not None and item["seats"] > free:
-                raise NotEnoughSeats(free)
-        db.update(conn, "bookings", row_id, {"status": status})
+    item = booking(row_id)
+    if not item["phone"] and (status == "wait" or item["status"] not in ACTIVE):
+        return  # данные стёрты, пока страница клуба была открыта: место отдать некому
+    if status in ACTIVE and item["status"] not in ACTIVE:
+        free = trip(item["trip_id"])["free"]
+        if free is not None and item["seats"] > free:
+            raise NotEnoughSeats(free)
+    db.update(db.get(), "bookings", row_id, {"status": status})
 
 
 def set_paid(row_id: int, paid: bool) -> None:
@@ -256,7 +256,7 @@ WHERE phone != '' AND ? >= MAX(
 """
 
 
-def forget(conn: sqlite3.Connection, days: int) -> None:
+def forget(conn: db.Connection, days: int) -> None:
     """Стирает имена и телефоны, срок которых вышел. Сами заявки остаются: по ним считаются места.
 
     Человеку без телефона место уже не предложить, поэтому из очереди он выходит.

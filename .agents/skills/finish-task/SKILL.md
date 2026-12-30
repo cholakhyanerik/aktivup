@@ -6,7 +6,7 @@ description: Close a finished task. Use it at the end of every task, before the 
 
 A task is an epic from `TASKS.md`. Everything in its "Done when" must be true: finish the rest first, do not close half of it.
 
-1. **Checks.** `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`. Fix everything, also bugs you noticed on the way.
+1. **Checks.** `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`. Changed `worker/`, `db.py`, `durable.py`, `schema.sql` or `static/`: also `uv run python scripts/check_worker.py`. Fix everything, also bugs you noticed on the way.
 2. **Review.** Changed Python: `code-reviewer`. Changed access, forms or uploads: `security-reviewer`. Changed pages: `ui-reviewer` and the `check-site` skill.
 3. **Version** in `pyproject.toml`: fix = patch, feature = minor. Then `uv lock`.
 4. **`CHANGELOG.md`**: a new entry on top, what changed for people first.

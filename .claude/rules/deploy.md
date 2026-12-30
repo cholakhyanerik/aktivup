@@ -1,13 +1,13 @@
 ---
 description: "Hosting on Cloudflare, GitHub Actions minutes, versions"
-paths: "deploy/**, scripts/check_live.py, .github/**, pyproject.toml, .python-version, .env.example, src/aktivup/cli.py"
+paths: "deploy/**, worker/**, scripts/check_live.py, scripts/check_worker.py, src/aktivup/_headers, src/aktivup/.assetsignore, .github/**, pyproject.toml, .python-version, .env.example, src/aktivup/cli.py"
 ---
 # Deploy
 
 **Hosting**
 
 - `instance/` needs a permanent disk. The disk of Cloudflare Containers is erased when the container sleeps, so SQLite and uploads cannot live there.
-- **Plan since 2026-12-28: Cloudflare Workers without a server**, epics AKT-59 to AKT-61, what is known is in section Workers. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
+- **Plan since 2026-12-28: Cloudflare Workers without a server**, see section Workers. Left: epics AKT-60 and AKT-61. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way, ready and checked, until the move works.
 - One Durable Object with SQLite, not D1: its SQL is synchronous and it is one process, like the site now. D1 has neither, `store.py` would have to change. Photos go to R2.
 - `AKTIVUP_PROXY=1` behind Cloudflare. The app trusts exactly one proxy: the tunnel must talk to waitress directly, without nginx or Caddy between them, or the spam limits will see one address for everyone.
 - waitress removes `X-Forwarded-*` by default, `cli.py` turns that off and `ProxyFix` decides whom to trust. The test client skips waitress: check proxy changes through `cli.main()`, as `test_server_passes_what_the_proxy_says` does.
@@ -21,17 +21,25 @@ paths: "deploy/**, scripts/check_live.py, .github/**, pyproject.toml, .python-ve
 
 **Workers**
 
-Found out with a trial on 2026-12-29, `pywrangler dev` on Windows. Numbers are from a computer, not from Cloudflare.
+The site in Cloudflare, folder `worker/`. It works on a computer since 0.17.0, nothing is published yet (AKT-61).
 
-- Python there is 3.14.2 (`compatibility_date` 2026-12-17) and has no 3.15 yet. `pywrangler` reads `requires-python`, so the Worker needs its own `pyproject.toml`.
-- Flask runs through `workers.wsgi.fetch(app, request, env)` in `fetch` of the Durable Object. `create_app()` is called in its `__init__`: it needs the database.
-- Without `rules` of type `Data` for `**/*.html`, `**/*.json` and `**/*.sql` in `wrangler.jsonc` the templates are not uploaded and every page is error 500. Warnings about duplicate modules are harmless.
-- `ctx.storage.sql.exec` is synchronous. `last_insert_rowid()` and `changes()` work. The trial sent `None` as a JavaScript `null`, `bool` as `int` and `:name` values as `?`, and skipped `BEGIN`, `COMMIT`, `VACUUM` and `PRAGMA user_version`: it did not check if they work as they are.
-- `ctx.storage.transactionSync` with a Python function rolls back when the function raises.
-- Requests do not mix while the code is synchronous. `run_sync` lets another request in: never call it inside a transaction. Reading the form uses it, so read the form first.
-- `hashlib` has no `scrypt` and no `pbkdf2_hmac` there, werkzeug cannot check a password. `scryptSync` from `node:crypto` (flag `nodejs_compat`) gives the same hash. Pyodide cannot take a `Buffer`, and a promise with one hangs the request: turn it into JSON on the JavaScript side.
-- `/tmp` is memory and is lost at every start: `secret_key` and photos cannot live there.
-- Size 6 MB with styles, pictures and Pillow, the limit is 64. A page 13 to 17 ms, a password check 54 ms, the first request after a start about 3 s. Cloudflare makes a snapshot of the memory, there it should be faster. Memory 43 MB, the limit is 128.
+```sh
+uv run python scripts/check_worker.py      check everything in a local Worker, half a minute, needs Node.js
+uv run --directory worker pywrangler dev   the site on http://localhost:8787, first copy .dev.vars.example to .dev.vars
+```
+
+- `worker/entry.py`: every request goes to one Durable Object `aktivup`, which holds Flask and the database. `create_app()` runs in its `__init__`. Everything else is the usual code from `src/aktivup/`, taken by `base_dir`.
+- `worker/` is its own uv project: Workers have Python 3.14.2 (`compatibility_date` 2026-12-22) and only Flask, no Pillow and no waitress. `pylock.toml` is written by `pywrangler`, keep both lock files in git.
+- `.py` files are uploaded by themselves, `*.html`, `*.json`, `*.sql` and `*.mjs` only because of `rules` in `wrangler.jsonc`. A new type of file needs a new rule there. Warnings about duplicate modules are harmless.
+- Files from `static/` are given out by Cloudflare without Flask: their headers are in `src/aktivup/_headers`, and `src/aktivup/.assetsignore` decides what is published. A photo in `.gitignore` must be there too, a test compares them.
+- Secrets: `AKTIVUP_SECRET_KEY` and `AKTIVUP_PASSWORD_HASH`. The password of the club is what the second one says at every start, `flask set-password` does not exist there. Change the secret to change the password. A value that is not a hash closes `/admin` for everyone.
+- `.dev.vars` is read as it is. In a file for `--env-file` wrangler replaces `$name` with a variable, so `$` needs a backslash.
+- The form is read before Flask starts. While Python code runs, no other request can come in between. `run_sync` breaks this: never use it inside the site.
+- `hashlib.scrypt` does not exist there, `entry.py` adds it from `node:crypto`, the hashes are the same. Python cannot take a `Buffer` from JavaScript: return a string.
+- `/tmp` is memory and is lost at every start. All memory is 128 MB, more restarts the site and clears the counters of `limits.py`. That is why a form may have 1 MB (`MAX_BODY`).
+- The address of a visitor is `CF-Connecting-IP`, taken from the request itself. In the WSGI `environ` a header `CF_Connecting_IP` of the visitor would be mixed into it. `X-Forwarded-*` come from the visitor unchanged, `entry.py` deletes them.
+- Workers Logs stay off: they keep the address of every page, also `/request/<token>`. `wrangler tail` shows errors live.
+- Size 2.4 MB, the limit is 64. The first request after a start takes 3 s on a computer, a page about 15 ms, a password check 54 ms. Cloudflare makes a snapshot of the memory, there the start should be faster.
 
 **Server**
 

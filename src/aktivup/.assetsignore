@@ -1,0 +1,5 @@
+# Cloudflare публикует из этой папки только static/, и там нет фото, на которых видны лица (.gitignore)
+/*
+!/static
+/static/img/sign.jpg
+/static/img/yeranos.jpg

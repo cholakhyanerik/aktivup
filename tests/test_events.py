@@ -145,7 +145,8 @@ def test_old_database_is_upgraded(tmp_path):
     fill(create_app({"TESTING": True, "DATA_DIR": tmp_path}))
     conn = sqlite3.connect(tmp_path / "aktivup.db")
     conn.executescript(
-        "ALTER TABLE trips DROP COLUMN author_id; DROP TABLE helpers; UPDATE trips SET price = 777;"
+        "ALTER TABLE trips DROP COLUMN author_id; DROP TABLE helpers; DROP TABLE schema_version;"
+        "UPDATE trips SET price = 777;"
     )
     conn.close()
     app = create_app({"TESTING": True, "DATA_DIR": tmp_path})
@@ -179,7 +180,7 @@ def test_names_deleted_by_an_old_version_leave_the_file(tmp_path):
     file = tmp_path / "aktivup.db"
     conn = sqlite3.connect(file)
     conn.executescript("""
-        PRAGMA secure_delete = OFF; PRAGMA user_version = 0;
+        PRAGMA secure_delete = OFF; DROP TABLE schema_version;
         INSERT INTO bookings (code, token, trip_id, name, phone, seats, status)
         VALUES ('AU-1', 't', 'sis', 'Old Name', '094112233', 1, 'new');
         DELETE FROM bookings;""")

@@ -8,6 +8,9 @@ globs: "tests/**"
 - Test what a person sees or does: open a page, send a form, read the result. Do not test private functions.
 - `visitor` is a browser without login, `club` is logged in, `helper` has a personal code (`make_helper(name)` for one more), `rows()` returns the bookings.
 - `real_server(ask)` runs `cli.main()` on the real waitress, for what the test client skips: proxy headers, connections.
+- `test_durable.py` runs the site on `durable.Database` with a false `storage` that has the rules of Cloudflare. The real Worker is checked by `scripts/check_worker.py`: run it after changes in `worker/`, `db.py`, `durable.py`, `schema.sql` or `static/`. It is not on GitHub, to save minutes.
+- Everything on Python 3.14, with `PYTHONPATH=src` (Windows PowerShell: `$env:PYTHONPATH = "src"`): `uv run --no-project --python 3.14 --with flask --with pillow --with waitress --with pytest pytest`.
+- An old database in a test: `DROP TABLE schema_version` and the old `PRAGMA user_version`.
 - `test_deploy.py` checks the systemd units, but only where systemd is installed, that is on GitHub.
 - `Browser.post` adds the CSRF key by itself.
 - `scrypt` is slow on purpose: take `PASSWORD_HASH` from `conftest.py`, do not hash the password in every test.
