@@ -21,7 +21,7 @@ TRIP = {
 
 
 PAGES = """/admin/ /admin/trips /admin/trips/new /admin/trips/sis /admin/trips/sis/people /admin/news
-    /admin/trips/sis/people/table /admin/news/new /admin/photos"""
+    /admin/trips/sis/people/table /admin/news/new /admin/photos /admin/story"""
 
 
 @pytest.mark.parametrize("url", [*PAGES.split(), "/admin/helpers", "/admin/settings"])

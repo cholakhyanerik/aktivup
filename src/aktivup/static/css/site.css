@@ -281,7 +281,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .news :is(h2, h3) a { text-decoration: none; }
 .news :is(h2, h3) a::after { content: ""; position: absolute; inset: 0; } /* нажимается вся карточка */
 .news p { color: var(--muted); font-size: 16px; }
-.news :is(h2, h3), .news p, .post h1, .post .pre, .items b, .admin h2, .slim h1, .admin :is(.flash, .error, .note) { overflow-wrap: anywhere; }
+.news :is(h2, h3), .news p, .post h1, .post .pre, .items b, .admin h2, .club :is(h2, p), .slim h1, .admin :is(.flash, .error, .note) { overflow-wrap: anywhere; }
 .page > .news + .actions { margin-top: 28px; }
 .post { max-width: 808px; }
 .page.post > h1 { margin: 8px 0 12px; }

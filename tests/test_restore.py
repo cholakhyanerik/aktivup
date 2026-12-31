@@ -11,7 +11,7 @@ import pytest
 from conftest import BEFORE_0_19, Browser, picture
 from PIL import Image
 
-from aktivup import backup, create_app, db, store
+from aktivup import backup, create_app, db, i18n, store
 
 ANI = {"trip": "elbrus", "name": "Անի Թեստ", "phone": "094112233", "seats": "2"}
 
@@ -103,6 +103,16 @@ def test_news_comes_back_with_its_photo(app, club, visitor, run, copy):
     assert uploads(app) == {} and "Ձմեռ" not in visitor.html("/news")
     assert run("restore", file).exit_code == 0
     assert uploads(app) == pictures and "Ձմեռ" in visitor.html("/news")
+
+
+def test_story_of_the_club_comes_back_with_its_photo(app, club, visitor, run, copy):
+    story = {f"{field}_{lang}": "Մեր լեռները" for field in ("title", "lead", "text") for lang in i18n.LANGS}
+    club.post("/admin/story", story | {"image": picture()}, content_type="multipart/form-data")
+    pictures, file = uploads(app), copy()
+    club.post("/admin/story", {**dict.fromkeys(story, "Ուրիշ"), "no_image": "1"})
+    assert uploads(app) == {} and "Մեր լեռները" not in visitor.html("/")
+    assert run("restore", file).exit_code == 0
+    assert len(pictures) == 2 and uploads(app) == pictures and "Մեր լեռները" in visitor.html("/")
 
 
 def test_restore_can_be_undone(app, club, visitor, rows, run, copy):

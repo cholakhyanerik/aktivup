@@ -2,6 +2,21 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.3.0 - 2026-12-31
+
+### Added
+
+- Admin → About the club: the club changes the part of the home page about itself. The title, the main text and the small text in three languages, and the photo next to them.
+- This photo is separate from the gallery. Without it the second photo of the gallery stays there, as before.
+
+### Changed
+
+- When the club has its own photo there, Admin → Photos no longer offers "Make second": that place is taken.
+
+### Fixed
+
+- News: the tick "Remove the photo" stays after an error in the text. Before, the photo quietly remained.
+
 ## 1.2.0 - 2026-12-31
 
 ### Added

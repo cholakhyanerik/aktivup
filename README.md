@@ -4,7 +4,7 @@ Website of the Aktiv Up hiking club in Armenian, Russian and English.
 Open since 30 December 2026: **https://aktivuphiking.com**
 
 - Visitors: trips, booking through WhatsApp or Instagram, calendar, news, gallery. After an update the site shows once what is new.
-- Club: bookings, seats, queue, list of participants, trips, news, photos, helpers. An email about every new request.
+- Club: bookings, seats, queue, list of participants, trips, news, photos, the text about the club, helpers. An email about every new request.
 - Helpers: a simple page to add events and news.
 
 Built with Python 3.15, uv, Flask, Jinja and SQLite. Works without JavaScript.
@@ -26,7 +26,7 @@ uv run aktivup
 Notes:
 
 - A new site is empty, only the contacts of the club are there. Trips, photos and news are added in `/admin`.
-- The first two photos of the gallery are also on the home page.
+- The first two photos of the gallery are also on the home page. The text about the club and its own photo instead of the second one: Admin → About the club.
 - Fonts are part of the site, their licence is in `src/aktivup/static/fonts/OFL.txt`.
 - uv does not know Python 3.15.3: run `uv self update`.
 - Monitoring: `/healthz` answers `ok`, or error 503 when the site cannot save bookings. The reason is in the log.

@@ -244,6 +244,7 @@
     "badimage": "This is not a picture, or the file is damaged.",
     "upload": "Add photos",
     "photos_help": "The first two photos are also on the home page.",
+    "photos_help_one": "The first photo is also on the home page. The photo next to the text about the club is changed in the section About the club.",
     "makefirst": "Make first",
     "wa": "WhatsApp (number)",
     "ig": "Instagram (username)",
@@ -260,6 +261,7 @@
     "m_meet": " Meeting point: {v}.",
     "m_sum": " To pay: {v}.",
     "m_pay": " You can pay in cash or by bank transfer: tell us which you prefer. For a transfer, we will send the bank details here.",
+    "story": "About the club",
     "helpers": "Helpers",
     "h_new": "New helper",
     "h_help": "A helper can only add events and news and edit their own. They do not see requests, phone numbers or settings.",
@@ -352,6 +354,15 @@
     "need_text": "Enter the text.",
     "again": "Choose the photo again.",
     "pages": "Pages"
+  },
+  "story": {
+    "help": "This is the part of the home page that tells about the club. The site does not translate the text, so change it in all three languages. The phone number and Instagram on the buttons are changed in Settings.",
+    "photo": "Photo next to the text",
+    "second": "Now this is the second photo of the gallery. You can choose another one, it will not appear in the gallery.",
+    "no_photo": "There is no photo next to the text now.",
+    "no_image": "Remove this photo and show the second photo of the gallery",
+    "lead": "Main text",
+    "text": "Smaller text below it (can be empty)"
   },
   "mail": {
     "title": "Emails about requests",

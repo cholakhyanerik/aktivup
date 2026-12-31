@@ -30,6 +30,14 @@
 </div>
 {% endmacro %}
 
+{% macro area(name, label, value='', error='') %}
+<div class="field">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <textarea id="f-{{ name }}" name="{{ name }}"{% if error %} aria-invalid="true" aria-describedby="e-{{ name }}" autofocus{% endif %}{{ kwargs|xmlattr }}>{{ value }}</textarea>
+  {% if error %}<p class="error" id="e-{{ name }}">{{ error }}</p>{% endif %}
+</div>
+{% endmacro %}
+
 {# Поле для фото. Скрипт уменьшает их до отправки, поэтому предел в мегабайтах важен только без него #}
 {% macro photo_field(t, name, label, error='', many=false) %}
 {% set most, heavy = t.adm.limit_many.format(**photo_limits), t.adm.limit_mb.format(mb=photo_limits.mb if many else photo_limits.one) %}
@@ -66,23 +74,19 @@
 {% set n = t.nw %}
 <p class="note">{{ n.one }}</p>
 {% for code in [lang] + langs|reject('equalto', lang)|list %}
-{% set text, problem = 'text_' ~ code, errors['text_' ~ code] %}
+{% set text = 'text_' ~ code %}
 <details class="tongue"{% if loop.first or v['title_' ~ code] or v[text] %} open{% endif %}>
   <summary>{{ n.tongue[code] }}</summary>
   <div class="stack" role="group" aria-label="{{ n.tongue[code] }}">
     {{ field('title_' ~ code, n.title, v['title_' ~ code], error=errors['title_' ~ code], maxlength=120, lang=code) }}
-    <div class="field">
-      <label for="f-{{ text }}">{{ n.text }}</label>
-      <textarea id="f-{{ text }}" name="{{ text }}" rows="8" maxlength="10000" lang="{{ code }}"{% if problem %} aria-invalid="true" aria-describedby="e-{{ text }}" autofocus{% endif %}>{{ v[text] }}</textarea>
-      {% if problem %}<p class="error" id="e-{{ text }}">{{ problem }}</p>{% endif %}
-    </div>
+    {{ area(text, n.text, v[text], errors[text], rows=8, maxlength=10000, lang=code) }}
   </div>
 </details>
 {% endfor %}
 <div class="actions">
   {% if v.image %}<img class="thumb" {{ v.image|photo('96px') }} alt="">{% endif %}
   {{ photo_field(t, 'image', t.ev.photo, errors.image) }}
-  {% if v.image %}<label class="check"><input type="checkbox" name="no_image" value="1">{{ n.no_image }}</label>{% endif %}
+  {% if v.image %}<label class="check"><input type="checkbox" name="no_image" value="1"{% if request.form.no_image %} checked{% endif %}>{{ n.no_image }}</label>{% endif %}
 </div>
 {% endmacro %}
 

@@ -1,4 +1,4 @@
-"""Управление для клуба: заявки, походы, новости, фото, настройки."""
+"""Управление для клуба: заявки, походы, новости, фото, рассказ о клубе, настройки."""
 
 import re
 from functools import wraps
@@ -332,6 +332,23 @@ def change_photo(row_id):
     }
     store.save_captions(row_id, captions)
     return done(".photos")
+
+
+# ---------- рассказ о клубе ----------
+@bp.route("/story", methods=["GET", "POST"])
+@club_only
+def story():
+    """Часть главной страницы: заголовок, два текста и фото рядом с ними."""
+    current, errors = store.story(), {}
+    values = current
+    if request.method == "POST":
+        values, errors = forms.story(current)
+        if not errors:
+            images.remove(store.save_story(current, values))
+            return done(".story")
+    second = next((photo["file"] for photo in store.photos(2)[1:]), "")
+    page = render_template("admin/story.html", v=values, errors=errors, second=second)
+    return page, 422 if errors else 200
 
 
 # ---------- настройки ----------

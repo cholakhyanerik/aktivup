@@ -77,6 +77,25 @@ def picture(old: str, kind: str) -> str:
     return photo(old) or KINDS[kind]
 
 
+def story(old: dict) -> tuple[dict, dict]:
+    """Рассказ о клубе из формы и ошибки по полям.
+
+    Заголовок и основной текст нужны на каждом языке: у этой части главной нет другого языка про запас.
+    """
+    limits = {"title": 60, "lead": 600, "text": 1000}
+    values = {
+        f"{field}_{lang}": text(f"{field}_{lang}", limits[field]) for field in limits for lang in i18n.LANGS
+    }
+    needed = {"title": g.t["nw"]["need_title"], "lead": g.t["nw"]["need_text"]}
+    errors = {
+        f"{field}_{lang}": problem
+        for field, problem in needed.items()
+        for lang in i18n.LANGS
+        if not values[f"{field}_{lang}"]
+    }
+    return with_photo(values, errors, old["image"])
+
+
 def news(old: dict) -> tuple[dict, dict]:
     """Новость из формы и ошибки по полям.
 
@@ -91,13 +110,18 @@ def news(old: dict) -> tuple[dict, dict]:
         for field in ("title", "text")
         if not values[f"{field}_{lang}"]
     }
-    values["image"] = old["image"]
+    return with_photo(values, errors, old["image"])
+
+
+def with_photo(values: dict, errors: dict, old: str) -> tuple[dict, dict]:
+    """Добавляет к полям формы фото: новое, прежнее или никакого. С ошибкой в тексте новое не берём."""
+    values["image"] = old
     if errors:
         if sent_photo():  # выбранный файл браузер не вернёт в форму
             errors["image"] = g.t["nw"]["again"]
         return values, errors
     try:
-        values["image"] = photo("" if "no_image" in request.form else old["image"])
+        values["image"] = photo("" if "no_image" in request.form else old)
     except images.BadImage:
         errors["image"] = g.t["adm"]["badimage"]
     return values, errors

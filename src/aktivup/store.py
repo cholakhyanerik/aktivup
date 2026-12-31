@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, timedelta, timezone
 
 from flask import current_app, g
 
-from . import db
+from . import db, i18n
 
 YEREVAN = timezone(timedelta(hours=4))  # в Армении нет летнего времени
 ACTIVE = ("new", "ok")  # эти заявки занимают места
@@ -17,6 +17,11 @@ KEEP_DAYS = range(1, 3651)
 KEEP_DEFAULT = 2  # так решил клуб; другое число или пустое поле он ставит в настройках
 WEEK = 7  # на еженедельный поход записываются заранее: столько ждём, прежде чем считать срок
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # без похожих 0/O, 1/I/L
+STORY = {
+    "title": "cH",
+    "lead": "cP1",
+    "text": "cP2",
+}  # рассказ о клубе: поле и обычный текст
 
 
 class NotEnoughSeats(Exception):
@@ -59,6 +64,28 @@ def kept_days(trip: dict) -> int | None:
     """Тот же срок для текста в форме. У похода без даты он идёт от заявки, поэтому на неделю длиннее."""
     days = keep_days()
     return days if not days or trip["date_from"] else days + WEEK
+
+
+# ---------- рассказ о клубе ----------
+def story() -> dict:
+    """Рассказ о клубе для главной. Пока клуб его не менял, это обычный текст сайта и нет своего фото."""
+    saved = settings()
+    usual = {f"{field}_{lang}": i18n.texts(lang)[key] for field, key in STORY.items() for lang in i18n.LANGS}
+    return {field: saved.get(f"story_{field}", value) for field, value in (usual | {"image": ""}).items()}
+
+
+@db.atomic
+def save_story(old: dict, values: dict) -> str | None:
+    """Возвращает файл прежнего фото, если его пора удалить.
+
+    Пишем только то, что изменили: нетронутое мог поменять кто-то ещё, а обычный текст остаётся за сайтом.
+    """
+    g.pop("settings", None)  # прежнее фото узнаём внутри транзакции: его мог сменить кто-то ещё
+    before = settings().get("story_image", "")
+    for field, value in values.items():
+        if value != old[field]:
+            set_setting(f"story_{field}", value)
+    return unused(before)
 
 
 # ---------- походы ----------
@@ -428,7 +455,8 @@ def delete_news(post_id: str) -> str | None:
 
 # ---------- фото ----------
 # Все места, где база помнит файл. По этому списку удаляются лишние фото и восстанавливается копия.
-FILES = "SELECT file FROM photos UNION SELECT image FROM trips UNION SELECT image FROM news"
+FILES = """SELECT file FROM photos UNION SELECT image FROM trips UNION SELECT image FROM news
+           UNION SELECT value FROM settings WHERE key = 'story_image'"""
 
 
 def unused(file: str) -> str | None:

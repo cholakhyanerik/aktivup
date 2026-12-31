@@ -2,12 +2,11 @@ import io
 import re
 import sqlite3
 import time
-from contextvars import Context
 
 import pytest
 from conftest import fill, photos, picture
 
-from aktivup import create_app, forms, i18n, images, store
+from aktivup import create_app, i18n, images, store
 
 POST = {"title_hy": "Ձմեռային սեզոն", "text_hy": "Բացում ենք ձմեռային սեզոնը։\r\nՄիացե՛ք։"}
 
@@ -146,23 +145,6 @@ def test_photo_leaves_the_disk_when_it_is_not_needed(app, helper):
     helper.post(url, POST | {"image": picture()}, content_type="multipart/form-data")
     helper.post(f"{url}/delete")
     assert [*files.iterdir()] == [] == saved(app)
-
-
-@pytest.fixture
-def meanwhile(monkeypatch):
-    """Выполняет другой запрос, пока сайт обрабатывает форму: сразу после того, как прочитал запись."""
-
-    def plan(request, *args, **kwargs):
-        real = forms.news
-
-        def slow(old):
-            monkeypatch.setattr(forms, "news", real)
-            Context().run(request, *args, **kwargs)
-            return real(old)
-
-        monkeypatch.setattr(forms, "news", slow)
-
-    return plan
 
 
 def test_editing_the_text_keeps_a_photo_added_meanwhile(app, helper, club, meanwhile):

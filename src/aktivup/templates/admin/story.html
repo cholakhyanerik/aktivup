@@ -1,0 +1,28 @@
+{% set tab = 'story' %}
+{% extends 'admin/base.html' %}
+{% from 'macros.html' import area %}
+{% block pane %}
+{% set a, s = t.adm, t.story %}
+{% set shown = v.image or second %}
+<form class="card stack" method="post" enctype="multipart/form-data">
+  {{ csrf_field(csrf) }}
+  <p class="note">{{ s.help }}</p>
+  {% for code in [lang] + langs|reject('equalto', lang)|list %}
+  <details class="tongue" open>
+    <summary>{{ t.nw.tongue[code] }}</summary>
+    <div class="stack" role="group" aria-label="{{ t.nw.tongue[code] }}">
+      {{ field('title_' ~ code, t.nw.title, v['title_' ~ code], error=errors['title_' ~ code], maxlength=60, lang=code) }}
+      {{ area('lead_' ~ code, s.lead, v['lead_' ~ code], errors['lead_' ~ code], rows=7, maxlength=600, lang=code) }}
+      {{ area('text_' ~ code, s.text, v['text_' ~ code], rows=5, maxlength=1000, lang=code) }}
+    </div>
+  </details>
+  {% endfor %}
+  <div class="actions">
+    {% if shown %}<img class="thumb" {{ shown|photo('96px') }} alt="">{% endif %}
+    {{ photo_field(t, 'image', s.photo, errors.image) }}
+    {% if v.image %}<label class="check"><input type="checkbox" name="no_image" value="1"{% if request.form.no_image %} checked{% endif %}>{{ s.no_image if second else t.nw.no_image }}</label>{% endif %}
+  </div>
+  {% if not v.image %}<p class="note">{{ s.second if second else s.no_photo }}</p>{% endif %}
+  <div class="actions"><button class="btn">{{ a.save }}</button></div>
+</form>
+{% endblock %}

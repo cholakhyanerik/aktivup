@@ -27,7 +27,9 @@ NEAR = {"am", "ge", "tr"}
 def home():
     big = next((trip for trip in store.open_trips() if trip["date_from"] and not trip["full"]), None)
     posts, more = store.latest_news()
-    return render_template("home.html", next_trip=big, photos=store.photos(2), posts=posts, more=more)
+    return render_template(
+        "home.html", next_trip=big, photos=store.photos(2), story=store.story(), posts=posts, more=more
+    )
 
 
 @bp.get("/hikes")

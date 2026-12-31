@@ -7,6 +7,7 @@ paths: "tests/**"
 - Test what a person sees or does: open a page, send a form, read the result. Do not test private functions.
 - `visitor` is a browser without login, `club` is logged in, `helper` has a personal code (`make_helper(name)` for one more), `rows()` returns the bookings.
 - `real_server(ask)` runs `cli.main()` on the real waitress, for what the test client skips: proxy headers, connections.
+- `meanwhile(browser.post, url, form)` sends another form while the site handles the next one for news or the text about the club: what two people save at once must not get lost.
 - `photos(app)` from `conftest.py` gives the uploaded photos without the small copies.
 - `test_bucket.py` plays the Worker around Flask: Pillow instead of Images, a dictionary instead of R2.
 - `test_letters.py` plays the mail of Cloudflare: `post.deliver()` returns the letters that went out.

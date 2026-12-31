@@ -6,8 +6,9 @@
 {% block title %}{{ t.h1|striptags }}{% endblock %}
 {% block head %}{% if posts %}{{ photo_names(posts, nonce) }}{% endif %}{% endblock %}
 {% block main %}
-{# Фото клуб меняет в галерее: первое наверху, второе рядом с рассказом о клубе #}
+{# Первое фото галереи наверху. Рядом с рассказом о клубе его собственное фото, а без него второе из галереи #}
 {% set cover, side = photos[0], photos[1] %}
+{% set beside, caption = (story.image, '') if story.image else (side.file, side|tr('caption')) if side else ('', '') %}
 <section class="hero">
   {% if cover %}<img {{ cover.file|photo('(max-width: 600px) 880px, 100vw') }} alt="{{ cover|tr('caption') }}">{% endif %}
   <div class="wrap">
@@ -32,16 +33,16 @@
 
 <section class="club">
   <div class="wrap">
-    {% if side %}
+    {% if beside %}
     <figure>
-      <img {{ side.file|photo('(max-width: 600px) 74vw, (max-width: 940px) 100vw, 500px') }} alt="{{ side|tr('caption') }}" loading="lazy">
-      {% if side|tr('caption') %}<figcaption aria-hidden="true">{{ side|tr('caption') }}</figcaption>{% endif %}
+      <img {{ beside|photo('(max-width: 600px) 74vw, (max-width: 940px) 100vw, 500px') }} alt="{{ caption }}" loading="lazy">
+      {% if caption %}<figcaption aria-hidden="true">{{ caption }}</figcaption>{% endif %}
     </figure>
     {% endif %}
     <div>
-      <h2>{{ t.cH }}</h2>
-      <p class="lead">{{ t.cP1 }}</p>
-      <p>{{ t.cP2 }}</p>
+      <h2>{{ story['title_' ~ lang] }}</h2>
+      <p class="lead pre">{{ story['lead_' ~ lang] }}</p>
+      {% if story['text_' ~ lang] %}<p class="pre">{{ story['text_' ~ lang] }}</p>{% endif %}
       <div class="actions">
         <a class="btn black" href="{{ wa }}" target="_blank" rel="noopener">WhatsApp / Viber {{ club.whatsapp|phone }}</a>
         <a class="btn black-outline" href="{{ ig }}" target="_blank" rel="noopener">Instagram</a>

@@ -1,5 +1,6 @@
 import io
 import re
+from contextvars import Context
 from datetime import timedelta
 from threading import Thread
 
@@ -135,6 +136,23 @@ def rows(app):
             return store.bookings()
 
     return read
+
+
+@pytest.fixture
+def meanwhile(monkeypatch):
+    """Выполняет другой запрос, пока сайт разбирает новость или рассказ о клубе: запись он уже прочитал."""
+
+    def plan(request, *args, **kwargs):
+        real = forms.with_photo
+
+        def slow(*form):
+            monkeypatch.setattr(forms, "with_photo", real)
+            Context().run(request, *args, **kwargs)
+            return real(*form)
+
+        monkeypatch.setattr(forms, "with_photo", slow)
+
+    return plan
 
 
 @pytest.fixture

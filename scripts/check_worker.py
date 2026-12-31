@@ -38,7 +38,7 @@ STRANGER = "203.0.113.7"  # guesses the password of the club
 LANGS = ("hy", "ru", "en")
 PUBLIC = ("/", "/hikes", "/trip/{trip}", "/book", "/news", "/gallery", "/calendar.ics", "/healthz")
 CLUB = ("/admin/", "/admin/trips", "/admin/trips/{trip}", "/admin/news", "/admin/helpers", "/admin/photos")
-CLUB += ("/admin/settings", "/admin/trips/{trip}/people", "/admin/trips/{trip}/people/table")
+CLUB += ("/admin/settings", "/admin/story", "/admin/trips/{trip}/people", "/admin/trips/{trip}/people/table")
 SITE = "aktivuphiking.com"  # the local Cloudflare takes it from wrangler.jsonc
 MAIL = "club@example.com"  # nothing is sent there, the local Cloudflare writes letters into files
 HELPER = ("/events/", "/events/new", "/events/news/new")
@@ -248,6 +248,17 @@ def with_photos(club: Browser, helper: Browser, visitor: Browser, seen: dict):
     yield "another photo becomes the first", uploads(visitor.ask("/")[2])[0] == second
     club.post(f"/admin/photos/{numbers[0]}", {"action": "delete"})
     yield "a deleted photo is gone", [visitor.get(path)[0] for path in (first, small)] == [404, 404]
+
+    story = {f"{field}_{lang}": f"{field} {lang}" for field in ("title", "lead") for lang in LANGS}
+    story |= {f"text_{lang}": "" for lang in LANGS}
+    club.send("/admin/story", story, "image", photo)
+    page = visitor.ask("/")[2]
+    [_, own] = uploads(page)
+    club.send("/admin/story", story | {"no_image": "1"}, "image")
+    yield (
+        "the club changes the text and the photo about itself",
+        "lead hy" in page and visitor.get(own)[0] == 404 and own not in visitor.ask("/")[2],
+    )
 
     day = (date.today() + timedelta(days=9)).isoformat()
     event = {"title": "Lake", "country": "am", "kind": "day", "date_from": day}

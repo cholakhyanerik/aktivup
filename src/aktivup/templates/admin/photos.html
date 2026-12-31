@@ -2,18 +2,19 @@
 {% extends 'admin/base.html' %}
 {% block pane %}
 {% set a = t.adm %}
+{% set own = club.story_image %}{# у рассказа о клубе своё фото: второе из галереи на главной уже не видно #}
 <form class="card actions" method="post" enctype="multipart/form-data">
   {{ csrf_field(csrf) }}
   {{ photo_field(t, 'photos', a.upload, many=true) }}
   <button class="btn">{{ a.add }}</button>
-  <p class="note">{{ a.photos_help }}</p>
+  <p class="note">{{ a.photos_help_one if own else a.photos_help }}</p>
 </form>
 {% if photos %}
 <ul class="photos">
   {% for photo in photos %}
   <li class="card">
     <img {{ photo.file|photo('(max-width: 600px) 74vw, 340px') }} alt="" loading="lazy">
-    {% if loop.index < 3 %}<p class="place">{{ a.place1 if loop.first else a.place2 }}</p>{% endif %}
+    {% if loop.first or loop.index == 2 and not own %}<p class="place">{{ a.place1 if loop.first else a.place2 }}</p>{% endif %}
     <form class="stack" method="post" action="{{ url_for('admin.change_photo', row_id=photo.id) }}">
       {{ csrf_field(csrf) }}
       {% for code in langs %}
@@ -22,7 +23,7 @@
       <div class="actions">
         <button class="btn small" name="action" value="save">{{ a.save }}</button>
         {% if not loop.first %}<button class="btn small outline" name="action" value="first">{{ a.makefirst }}</button>{% endif %}
-        {% if loop.index > 2 %}<button class="btn small outline" name="action" value="second">{{ a.makesecond }}</button>{% endif %}
+        {% if loop.index > 2 and not own %}<button class="btn small outline" name="action" value="second">{{ a.makesecond }}</button>{% endif %}
         <button class="btn small outline" name="action" value="delete" data-confirm="{{ a.sure }}">{{ a.delete }}</button>
       </div>
     </form>

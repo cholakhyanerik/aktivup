@@ -10,7 +10,7 @@
   </div>
   {% if is_admin %}
   <nav class="chips">
-    {% for name in ('bookings', 'trips', 'news', 'photos', 'helpers', 'settings') %}
+    {% for name in ('bookings', 'trips', 'news', 'photos', 'story', 'helpers', 'settings') %}
     <a href="{{ url_for('admin.' ~ name) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ t.adm[name] }}</a>
     {% endfor %}
   </nav>
