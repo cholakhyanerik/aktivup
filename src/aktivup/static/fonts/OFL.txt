@@ -1,14 +1,11 @@
-noto-latin-ext, noto-armenian: Noto Sans Armenian
-noto-latin, noto-cyrillic: Noto Sans
-logo: Montserrat, only the letters of the logo
+google-sans-*.woff2: Google Sans, only the axis of weight, one file per alphabet, from the npm package
+@fontsource-variable/google-sans 6.0.2. google-sans-arrows is cut out of its file "symbols", only U+2190 and U+2192
 
-Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
-Copyright 2022 The Noto Project Authors (https://github.com/notofonts/armenian)
-Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
+Copyright 2025 The Google Sans Project Authors (https://github.com/googlefonts/googlesans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
+https://openfontlicense.org
 
 
 -----------------------------------------------------------

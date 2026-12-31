@@ -31,10 +31,14 @@ def test_every_picture_is_in_the_project(visitor, url):
 
 
 def test_policy_allows_only_own_files(visitor):
-    assert visitor.get("/").headers["Content-Security-Policy"] == (
-        "default-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; "
+    policy = (
+        "default-src 'self'; style-src 'self'{}; object-src 'none'; base-uri 'none'; "
         "form-action 'self'; frame-ancestors 'self'"
     )
+    assert visitor.get("/robots.txt").headers["Content-Security-Policy"] == policy.format("")
+    response = visitor.get("/")
+    key = re.search(r'<style nonce="([\w-]{22})"', response.text)[1]
+    assert response.headers["Content-Security-Policy"] == policy.format(f" 'nonce-{key}'")
 
 
 @pytest.mark.parametrize(
@@ -98,7 +102,7 @@ def test_open_connections_do_not_hide_the_site_from_the_check(real_server):
 def test_templates_have_nothing_the_policy_blocks():
     """Шаблоны, а не страницы: так видны и те части, которые появляются только с данными."""
     blocked = re.compile(
-        r"""\s(style|on\w+)=|<script(?! src="{{ url_for\('static')|<style(?! nonce="{{ nonce\(\) }}">)"""
+        r"""\s(style|on\w+)=|<script(?! src="{{ url_for\('static')|<style(?! nonce="{{ nonce\(\) }}"[ >])"""
     )
     files = list((Path(aktivup.__file__).parent / "templates").rglob("*.html"))
     assert files and [file.name for file in files if blocked.search(file.read_text(encoding="utf-8"))] == []
@@ -108,7 +112,7 @@ def test_style_key_matches_the_policy_and_is_new_every_time(visitor):
     keys = set()
     for _ in range(2):
         response = visitor.get("/hikes")
-        [key] = re.findall(r'<style nonce="([^"]+)">', response.get_data(as_text=True))
+        [key] = set(re.findall(r'<style nonce="([^"]+)"', response.get_data(as_text=True)))
         assert f"'nonce-{key}'" in response.headers["Content-Security-Policy"]
         keys.add(key)
     assert len(keys) == 2

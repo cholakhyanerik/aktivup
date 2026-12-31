@@ -7,7 +7,7 @@ Board in Jira/Trello style. Rules:
 - P1 blocks version 1.0, P2 should be in it, P3 can wait. The first card that waits for nobody is the next one.
 - A new idea goes into the epic it belongs to. Every session updates and improves the epics.
 - **Delete an epic when it is done**, history is in `CHANGELOG.md`.
-- New ids go on from the last number. Last used: **AKT-69**.
+- New ids go on from the last number. Last used: **AKT-70**.
 
 ## Now
 

@@ -328,7 +328,7 @@ def first_day(base: str, password: str, seen: dict):
         broken = [text for job in jobs for text in job.result()]
     yield f"all pages open in three languages {broken or ''}", not broken
 
-    font = visitor.ask("/static/fonts/logo-31.woff2")
+    font = visitor.ask("/static/fonts/google-sans-latin-6.woff2")
     yield (
         "a font is kept for a year",
         (font[0], font[1]["Cache-Control"]) == (200, "public, max-age=31536000"),

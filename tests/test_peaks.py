@@ -28,6 +28,16 @@ def test_club_adds_and_removes_a_peak_by_itself(club, visitor):
     assert names(visitor.html("/hikes")) == before
 
 
+def test_mountains_grow_by_dates_and_low_ones_stand_in_front(visitor):
+    page = visitor.html("/hikes")
+    [picture] = re.findall(r"<svg viewBox=.*?</svg>", page[page.index('class="range"') :], re.DOTALL)
+    assert re.findall(r'<g class="n(\d)">', picture) == ["2", "3", "1", "4"], "Elbrus, Kazbek, Annapurna, Sis"
+    assert re.findall(r'class="flag n(\d)"', picture) == ["1", "2", "3", "4"]
+    assert re.findall(r'<data value="(\d+)">(\d+)</data>', page) == [
+        (height, height) for height in ("4130", "5642", "5054", "3896")
+    ], "без скрипта высота стоит сразу"
+
+
 @pytest.mark.parametrize("missing", ["height", "date_from"])
 def test_peak_needs_a_date_and_a_height(club, visitor, missing):
     form = DAY | {"name_hy": "Արագած", "height": "4090", "peak": "1"} | {missing: ""}

@@ -16,7 +16,7 @@
       <dt>{{ t.what }}</dt><dd>{{ t.kind[trip.kind] }}{% if trip.date_from %}, {{ trip|days }}{% endif %}</dd>
       <dt>{{ t.where }}</dt><dd>{{ trip|country }}</dd>
       {% if trip.height %}<dt>{{ t.high }}</dt><dd>{{ trip.height }} {{ t.metre }}</dd>{% endif %}
-      <dt>{{ t.meet }}</dt><dd>{{ trip.meet or t.tbc }}</dd>
+      {% set whole = ' class="whole"'|safe if trip.meet else '' %}<dt{{ whole }}>{{ t.meet }}</dt><dd{{ whole }}>{{ trip.meet or t.tbc }}</dd>
       <dt>{{ t.price }}</dt><dd>{{ trip.price|money if trip.price else t.tbc }}</dd>
     </dl>
   </div>

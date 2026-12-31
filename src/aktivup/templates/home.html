@@ -1,9 +1,10 @@
 {% set page = 'home' %}
 {% extends 'base.html' %}
-{% from 'macros.html' import post_card %}
+{% from 'macros.html' import photo_names, post_card %}
 {% set shared = photos[0].file if photos else '' %}
 {# Так ссылка на сайт подписана в чате и в поиске #}
 {% block title %}{{ t.h1|striptags }}{% endblock %}
+{% block head %}{% if posts %}{{ photo_names(posts, nonce) }}{% endif %}{% endblock %}
 {% block main %}
 {# Фото клуб меняет в галерее: первое наверху, второе рядом с рассказом о клубе #}
 {% set cover, side = photos[0], photos[1] %}

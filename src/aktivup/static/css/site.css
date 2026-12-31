@@ -1,9 +1,9 @@
 /* Шрифты лежат на сайте. Браузер берёт только те, чьи буквы есть на странице. Новый файл – новое имя: старый хранится год */
-@font-face { font-family: 'Noto Sans'; font-weight: 400 900; font-stretch: 62.5% 100%; font-display: swap; src: url(../fonts/noto-latin-ext-47.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Noto Sans'; font-weight: 400 900; font-stretch: 62.5% 100%; font-display: swap; src: url(../fonts/noto-cyrillic-42.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
-@font-face { font-family: 'Noto Sans'; font-weight: 400 900; font-stretch: 62.5% 100%; font-display: swap; src: url(../fonts/noto-armenian-47.woff2) format('woff2'); unicode-range: U+0308, U+0530-058F, U+2010, U+2024, U+25CC, U+FB13-FB17; }
-@font-face { font-family: 'Noto Sans'; font-weight: 400 900; font-stretch: 62.5% 100%; font-display: swap; src: url(../fonts/noto-latin-42.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: Montserrat; font-weight: 800; font-display: swap; src: url(../fonts/logo-31.woff2) format('woff2'); }
+@font-face { font-family: 'Google Sans'; font-weight: 400 700; font-display: swap; src: url(../fonts/google-sans-latin-ext-6.woff2) format('woff2'); unicode-range: U+D, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-17E, U+181, U+186, U+18A, U+18F-190, U+192, U+198-199, U+1A0-1A1, U+1AF-1B0, U+1B3-1B4, U+1CD-1CE, U+1FA-1FF, U+218-21B, U+237, U+253-254, U+257, U+259, U+25B, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+306-309, U+30B-30C, U+31B, U+323, U+326-328, U+1E44-1E45, U+1E62-1E63, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A3-20A4, U+20A9-20AB, U+20AD-20AE, U+20B1, U+20B4, U+20B8-20BA, U+20BD-20BE, U+20C1, U+2113; }
+@font-face { font-family: 'Google Sans'; font-weight: 400 700; font-display: swap; src: url(../fonts/google-sans-cyrillic-6.woff2) format('woff2'); unicode-range: U+D, U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116; }
+@font-face { font-family: 'Google Sans'; font-weight: 400 700; font-display: swap; src: url(../fonts/google-sans-armenian-6.woff2) format('woff2'); unicode-range: U+D, U+20, U+2D, U+A0, U+308, U+531-556, U+559-55E, U+561-587, U+589-58A, U+58D-58F, U+2010, U+25CC, U+FB13-FB17; }
+@font-face { font-family: 'Google Sans'; font-weight: 400 700; font-display: swap; src: url(../fonts/google-sans-arrows-6.woff2) format('woff2'); unicode-range: U+2190, U+2192; }
+@font-face { font-family: 'Google Sans'; font-weight: 400 700; font-display: swap; src: url(../fonts/google-sans-latin-6.woff2) format('woff2'); unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+2066-2069, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 /* Цвета логотипа: чёрный, лайм, белый. Остальное – их оттенки. */
 :root {
@@ -21,15 +21,19 @@
 /* ---------- основа ---------- */
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { background: var(--black); scroll-padding-block: 80px 24px; } /* шапка не закрывает то, к чему перешли */
-body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--black); color: var(--white); font: 17px/1.6 'Noto Sans', system-ui, sans-serif; overflow-x: clip; }
+body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--black); color: var(--white); font: 17px/1.6 'Google Sans', system-ui, sans-serif; overflow-x: clip; }
+/* Иначе ՞ в «Ե՞րբ» налезает на букву. Для всей страницы: место сбора клуб пишет по-армянски, а читают его и на русской.
+   Строка стоит после body: font сбрасывает это свойство */
+body, :lang(hy) { font-feature-settings: 'ccmp' 0; }
 main { flex: 1 0 auto; } /* на короткой странице подвал остаётся внизу */
 h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0; }
 ul { list-style: none; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
+::file-selector-button { font-family: inherit; }
 button, summary, label:has(input) { cursor: pointer; }
-h1, h2, .big { font-weight: 800; font-stretch: 72%; line-height: 1.08; text-wrap: balance; }
+h1, h2, .big { font-weight: 700; letter-spacing: -.025em; line-height: 1.08; text-wrap: balance; }
 h1 { font-size: clamp(36px, 5vw, 60px); }
 h2 { font-size: clamp(28px, 3.6vw, 44px); }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; box-shadow: 0 0 0 3px var(--black); }
@@ -62,7 +66,7 @@ main:focus, .requests li:focus { outline: none; box-shadow: none; }
 
 .card { padding: 24px; background: var(--panel); border-radius: 6px; }
 .card + .card { margin-top: 16px; }
-.card h2 { margin-bottom: 8px; font-size: 26px; }
+.card h2 { margin-bottom: 8px; font-size: 26px; letter-spacing: -.036em; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
 
 /* ---------- формы ---------- */
@@ -87,21 +91,24 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .facts.pairs { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); margin-block: 18px; }
 .facts.large { gap: 12px 28px; align-items: baseline; }
 .facts.large dt { color: var(--lime); font-weight: 700; }
-.facts.large dd { font-size: 22px; font-weight: 800; font-stretch: 78%; line-height: 1.25; }
+.facts.large dd { font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.25; overflow-wrap: anywhere; }
 
 /* ---------- шапка и подвал ---------- */
 .strip { padding: 7px 24px; background: #262b21; color: var(--soft); font-size: 14px; line-height: 1.45; text-align: center; }
 .bar { position: sticky; top: 0; z-index: 20; background: var(--black); border-bottom: 1px solid #262b21; }
 .bar .wrap { display: flex; align-items: center; gap: 12px 28px; min-height: 68px; }
-.logo { font: 800 28px/44px Montserrat, 'Noto Sans', sans-serif; letter-spacing: -.02em; color: var(--lime); text-decoration: none; }
-.logo b { font-weight: 800; color: var(--white); }
+.logo { font-size: 28px; font-weight: 700; line-height: 44px; letter-spacing: -.02em; color: var(--lime); text-decoration: none; }
+.logo b { font-weight: 700; color: var(--white); }
 .burger { display: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; place-items: center; }
-.burger .cross, .burger[aria-expanded=true] .lines { display: none; }
-.burger[aria-expanded=true] .cross { display: inline; }
+.burger path { transform-origin: 14px 14px; } /* верхняя и нижняя полоски складываются в крестик, средняя исчезает */
+.burger[aria-expanded=true] path:first-child { transform: rotate(45deg) scaleX(1.157) translateY(7px); }
+.burger[aria-expanded=true] path:nth-child(2) { opacity: 0; }
+.burger[aria-expanded=true] path:last-child { transform: rotate(-45deg) scaleX(1.157) translateY(-7px); }
 .menu { display: flex; flex: 1; align-items: center; gap: 28px; }
 .menu nav { display: flex; gap: 22px; margin-inline: auto; }
-.menu nav a { border-bottom: 2px solid transparent; font-size: 16px; line-height: 44px; text-decoration: none; white-space: nowrap; }
-.menu nav [aria-current] { border-color: var(--lime); color: var(--lime); }
+.menu nav a { position: relative; border-bottom: 2px solid transparent; font-size: 16px; line-height: 44px; text-decoration: none; white-space: nowrap; }
+.menu nav [aria-current] { color: var(--lime); }
+.menu nav [aria-current]::after { content: ""; position: absolute; right: 0; bottom: -2px; left: 0; height: 2px; background: var(--lime); }
 .langs { display: flex; gap: 4px; }
 .langs a { min-width: 44px; color: var(--muted); font-size: 15px; line-height: 44px; text-align: center; text-decoration: none; }
 .langs [aria-current] { color: var(--lime); font-weight: 700; }
@@ -117,6 +124,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .78), rgb(0 0 0 / .6) 60%, rgb(0 0 0 / .2)), linear-gradient(0deg, #000 0, rgb(0 0 0 / 0) 22%); }
 .hero .wrap { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; min-height: min(620px, 54vw); padding-block: 56px 72px; }
 .hero h1 { max-width: 9.5em; font-size: clamp(46px, 7.4vw, 96px); line-height: 1.04; }
+.hero h1 > * { display: inline-block; } /* две строки: каждую можно двигать отдельно */
 .hero h1 em { color: var(--lime); font-style: normal; }
 .hero p { max-width: 31em; font-size: 19px; }
 .hero:not(:has(> img)) .wrap { min-height: 0; padding-block: 88px 96px; } /* в галерее ещё нет фото */
@@ -140,7 +148,8 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .how .wrap { padding-block: 64px 72px; }
 .how h2 { margin-bottom: 42px; }
 .how ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 36px 0; }
-.how li { position: relative; padding-right: 24px; border-top: 3px dashed var(--black); }
+.how li { position: relative; padding-right: 24px; border-top: 3px solid transparent; }
+.how li::after { content: ""; position: absolute; top: -3px; right: 0; left: 0; border-top: 3px dashed var(--black); } /* тропа */
 .how li::before { content: ""; display: block; width: 18px; height: 26px; margin-top: -15px; background: var(--black); }
 .how h3 { margin: 16px 0 6px; font-size: 21px; line-height: 1.3; }
 .how h3 a::after { content: ""; position: absolute; inset: 0; } /* нажимается весь шаг */
@@ -153,9 +162,9 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .columns { padding-bottom: 10px; color: var(--lime); font-size: 15px; font-weight: 700; }
 .hikes { border-bottom: 1px solid var(--line); }
 .hikes > li { padding: 18px 0; border-top: 1px solid var(--line); }
-.when b { display: block; font-size: 23px; font-weight: 800; font-stretch: 72%; line-height: 1.2; text-wrap: balance; }
+.when b { display: block; font-size: 23px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; text-wrap: balance; }
 .when small { color: var(--muted); font-size: 14px; }
-.what h2 { font-size: 20px; font-weight: 700; font-stretch: 100%; line-height: 1.3; }
+.what h2 { font-size: 20px; letter-spacing: normal; line-height: 1.3; }
 .what h2 a { text-decoration: none; }
 .what p { color: var(--muted); font-size: 15px; }
 .what p a { color: var(--lime); font-weight: 600; line-height: 28px; }
@@ -212,6 +221,10 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .order .seats { flex: 0 0 168px; }
 .order .check, .order .total, .order .note { flex: 1 1 100%; }
 .order .btn { flex: 1 1 240px; }
+.stepper, .total { position: relative; }
+.total b { display: inline-block; }
+.ghost { position: absolute; display: grid; place-items: center; font-weight: 700; white-space: nowrap; pointer-events: none; } /* уходящее число */
+.stepper .ghost { font-size: 20px; }
 .stepper { display: flex; border: 1.5px solid var(--edge); border-radius: 4px; background: var(--black); }
 .stepper button { flex: none; width: 48px; height: 47px; border: 0; background: none; color: var(--lime); font-size: 24px; }
 .field .stepper input { min-height: 47px; padding: 0; border: 0; font-size: 20px; font-weight: 700; text-align: center; appearance: textfield; }
@@ -240,16 +253,16 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .gallery .wide { grid-column: span 2; }
 .gallery img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gallery button:not(.big) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gallery span { position: absolute; left: 0; bottom: 0; max-width: 100%; padding: 6px 14px; border-radius: 0 6px 0 0; background: var(--black); font-size: 15px; font-weight: 700; font-stretch: 100%; line-height: 1.6; }
+.gallery span { position: absolute; left: 0; bottom: 0; max-width: 100%; padding: 6px 14px; border-radius: 0 6px 0 0; background: var(--black); font-size: 15px; font-weight: 700; letter-spacing: normal; line-height: 1.6; }
 
 /* ---------- новости ---------- */
 .news { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: start; }
 .news .card { position: relative; margin: 0; padding: 0; overflow: hidden; }
-.news img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.news img { width: 100%; aspect-ratio: 16 / 10; border-radius: 6px 6px 0 0; object-fit: cover; }
 .news div { padding: 18px 20px 22px; }
 .news time, .post time { color: var(--lime); font-size: 15px; font-weight: 700; }
 .news :is(h2, h3) { margin: 4px 0 8px; }
-.news h3 { font-size: 26px; font-weight: 800; font-stretch: 72%; line-height: 1.08; }
+.news h3 { font-size: 26px; font-weight: 700; letter-spacing: -.025em; line-height: 1.08; }
 .news :is(h2, h3) a { text-decoration: none; }
 .news :is(h2, h3) a::after { content: ""; position: absolute; inset: 0; } /* нажимается вся карточка */
 .news p { color: var(--muted); font-size: 16px; }
@@ -265,7 +278,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; margin-bottom: 20px; }
 .top form { flex: none; }
 .narrow { max-width: 440px; }
-.code { margin-top: 12px; padding: 12px 14px; border-radius: 4px; background: var(--black); font: 15px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+.code { margin-top: 12px; padding: 12px 14px; border-radius: 4px; background: var(--black); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .flash { margin-block: 0 16px; padding: 12px 16px; border: 1.5px solid var(--lime); border-radius: 4px; color: var(--lime); font-weight: 600; }
 .card .flash { margin-block: 12px; }
 .flash .btn { margin-left: 8px; }
@@ -330,8 +343,15 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
   html:not(.js) .bar .wrap { flex-wrap: wrap; }
   .menu nav { flex-direction: column; gap: 0; margin: 0; }
   .menu nav a { border-bottom: 1px solid #262b21; font-size: 20px; font-weight: 700; line-height: 54px; }
-  .menu nav [aria-current] { border-color: #262b21; }
+  .menu nav [aria-current]::after { display: none; }
   .langs { margin-left: -8px; }
+}
+/* телефон лежит на боку: меню не выше экрана и прокручивается само */
+@media (max-width: 1220px) and (max-height: 640px) {
+  .js .menu { max-height: calc(100dvh - 68px); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-width: 600px) and (max-height: 640px) {
+  .js .menu { max-height: calc(100dvh - 138px); } /* внизу ещё кнопки чатов */
 }
 @media (max-width: 1020px) {
   .columns { display: none; }
@@ -358,7 +378,10 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
   .hero::after { background: linear-gradient(180deg, rgb(0 0 0 / .7), rgb(0 0 0 / .6) 55%, rgb(0 0 0 / .1) 85%); }
   .hero .wrap { justify-content: flex-start; gap: 18px; min-height: 660px; padding-block: 40px 0; }
   .next .btn { width: 100%; }
+  .hero h1 { letter-spacing: -.05em; } /* «Каждую неделю» в одну строку на телефоне 390 */
   .facts.pairs { grid-template-columns: auto minmax(0, 1fr); }
+  .facts .whole { grid-column: 1 / -1; } /* место сбора: длинные армянские слова в половину экрана не входят */
+  .facts dd.whole { margin-top: -8px; }
   .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 41vw; }
   .gallery.few button:not(.big) { grid-column: span 2; grid-row: span 1; }
   .gallery.few .big:not(:only-child) { grid-column: span 2; }
@@ -393,4 +416,104 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
   .sheet td:nth-child(4)::before { content: "× "; }
   .sheet td:nth-child(n + 4) { text-align: right; }
 }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* ---------- движение ----------
+   Всё, что движется, только здесь: кто просит покоя, видит сразу готовую страницу, бумага тоже.
+   Класс wait ставит site.js тому, что ниже экрана, go – когда до него дошла прокрутка. transition пишем только у .go:
+   иначе анимировалось бы и само прятание */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root { --ease: cubic-bezier(.16, 1, .3, 1); --spring: cubic-bezier(.34, 1.56, .64, 1); scroll-behavior: smooth; }
+
+  /* между страницами (само разрешение на переход в base.html): старая уходит, новая поднимается, шапка стоит, черта меню и фото новости едут на своё место */
+  ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: var(--ease); }
+  ::view-transition-old(.photo), ::view-transition-new(.photo) { height: 100%; object-fit: cover; animation-duration: .2s; }
+  ::view-transition-old(root), ::view-transition-old(.photo):only-child { animation: leave .2s ease-out both; }
+  ::view-transition-new(root), ::view-transition-new(.photo):only-child { animation: rise .6s var(--ease) both; }
+  .bar { view-transition-name: bar; }
+  .menu nav [aria-current]::after { view-transition-name: mark; }
+  .news img, .post > img, .gallery button { view-transition-class: photo; }
+  @keyframes leave { to { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; translate: 0 32px; } }
+
+  /* кнопки, крестик и меню */
+  .btn, .chips a, .burger, .stepper button { transition: scale .2s var(--spring); }
+  :is(.btn, .chips a, .burger, .stepper button):active { scale: .95; transition-duration: .12s; }
+  :is(.btn, .chips a, .burger, .stepper button):active::after { content: ""; position: absolute; inset: -4%; } /* сжатая кнопка не уходит из-под курсора у края */
+  .burger path { transition: transform .4s var(--ease), opacity .15s; }
+  .cal::details-content, .tongue::details-content { opacity: 0; translate: 0 -10px; transition: opacity .2s, translate .3s var(--ease), content-visibility .2s allow-discrete; }
+  .cal::details-content { position: relative; z-index: 5; }
+  ::view-transition-group(chosen) { z-index: 1; } /* растёт поверх соседей */
+  :is(.cal, .tongue)[open]::details-content { opacity: 1; translate: none; }
+
+  /* главная и обложка похода. Фото видно с первого кадра, оно только отъезжает */
+  .hero > img, .cover img { animation: settle 2.4s var(--ease) both; }
+  @keyframes settle { from { scale: 1.08; } }
+  @supports (animation-timeline: scroll()) {
+    .hero > img, .cover img { animation: settle 2.4s var(--ease) both, lag linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 100vh; }
+    @keyframes lag { to { translate: 0 14vh; } }
+  }
+  @media (scripting: enabled) {
+    .hero h1 > * { animation: unmask .9s var(--ease) both; }
+    .hero h1 em { animation-delay: .12s; }
+    main > :not(.admin) .result { animation: slide .7s var(--ease) both; }
+    main > :not(.admin) .result > :nth-child(n + 3) { animation: rise .7s var(--ease) .2s both; }
+    main > :not(.admin) .result > :is(.message, .message ~ *) { animation-delay: .3s; }
+  }
+  @keyframes unmask { from { translate: 0 calc(100% + .12em); clip-path: inset(-.3em -.3em 100%); } to { clip-path: inset(-.3em -.3em -.12em); } } /* край маски стоит на месте */
+  @keyframes slide { from { opacity: 0; translate: -40px; } }
+
+  /* походы и новости. after-… – какой по счёту среди тех, кто показался вместе с ним */
+  .after-1 { --n: 1; }
+  .after-2 { --n: 2; }
+  .after-3 { --n: 3; }
+  .after-4 { --n: 4; }
+  .after-5 { --n: 5; }
+  .hikes > .wait, .news > .wait { opacity: 0; translate: 0 32px; }
+  .hikes > .go, .news > .go { transition: opacity .7s var(--ease) calc(var(--n, 0) * 80ms), translate .7s var(--ease) calc(var(--n, 0) * 80ms); }
+  @media (hover: hover) {
+    .news img { clip-path: inset(-1px); transition: scale .6s var(--ease), clip-path .6s var(--ease); }
+    .news .card:hover img { scale: 1.05; clip-path: inset(2.38%); } /* рамка остаётся прежней */
+  }
+
+  /* как поехать с нами: тропа идёт к следующему флажку, за флажком появляется его шаг */
+  .how .wait::before { opacity: 0; translate: 0 -26px; }
+  .how .wait::after { clip-path: inset(-1px 100% -1px 0); }
+  .how .wait > * { opacity: 0; translate: 0 24px; }
+  .how .go { --start: calc(var(--n, 0) * 300ms); }
+  .how .go::before { transition: opacity .15s var(--start), translate .45s var(--spring) var(--start); }
+  .how .go::after { clip-path: inset(-1px 0); transition: clip-path .3s linear calc(var(--start) + 100ms); }
+  .how .go > * { transition: opacity .7s var(--ease) calc(var(--start) + 120ms), translate .7s var(--ease) calc(var(--start) + 120ms); }
+  .how .go p { transition-delay: calc(var(--start) + 200ms); }
+
+  /* вершины: горы растут по датам, по ним идёт линия хребта и ставит флажки. Всё за три секунды при любом числе гор */
+  .range g, .range .flag { transform-box: fill-box; }
+  .range.wait g { translate: 0 100%; }
+  .range.wait .ridge { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .range.wait .flag { opacity: 0; translate: 0 -200%; }
+  .range.wait a { opacity: 0; translate: 0 -24px; }
+  .range.go g { transition: translate .9s var(--ease) calc(var(--n, 0) * min(140ms, var(--beat, 0ms) * .6)); }
+  .range.go .ridge { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear .8s; }
+  .range.go :is(.flag, a) { --start: calc(.8s + (var(--n, 0) + .5) * var(--beat, 0ms)); }
+  .range.go .flag { transition: opacity .1s var(--start), translate .45s var(--spring) var(--start); }
+  .range.go a { transition: opacity .5s var(--ease) var(--start), translate .5s var(--ease) var(--start); }
+  .range .counting { display: inline-block; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+  /* отметка в списке вещей */
+  .pack :checked { animation: pop .35s var(--spring); }
+  @keyframes pop { from { scale: .8; } }
+
+  /* управление и ивенты: только ответ на действие. К изменённой заявке переходим сразу, иначе подсветка погасла бы в пути */
+  :root:has(.admin) { scroll-behavior: auto; }
+  .flash[role=status] { animation: rise .3s var(--ease); }
+  .requests :target { position: relative; }
+  .requests :target::after { content: ""; position: absolute; inset: 0; background: var(--lime); opacity: 0; pointer-events: none; animation: glow 1.2s ease-out; }
+  @keyframes glow { from { opacity: .3; } }
+}
+@media screen and (max-width: 1220px) and (prefers-reduced-motion: no-preference) {
+  .menu.open :is(nav a, .langs) { animation: rise .4s var(--ease) calc(var(--n, 0) * 60ms) both; }
+  .menu nav a:nth-child(2) { --n: 1; }
+  .menu nav a:nth-child(3) { --n: 2; }
+  .menu nav a:nth-child(4) { --n: 3; }
+  .menu nav a:nth-child(5) { --n: 4; }
+  .menu :is(nav a:nth-child(n + 6), .langs) { --n: 5; }
+}

@@ -3,12 +3,14 @@
 import io
 import os
 import re
+import string
+import unicodedata
 from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
 from conftest import Browser, photos, picture
-from PIL import Image
+from PIL import Image, ImageFont
 
 import aktivup
 from aktivup import i18n, store
@@ -98,11 +100,64 @@ def test_fonts_are_on_the_site(visitor):
     named = set(re.findall(r"url\(\.\./fonts/([^)]+)\)", css))
     assert named == {file.name for file in (STATIC / "fonts").glob("*.woff2")}
     asked = set(re.findall(r'rel="preload" href="/static/fonts/([^"]+)"', page))
-    assert asked == {"noto-latin-42.woff2", "noto-armenian-47.woff2"} and asked <= named
-    assert visitor.get("/static/fonts/noto-latin-42.woff2").cache_control.max_age == 31536000
+    assert asked == {"google-sans-latin-6.woff2", "google-sans-armenian-6.woff2"} and asked <= named
+    assert visitor.get("/static/fonts/google-sans-latin-6.woff2").cache_control.max_age == 31536000
     for css_url in ("/static/css/site.css", "/static/fonts/../css/site.css"):
         assert visitor.get(css_url).cache_control.max_age is None, "стили меняются без нового имени"
     assert "//fonts." not in page + css
+
+
+def test_whole_site_has_one_font():
+    files = [STATIC / "css/site.css", *(STATIC.parent / "templates").rglob("*.html")]
+    text = "\n".join(file.read_text(encoding="utf-8") for file in files)
+    fonts = re.findall(r"\bfont(?:-family)?: *([^;}]+)", text)
+    assert (
+        len(fonts) > 5 and [font for font in fonts if "'Google Sans'" not in font and font != "inherit"] == []
+    )
+    assert "monospace" not in text and "font-stretch" not in text
+
+
+def test_font_has_every_letter_of_the_site():
+    """Иначе одна буква в слове показалась бы другим шрифтом."""
+
+    def inside(code: int, ranges: str) -> bool:
+        ends = ([int(end, 16) for end in part.strip(" U+").split("-")] for part in ranges.split(","))
+        return any(end[0] <= code <= end[-1] for end in ends)
+
+    css = (STATIC / "css/site.css").read_text(encoding="utf-8")
+    faces = re.findall(r"@font-face {.+fonts/([^)]+)\).+unicode-range: ([^;]+);", css)
+    fonts = {
+        file: ImageFont.truetype(STATIC / "fonts" / file, 40, layout_engine=ImageFont.Layout.BASIC)
+        for file, _ in faces
+    }
+    empty = {file: bytes(font.getmask("\U0010fffe")) for file, font in fonts.items()}
+    files = [*(STATIC.parent / "locales").glob("*.json"), *(STATIC.parent / "templates").rglob("*.html")]
+    letters = set("".join(file.read_text(encoding="utf-8") for file in files) + string.printable + "֏№−×")
+    seen = {letter for letter in letters if unicodedata.category(letter)[0] not in "CZ"}  # без невидимых
+    missing = []
+    for letter in seen:
+        # как в браузере: если буква обещана в нескольких файлах, он берёт последний
+        file = next((file for file, ranges in reversed(faces) if inside(ord(letter), ranges)), None)
+        if not file or bytes(fonts[file].getmask(letter)) == empty[file]:
+            missing.append(letter)
+    assert len(faces) == 5 and len(seen) > 200 and missing == []
+
+
+def test_question_mark_does_not_cover_an_armenian_letter():
+    """Место сбора пишут по-армянски, читают и на русской странице. font в body сбросил бы правило до него."""
+    css = (STATIC / "css/site.css").read_text(encoding="utf-8")
+    body, rule = "\nbody { ", "\nbody, :lang(hy) { font-feature-settings: 'ccmp' 0; }"
+    assert rule in css.split(body)[1] and "'Google Sans'" in css.split(body)[1].split("}")[0]
+
+
+def test_long_word_stays_on_the_page_of_a_trip(club, visitor):
+    """«Հանրապետության» в месте сбора прокручивало страницу вбок при ширине 360."""
+    css = (STATIC / "css/site.css").read_text(encoding="utf-8")
+    assert "overflow-wrap: anywhere" in re.search(r"\.facts\.large dd {([^}]+)}", css)[1]
+    club.post("/admin/trips/sis", {"name_hy": "Սիս", "kind": "climb", "country": "tr", "meet": "Garage"})
+    assert '<dd class="whole">Garage</dd>' in visitor.html("/trip/sis"), (
+        "на телефоне место сбора во всю строку"
+    )
 
 
 @pytest.mark.parametrize("lang", ["hy", "ru", "en"])

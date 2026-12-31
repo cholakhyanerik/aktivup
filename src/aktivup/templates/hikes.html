@@ -5,11 +5,13 @@
 {% block head %}
 {% if peaks %}
 <style nonce="{{ nonce() }}">
+  .range { --beat: {{ (1000 / peaks|length)|round|int }}ms; }{# за секунду линия хребта проходит все горы #}
   .range > div { min-width: {{ picture.min_width }}px; aspect-ratio: {{ picture.width }} / 480; }
   {% if peaks|length == 1 %}@media (max-width: {{ picture.min_width }}px) { .range > div { margin-left: calc(50vw - {{ picture.min_width // 2 }}px); } }
   {% elif peaks|length == 2 %}@media (max-width: 600px) { .range > div { margin-left: -90px; } }{% endif %}{# первая гора в середине экрана #}
   {% for x, y in picture.labels %}
   .range a:nth-of-type({{ loop.index }}) { left: {{ x }}%; top: {{ y }}%; }
+  .range a:nth-of-type({{ loop.index }}), .range .n{{ loop.index }} { --n: {{ loop.index0 }}; }
   {% endfor %}
 </style>
 {% endif %}
@@ -58,13 +60,13 @@
     <div>
       <svg viewBox="0 0 {{ picture.width }} 480" aria-hidden="true">
         <path transform="scale({{ picture.width / 1200 }} 1)" d="M0 330 L90 290 L180 325 L260 280 L390 330 L470 285 L600 320 L690 290 L800 325 L910 280 L1010 318 L1120 285 L1200 312 L1200 480 L0 480Z" fill="#14170f"/>
-        {% for color, shape in picture.mountains %}<path d="{{ shape }}" fill="{{ color }}"/>{% endfor %}
-        <path d="{{ picture.skyline }}" fill="none" stroke="#cbf222" stroke-width="3" stroke-linejoin="round"/>
+        {% for mountain in picture.mountains %}<g class="n{{ mountain.number }}">{% for color, shape in mountain.parts %}<path d="{{ shape }}" fill="{{ color }}"/>{% endfor %}</g>{% endfor %}
+        <path class="ridge" pathLength="1" d="{{ picture.skyline }}" fill="none" stroke="#cbf222" stroke-width="3" stroke-linejoin="round"/>
         <path transform="scale({{ picture.width / 1200 }} 1)" d="M0 452 C160 436 260 462 420 446 S700 460 860 444 S1100 458 1200 442 L1200 480 L0 480Z"/>
-        <path d="{{ picture.flags }}" fill="#cbf222"/>
+        {% for flag in picture.flags %}<path class="flag n{{ loop.index }}" d="{{ flag }}" fill="#cbf222"/>{% endfor %}
       </svg>
       {% for trip in peaks %}
-      <a href="{{ url_for('public.trip', trip_id=trip.id) }}"><b>{{ trip|tr('name') }}</b>{{ trip.height }} {{ t.metre }}<span>{{ trip|dates }}</span></a>
+      <a href="{{ url_for('public.trip', trip_id=trip.id) }}"><b>{{ trip|tr('name') }}</b><data value="{{ trip.height }}">{{ trip.height }}</data> {{ t.metre }}<span>{{ trip|dates }}</span></a>
       {% endfor %}
     </div>
   </div>

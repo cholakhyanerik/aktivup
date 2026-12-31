@@ -24,4 +24,5 @@ globs: "tests/**"
 - Ids and keys on a page are random: never look for two or three digits or letters in it, look for the whole phone or text.
 - A fixed bug gets a test that failed before the fix.
 - `limits.check` is off while testing, only the `clock` fixture in `test_limits.py` turns it on.
+- `test_share.py` looks for every letter of the site in the font files: Pillow reads `woff2`, no package for fonts is needed. `test_motion.py` reads `site.css` and `site.js` as text, how it looks is checked in Chrome.
 - `test_agents.py` checks the agent files: size, equal copies, frontmatter, hooks.

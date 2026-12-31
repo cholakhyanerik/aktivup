@@ -2,6 +2,32 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.1.0 - 2026-12-31
+
+**The site is alive: mountains grow, the trail is laid, flags land in their places. The design is the same**
+
+### Added
+
+- The picture of peaks: mountains grow by dates, the line of the ridge runs over them, flags land on the summits, heights count up.
+- Home: lines of the heading rise one by one, the photo slowly moves away. "How to join": the trail goes from flag to flag, every flag brings its step.
+- Pages change softly: the header stands still, the lime line of the menu moves to the new item, the photo of a news card grows into the photo of the post.
+- Trips and news rise when the scroll reaches them. In the gallery the pressed photo grows into the big place. Seats and the sum roll on − and +. The lime card of a request slides in, "Copy" answers clearly.
+- Buttons spring, the burger turns into a cross, the phone menu, calendars and language blocks open smoothly.
+- Admin and the page of helpers do not make anyone wait: only buttons, "Saved" and a short highlight of the changed request.
+- Who asked the phone or computer for less motion sees a calm and complete site. The same without JavaScript and on paper.
+
+### Changed
+
+- One font for everything, also the logo and the picture for links: Google Sans, with Armenian, Russian and Latin letters. 87 KB instead of 173.
+
+### Fixed
+
+- A long word in the meeting point made the page of a trip scroll sideways on a phone.
+- The meeting point takes the whole row on a phone, its long Armenian words are not cut any more.
+- The menu of a phone lying on its side did not fit on the screen and did not scroll.
+- Texts do not move any more while a page opens on a slow network.
+- After "Back" the booking form showed the chosen seats with the sum for one.
+
 ## 1.0.0 - 2026-12-30
 
 **The site is open: https://aktivuphiking.com**

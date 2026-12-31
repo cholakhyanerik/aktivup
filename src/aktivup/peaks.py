@@ -67,7 +67,7 @@ def shown(trips: list[dict]) -> list[dict]:
 
 
 def draw(trips: list[dict]) -> dict:
-    """Пути для <svg> и места подписей в процентах, в порядке походов."""
+    """Пути для <svg>, места подписей в процентах. Флажки и подписи по датам, у горы свой номер среди них."""
     width = max(1200, STEP * len(trips))
     tallest = max(trip["height"] for trip in trips)
     mountains, ridges, flags, labels = [], [], [], []
@@ -82,16 +82,16 @@ def draw(trips: list[dict]) -> dict:
         top = ridge.index((x, y))
         cap = [point for point in ridge if point[1] < snow[0][1] and snow[0][0] < point[0] < snow[-1][0]]
         parts = (fill, path(ridge)), (dark, path(ridge[top:] + shade)), ("#fff", path(cap + snow[::-1]))
-        mountains.append((size, parts))
+        mountains.append((size, {"number": number + 1, "parts": parts}))
         ridges.append(ridge)
         flags.append(f"M{x - 6:.0f} {y - 20:.0f}h12v16h-12z")
         labels.append((round(100 * x / width, 2), round(100 * (y - 24) / BOTTOM, 2)))
     mountains.sort(key=lambda item: -item[0])  # низкие горы впереди, иначе их не видно
     return {
         "width": width,
-        "mountains": [part for _, parts in mountains for part in parts],
+        "mountains": [mountain for _, mountain in mountains],
         "skyline": "M" + " ".join(f"{x:.0f} {y:.0f}" for x, y in skyline(ridges)),
-        "flags": "".join(flags),
+        "flags": flags,
         "labels": labels,
         "min_width": round(width * SCALE),
     }

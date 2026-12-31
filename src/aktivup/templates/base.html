@@ -16,14 +16,18 @@
   <meta property="og:image" content="{{ shared|preview }}">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}" type="image/svg+xml">
-  {% for name in ['noto-latin-42'] + {'hy': ['noto-armenian-47'], 'ru': ['noto-cyrillic-42']}.get(lang, []) %}
-  <link rel="preload" href="{{ url_for('static', filename='fonts/' ~ name ~ '.woff2') }}" as="font" type="font/woff2" crossorigin>
+  {% for name in ['latin'] + {'hy': ['armenian'], 'ru': ['cyrillic']}.get(lang, []) %}
+  <link rel="preload" href="{{ url_for('static', filename='fonts/google-sans-' ~ name ~ '-6.woff2') }}" as="font" type="font/woff2" crossorigin>
   {% endfor %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
-  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+  {# Первый кадр ждёт и скрипт: иначе то, что он прячет и показывает, сдвигало бы готовую страницу #}
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer blocking="render"></script>
+  {% set page = page|default('') %}
+  {# Разрешение на плавный переход, сам он описан в site.css. Из файла Chrome иногда читает эту строку слишком поздно.
+     В управлении и ивентах работают, ждать там некогда #}
+  {% if page not in ('admin', 'events') %}<style nonce="{{ nonce() }}" data-passage>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>{% endif %}
   {% block head %}{% endblock %}
 </head>
-{% set page = page|default('') %}
 {% set staff = is_helper or is_admin %}
 <body{% if staff or page in ('book', 'admin', 'events') %} class="no-quick"{% endif %}>
   <a class="skip btn" href="#main">{{ t.skip }}</a>
@@ -32,7 +36,7 @@
     <div class="wrap">
       <a class="logo" href="{{ url_for('public.home') }}" aria-label="aktivup">aktiv<b>up</b></a>
       <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="{{ t.menu }}">
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path class="lines" d="M3 7H25M3 14H25M3 21H25"/><path class="cross" d="M5 5L23 23M23 5L5 23"/></svg>
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7H25"/><path d="M3 14H25"/><path d="M3 21H25"/></svg>
       </button>
       <div class="menu" id="menu">
         <nav>

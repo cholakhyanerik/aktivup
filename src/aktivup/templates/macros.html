@@ -41,6 +41,14 @@
 </div>
 {% endmacro %}
 
+{# По общему имени браузер понимает, что фото в карточке и на странице новости одно, и растит его при переходе #}
+{% macro photo_names(posts, nonce) %}
+<style nonce="{{ nonce() }}">
+  {% for post in posts %}{% if post.image %}.news li:nth-child({{ loop.index }}) img { view-transition-name: post-{{ post.id }}; }{% endif %}{% endfor %}
+
+</style>
+{% endmacro %}
+
 {% macro post_card(post, tag='h2') %}
 {% set code = post|written_in('title') %}
 <li class="card">
