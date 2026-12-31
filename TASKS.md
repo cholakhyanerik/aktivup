@@ -26,7 +26,7 @@ Board in Jira/Trello style. Rules:
 - The trial letter and one about a real request came, not into Spam.
 - Send a link to a trip and to a post in WhatsApp and look at the card.
 - `scripts/check_live.py https://aktivuphiking.com` from a second computer.
-- Search: the owner presses Verify in Yandex Webmaster (the DNS record is there since 2026-12-31) and sends `https://aktivuphiking.com/sitemap.xml` in Google, Bing and Yandex. After a week look there for errors of pages.
+- Search: the site is confirmed in Google, Bing and Yandex. The owner sends `https://aktivuphiking.com/sitemap.xml` in all three. After a week look there for errors of pages.
 - After a week look at the statistics of the Worker in Cloudflare. Outcomes `exceededCpu` or error 1102 mean: tell the owner that Workers Paid (5 USD a month) is needed. After it a new deploy, the limit is written into a version at the upload.
 
 **Done when**
