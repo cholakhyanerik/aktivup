@@ -10,6 +10,7 @@ A task is an epic from `TASKS.md`. Everything in its "Done when" must be true: f
 2. **Review.** Changed Python: `code-reviewer`. Changed access, forms or uploads: `security-reviewer`. Changed pages: `ui-reviewer` and the `check-site` skill.
 3. **Version** in `pyproject.toml`: fix = patch, feature = minor. Then `uv lock`.
 4. **`CHANGELOG.md`**: a new entry on top, what changed for people first.
+   What a visitor can notice also goes to `src/aktivup/locales/changes.json`, in all three languages, with the same version and day: the site shows it by itself after the update. How to write it: `texts.md`. Nothing to notice: no entry there.
 5. **`README.md`**: only if running, settings or features changed. Short lists.
 6. **`TASKS.md`**: delete the finished epic, put new ideas into the epic they belong to, make two epics of one that does not fit into a session.
 7. **`MEMORY.md`**: decisions and facts that the code does not show.

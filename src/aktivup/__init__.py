@@ -17,6 +17,7 @@ CSP = (
     "form-action 'self'; frame-ancestors 'self'"
 )
 YEAR = 365 * 24 * 3600
+SEEN = "changes"  # cookie: о каком обновлении человек уже знает. Её ставит сервер, свои Safari хранит неделю
 # Есть у каждого ответа. В Cloudflare файлам из static/ их даёт _headers, фото из R2 — worker/entry.py
 HEADERS = {
     "Content-Security-Policy": CSP.format(nonce=""),
@@ -94,6 +95,7 @@ def create_app(config: dict | None = None) -> Flask:
     def prepare():
         g.lang = i18n.pick(session.get("lang"))
         g.t = i18n.texts(g.lang)
+        g.newcomer = SEEN not in request.cookies and not session  # до страницы: форма на ней начнёт сессию
         if request.method == "POST":
             # werkzeug ограничивает поля только в форме с файлами: два мегабайта «a&a&a…» заняли бы 80 МБ
             simple = request.mimetype != "multipart/form-data"
@@ -117,6 +119,8 @@ def create_app(config: dict | None = None) -> Flask:
             "demo": app.config["DEMO"],
             "csrf": csrf_token,
             "nonce": style_nonce,
+            "changes": i18n.changes(),
+            "changes_are_new": changes_are_new,
             "is_admin": bool(session.get("admin")),
             "is_helper": bool(session.get("helper")),
         }
@@ -152,6 +156,11 @@ def create_app(config: dict | None = None) -> Flask:
     def headers(response):
         if "nonce" in g:
             response.headers["Content-Security-Policy"] = CSP.format(nonce=f" 'nonce-{g.nonce}'")
+        if response.mimetype == "text/html" and (g.get("newcomer") or "told" in g):
+            newest = i18n.changes()[0]["version"]
+            response.set_cookie(
+                SEEN, newest, max_age=YEAR, secure=behind_proxy, httponly=True, samesite="Lax"
+            )
         for name, value in HEADERS.items():
             response.headers.setdefault(name, value)
         # год только https; без includeSubDomains: про другие сайты домена мы ничего не знаем
@@ -178,6 +187,14 @@ def style_nonce() -> str:
     if "nonce" not in g:
         g.nonce = secrets.token_urlsafe(16)
     return g.nonce
+
+
+def changes_are_new() -> bool:
+    """Откроет ли страница «Что нового» сама: каждому один раз, а новичку рассказывать не о чем."""
+    if g.newcomer or request.cookies.get(SEEN) == i18n.changes()[0]["version"]:
+        return False
+    g.told = True
+    return True
 
 
 def error_page(error):

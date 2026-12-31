@@ -72,7 +72,28 @@
       <a class="logo" href="{{ url_for('public.home') }}" aria-label="aktivup">aktiv<b>up</b></a>
       <p>{{ t.footer }} <a href="{{ wa }}" target="_blank" rel="noopener">{{ club.whatsapp|phone }}</a></p>
       <p><a href="{{ ig }}" target="_blank" rel="noopener">Instagram @{{ club.instagram }}</a></p>
+      <button class="link" type="button" popovertarget="changes">{{ t.changes.title }}</button>
     </div>
   </footer>
+
+  {# После обновления site.js открывает это окно сам, один раз. На брони и в управлении не мешаем: там заняты делом.
+     autofocus: окно забирает фокус, когда открылось, иначе с клавиатуры его не прокрутить и вслух не прочтут #}
+  <div class="changes" id="changes" popover tabindex="-1" autofocus role="dialog" aria-labelledby="changes-title" data-nosnippet{% if page in ('home', 'hikes', 'news', 'gallery') and changes_are_new() %} data-fresh{% endif %}>
+    <div>
+      <h2 id="changes-title">{{ t.changes.title }}</h2>
+      <button type="button" popovertarget="changes" popovertargetaction="hide" aria-label="{{ t.changes.close }}">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7L21 21M21 7L7 21"/></svg>
+      </button>
+    </div>
+    {% for change in changes %}
+    <h3>{{ change.day|full_date }} <small>{{ change.version }}</small></h3>
+    <dl>
+      {% for kind in ('added', 'changed', 'fixed') if change[kind] %}
+      <dt>{{ t.changes[kind] }}</dt>
+      {% for line in change[kind] %}<dd>{{ line[lang] }}</dd>{% endfor %}
+      {% endfor %}
+    </dl>
+    {% endfor %}
+  </div>
 </body>
 </html>

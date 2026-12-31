@@ -128,6 +128,13 @@ document.addEventListener('click', (event) => {
   document.querySelectorAll('.cal[open]').forEach((menu) => { if (!menu.contains(event.target)) menu.open = false; });
 });
 
+// «Что нового»: после обновления открывается само, кому и когда, решает сервер. Старый браузер такого окна не умеет.
+// С меню телефона они открываются по очереди, иначе окно закрыло бы его пункты
+const changes = document.getElementById('changes');
+changes.addEventListener('beforetoggle', (event) => { if (event.newState === 'open') toggleMenu(false); });
+burger.addEventListener('click', () => changes.hidePopover?.());
+if ('fresh' in changes.dataset) changes.showPopover?.();
+
 // выбор в списке или отметка сразу отправляет форму. Стрелки на клавиатуре меняют закрытый список на каждом
 // шаге, поэтому тогда ждём, пока человек уйдёт со списка: показанное и отправленное всегда совпадают
 document.querySelectorAll('[data-submit]').forEach((control) => {

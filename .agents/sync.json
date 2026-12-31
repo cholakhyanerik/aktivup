@@ -6,12 +6,12 @@
   "rules/agent-files.md": "2a0ed81ac02ddf6b",
   "rules/data.md": "65bd16817402d8d0",
   "rules/deploy.md": "a019fc72aa3846c5",
-  "rules/frontend.md": "43dcfcfc875e7ea3",
+  "rules/frontend.md": "a4a40f8e573113a1",
   "rules/python.md": "7b498167293b6bd9",
-  "rules/security.md": "4a2aac6ae379dba8",
+  "rules/security.md": "b4c8fe0fe767a20d",
   "rules/tests.md": "a3ecef4555b3a8f5",
-  "rules/texts.md": "1bd3bfa2c6e9e285",
+  "rules/texts.md": "32adb922ba1aa5cb",
   "skills/check-site/SKILL.md": "eeabe801190b850b",
-  "skills/finish-task/SKILL.md": "6ec316103c1d9381",
+  "skills/finish-task/SKILL.md": "30bc8a08c419d86f",
   "skills/update-deps/SKILL.md": "ef1651eb5c2ec66f"
 }

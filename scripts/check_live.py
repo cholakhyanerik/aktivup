@@ -45,7 +45,8 @@ class Site:
         """The status after a wrong helper code: 200 is the form again, 429 means too many attempts."""
         _, sent, page = self.ask(LOGIN)
         form = {"csrf": re.search(r'name="csrf" value="([^"]+)"', page)[1], "code": "WRONG"}
-        return self.ask(LOGIN, form, Cookie=sent["Set-Cookie"].partition(";")[0], **headers)[0]
+        cookies = "; ".join(cookie.partition(";")[0] for cookie in sent.get_all("Set-Cookie"))
+        return self.ask(LOGIN, form, Cookie=cookies, **headers)[0]
 
 
 def moved(answer: tuple[int, dict, str], target: str) -> bool:
@@ -69,7 +70,8 @@ def checks(site: Site, limits: bool = False):
         "AKTIVUP_PROXY=1 and nobody changes our https header",
         (headers.get_all("Strict-Transport-Security") == ["max-age=31536000"]),
     )
-    yield "the cookie travels only over https", "; Secure" in headers.get("Set-Cookie", "")
+    cookies = headers.get_all("Set-Cookie") or [""]
+    yield "cookies travel only over https", all("; Secure" in cookie for cookie in cookies)
     scripts = re.findall(r"<script[^>]*>", page)
     yield "Cloudflare adds no scripts", bool(scripts) and all('src="/static/' in tag for tag in scripts)
     if limits:

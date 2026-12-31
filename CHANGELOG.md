@@ -2,6 +2,14 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.2.0 - 2026-12-31
+
+### Added
+
+- "What is new on the site": after an update a small window opens by itself, once, in the language of the visitor, and tells what was added, changed and fixed. Later a button at the bottom of every page opens it, also without JavaScript.
+- It does not disturb: a person who is here for the first time does not see it, during a booking, in Admin and on the page of helpers it waits for another page.
+- The site remembers in a cookie which update a person has seen. Nothing else is in it.
+
 ## 1.1.0 - 2026-12-31
 
 **The site is alive: mountains grow, the trail is laid, flags land in their places. The design is the same**

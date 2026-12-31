@@ -15,6 +15,12 @@ def texts(lang: str) -> dict:
     return json.loads((Path(__file__).parent / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
 
 
+@cache
+def changes() -> list[dict]:
+    """Что изменилось на сайте, новое сверху. Языки лежат рядом, чтобы перевод строки не забыли."""
+    return json.loads((Path(__file__).parent / "locales" / "changes.json").read_text(encoding="utf-8"))
+
+
 def pick(lang: str | None) -> str:
     return lang if lang in LANGS else LANGS[0]
 

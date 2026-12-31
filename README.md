@@ -3,7 +3,7 @@
 Website of the Aktiv Up hiking club in Armenian, Russian and English.
 Open since 30 December 2026: **https://aktivuphiking.com**
 
-- Visitors: trips, booking through WhatsApp or Instagram, calendar, news, gallery.
+- Visitors: trips, booking through WhatsApp or Instagram, calendar, news, gallery. After an update the site shows once what is new.
 - Club: bookings, seats, queue, list of participants, trips, news, photos, helpers. An email about every new request.
 - Helpers: a simple page to add events and news.
 

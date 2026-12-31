@@ -320,6 +320,13 @@
     "past_date": "This date has already passed.",
     "over": "This event is over and people signed up for it, so it can no longer be changed. To hold it again, press Repeat."
   },
+  "changes": {
+    "title": "What is new on the site",
+    "added": "Added",
+    "changed": "Changed",
+    "fixed": "Fixed",
+    "close": "Close"
+  },
   "nw": {
     "back": "← All news",
     "none": "No news yet.",

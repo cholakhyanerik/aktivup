@@ -23,6 +23,8 @@ paths: "src/aktivup/templates/**, src/aktivup/static/**"
 - The page works without JavaScript. `site.js` only adds comfort. `[data-nojs]` and `[data-js]` show the right version. `blocking="render"` holds the first paint until the script is there, otherwise these parts move a page that is already shown.
 - No inline scripts and no `onclick`. Behaviour is attached through `data-*` attributes.
 - No `style=` in tags, the browser blocks it (`CSP`). Values from the database go to `<style nonce="{{ nonce() }}">` in the `head` block, see `hikes.html`.
+- "What is new" is a native `popover`: Escape, a press outside and the button in the footer work without JavaScript. `site.js` only opens it when the server wrote `data-fresh`, see `changes_are_new` in `__init__.py`. It stays closed on pages where people are busy: booking, request, Admin, events, errors. An old browser does not know `:popover-open`: the window is hidden and the button too.
+- A popover takes presses from the moment it opens, also while it is transparent: no `transition-delay` there. `autofocus` on it moves the focus inside, otherwise the keyboard scrolls the page behind it. It must not take the focus from a wrong field, see `/book` with an error.
 - One stylesheet, one script, no build step, no framework.
 - The site starts empty: every list needs a text for "nothing yet". `test_empty.py` opens such pages.
 - The picture of peaks is an `<svg>` drawn by `peaks.py` from the trips with the mark `peak`, a height and a date. After a change look at 1, 4 and 9 mountains with long names, at 360 and 1280 px.

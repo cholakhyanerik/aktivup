@@ -38,7 +38,7 @@ h1 { font-size: clamp(36px, 5vw, 60px); }
 h2 { font-size: clamp(28px, 3.6vw, 44px); }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; box-shadow: 0 0 0 3px var(--black); }
 
-main:focus, .requests li:focus { outline: none; box-shadow: none; }
+main:focus, .requests li:focus, .changes:focus { outline: none; box-shadow: none; }
 .skip { position: absolute; z-index: 40; top: 8px; left: 8px; }
 .skip:not(:focus) { left: -9999px; }
 
@@ -117,6 +117,21 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
 .foot { border-top: 1px solid #262b21; }
 .foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 40px; padding-block: 36px; }
 .foot p a { color: var(--lime); font-weight: 700; line-height: 44px; white-space: nowrap; }
+.foot .link { color: var(--lime); font-size: inherit; font-weight: 700; text-underline-offset: auto; }
+
+/* что нового на сайте. Старый браузер не знает :popover-open, поэтому окно прячем сами, а кнопку убираем */
+.changes { position: fixed; inset: auto 24px 24px auto; display: none; width: 440px; max-height: min(600px, 100dvh - 116px); margin: 0; padding: 0 24px 24px; border: 1.5px solid var(--lime); border-radius: 6px; background: var(--panel); color: var(--white); overflow-y: auto; overscroll-behavior: contain; }
+.changes:popover-open { display: block; }
+@supports not selector(:popover-open) { .foot .link { display: none; } }
+.changes > div { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding-block: 10px 8px; background: var(--panel); }
+.changes button { display: grid; flex: none; place-items: center; width: 48px; height: 48px; margin-right: -10px; padding: 0; border: 0; background: none; }
+.changes h2 { font-size: 22px; }
+.changes h3 { font-size: 17px; }
+.changes dl + h3 { margin-top: 22px; }
+.changes small { margin-left: 6px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.changes dt { margin-top: 10px; color: var(--lime); font-size: 15px; font-weight: 700; }
+.changes dd { margin-top: 4px; font-size: 16px; line-height: 1.45; }
+.changes dd + dd { margin-top: 10px; }
 
 /* ---------- главная ---------- */
 .hero { position: relative; overflow: hidden; }
@@ -374,6 +389,8 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
   .quick .btn { flex: 1; min-height: 48px; font-size: 16px; }
   .burger { margin-left: auto; }
   .no-quick { padding-bottom: 0; }
+  .changes { inset: auto 12px calc(82px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: min(420px, 54dvh); padding-inline: 18px; }
+  .no-quick .changes { bottom: 12px; }
   .no-quick .quick { display: none; }
   .hero::after { background: linear-gradient(180deg, rgb(0 0 0 / .7), rgb(0 0 0 / .6) 55%, rgb(0 0 0 / .1) 85%); }
   .hero .wrap { justify-content: flex-start; gap: 18px; min-height: 660px; padding-block: 40px 0; }
@@ -387,6 +404,7 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
   .gallery.few .big:not(:only-child) { grid-column: span 2; }
   .requests form { flex-wrap: wrap; }
 }
+@media print { .changes:popover-open { display: none; } }
 /* Список участников на бумаге: чёрным по белому, без шапки, 45 человек на одном листе */
 @media print {
   @page { margin: 12mm; }
@@ -444,6 +462,11 @@ form:not(:has(#f-country option[value=xx]:checked)) .field:has(#f-country_other)
   .cal::details-content { position: relative; z-index: 5; }
   ::view-transition-group(chosen) { z-index: 1; } /* растёт поверх соседей */
   :is(.cal, .tongue)[open]::details-content { opacity: 1; translate: none; }
+
+  /* «Что нового». Без задержки: прозрачное окно уже ловило бы нажатия */
+  .changes { opacity: 0; translate: 0 32px; transition: opacity .2s, translate .2s, display .2s allow-discrete, overlay .2s allow-discrete; }
+  .changes:popover-open { opacity: 1; translate: none; transition: opacity .7s var(--ease), translate .7s var(--ease), display .7s allow-discrete, overlay .7s allow-discrete; }
+  @starting-style { .changes:popover-open { opacity: 0; translate: 0 32px; } }
 
   /* главная и обложка похода. Фото видно с первого кадра, оно только отъезжает */
   .hero > img, .cover img { animation: settle 2.4s var(--ease) both; }

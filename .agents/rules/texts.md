@@ -6,6 +6,8 @@ globs: "src/aktivup/locales/*.json, src/aktivup/i18n.py, src/aktivup/links.py"
 # Texts
 
 - Languages: `hy` (main, shown first), `ru`, `en`. The three files have the same keys, a test checks it.
+- `changes.json` is the window "What is new on the site", newest first. One entry is a version with its day from `CHANGELOG.md` and the lists `added`, `changed`, `fixed`, each line in three languages, at most 200 letters. A new version on top opens the window once for everyone who was here before.
+- Write there for a hiker, not for a developer: what they can now do or see, one or two short sentences, nothing about code, Admin or security holes. At most five entries: delete the oldest, history is in `CHANGELOG.md`. Everything is in the HTML of every page, so keep it short.
 - Write each language naturally, do not translate word by word. Armenian uses Armenian punctuation.
 - Never build a sentence from pieces in code. Use a whole text with `{name}` placeholders.
 - Plural forms: Russian has three, English two, Armenian one. Use `i18n.plural`.
