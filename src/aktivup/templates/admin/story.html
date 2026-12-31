@@ -13,7 +13,7 @@
     <div class="stack" role="group" aria-label="{{ t.nw.tongue[code] }}">
       {{ field('title_' ~ code, t.nw.title, v['title_' ~ code], error=errors['title_' ~ code], maxlength=60, lang=code) }}
       {{ area('lead_' ~ code, s.lead, v['lead_' ~ code], errors['lead_' ~ code], rows=7, maxlength=600, lang=code) }}
-      {{ area('text_' ~ code, s.text, v['text_' ~ code], rows=5, maxlength=1000, lang=code) }}
+      {{ area('text_' ~ code, s.text, v['text_' ~ code], errors['text_' ~ code], rows=5, maxlength=1000, lang=code) }}
     </div>
   </details>
   {% endfor %}
@@ -23,6 +23,8 @@
     {% if v.image %}<label class="check"><input type="checkbox" name="no_image" value="1"{% if request.form.no_image %} checked{% endif %}>{{ s.no_image if second else t.nw.no_image }}</label>{% endif %}
   </div>
   {% if not v.image %}<p class="note">{{ s.second if second else s.no_photo }}</p>{% endif %}
+  {# Для опечатки и для перевода, который уже верен. Видно, только когда сайт попросил изменить остальные языки #}
+  {% if request.form.only_here or s.stale in errors.values() %}<label class="check"><input type="checkbox" name="only_here" value="1"{% if request.form.only_here %} checked{% endif %}>{{ s.only_here }}</label>{% endif %}
   <div class="actions"><button class="btn">{{ a.save }}</button></div>
 </form>
 {% endblock %}

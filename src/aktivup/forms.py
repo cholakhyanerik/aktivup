@@ -80,19 +80,23 @@ def picture(old: str, kind: str) -> str:
 def story(old: dict) -> tuple[dict, dict]:
     """Рассказ о клубе из формы и ошибки по полям.
 
-    Заголовок и основной текст нужны на каждом языке: у этой части главной нет другого языка про запас.
+    На всех языках должно быть написано одно и то же. Сайт не переводит, поэтому следит за двумя вещами:
+    поле заполнено везде, а если его изменили на одном языке, то изменили и на остальных.
     """
-    limits = {"title": 60, "lead": 600, "text": 1000}
-    values = {
-        f"{field}_{lang}": text(f"{field}_{lang}", limits[field]) for field in limits for lang in i18n.LANGS
-    }
+    limits, t = {"title": 60, "lead": 600, "text": 1000}, g.t["story"]
     needed = {"title": g.t["nw"]["need_title"], "lead": g.t["nw"]["need_text"]}
-    errors = {
-        f"{field}_{lang}": problem
-        for field, problem in needed.items()
-        for lang in i18n.LANGS
-        if not values[f"{field}_{lang}"]
-    }
+    values, errors = {}, {}
+    for field, limit in limits.items():
+        new = {(name := f"{field}_{lang}"): text(name, limit) for lang in i18n.LANGS}
+        empty = [name for name in new if not new[name]]
+        same = [name for name in new if new[name] and new[name] == old[name]]
+        # вписать недостающий текст или убрать лишний: это не новый рассказ, остальные языки он не меняет
+        rewritten = any(new[name] and old[name] and new[name] != old[name] for name in new)
+        if field in needed or len(empty) < len(new):  # text можно убрать, но сразу везде
+            errors |= dict.fromkeys(empty, needed.get(field, t["missing"]))
+        if rewritten and "only_here" not in request.form:
+            errors |= dict.fromkeys(same, t["stale"])
+        values |= new
     return with_photo(values, errors, old["image"])
 
 

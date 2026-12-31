@@ -356,13 +356,16 @@
     "pages": "Pages"
   },
   "story": {
-    "help": "This is the part of the home page that tells about the club. The site does not translate the text, so change it in all three languages. The phone number and Instagram on the buttons are changed in Settings.",
+    "help": "This is the part of the home page that tells about the club. The site does not translate the text: if you change it in one language, change it in the other two as well, otherwise it is not saved. The phone number and Instagram on the buttons are changed in Settings.",
     "photo": "Photo next to the text",
     "second": "Now this is the second photo of the gallery. You can choose another one, it will not appear in the gallery.",
     "no_photo": "There is no photo next to the text now.",
     "no_image": "Remove this photo and show the second photo of the gallery",
     "lead": "Main text",
-    "text": "Smaller text below it (can be empty)"
+    "text": "Smaller text below it (in all three languages or in none)",
+    "stale": "Not saved: the text changed in another language. Write the new text in this language too.",
+    "missing": "Not saved: this text exists in another language. Write it in this language too, or remove it in all languages.",
+    "only_here": "Save without changing the other languages: this is a small correction, or they already say the same"
   },
   "mail": {
     "title": "Emails about requests",

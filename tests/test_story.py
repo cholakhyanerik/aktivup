@@ -43,10 +43,65 @@ def test_club_changes_the_text_in_every_language(club, visitor):
     assert all(text in club.html("/admin/story") for text in STORY.values())
 
 
-def test_small_text_can_be_empty(club, visitor):
-    club.post("/admin/story", STORY | {"text_ru": ""})
-    assert section(visitor, "ru").count("<p") == 1, "ни пустого абзаца, ни текста на другом языке"
-    assert section(visitor, "en").count("<p") == 2
+def errors(page):
+    """Поля с ошибкой: их видит и человек, и программа чтения с экрана."""
+    return set(re.findall(r'<(?:input|textarea) [^>]*name="(\w+)"[^>]* aria-invalid', page))
+
+
+def test_small_text_can_be_removed_but_only_everywhere(club, visitor):
+    club.post("/admin/story", STORY)
+    answer = club.post("/admin/story", STORY | {"text_ru": ""})
+    page = answer.get_data(as_text=True)
+    assert answer.status_code == 422 and errors(page) == {"text_ru"}
+    assert i18n.texts("hy")["story"]["missing"] in page and STORY["text_ru"] in section(visitor, "ru")
+    club.post("/admin/story", STORY | {f"text_{lang}": "" for lang in i18n.LANGS})
+    assert [section(visitor, lang).count("<p") for lang in i18n.LANGS] == [1, 1, 1], "пустого абзаца нет"
+
+
+@pytest.mark.parametrize("field", ["title", "lead", "text"])
+@pytest.mark.parametrize("lang", i18n.LANGS)
+def test_change_in_one_language_needs_the_others(club, visitor, field, lang):
+    """Сайт не переводит: без этого на русской и английской страницах остался бы старый рассказ."""
+    club.post("/admin/story", STORY)
+    changed = STORY | {f"{field}_{lang}": "Something new"}
+    answer = club.post("/admin/story", changed)
+    page = answer.get_data(as_text=True)
+    assert answer.status_code == 422 and "Something new" in page, "написанное остаётся в форме"
+    assert errors(page) == {f"{field}_{other}" for other in i18n.LANGS if other != lang}
+    assert "Something new" not in section(visitor, lang)
+    club.post("/admin/story", changed | {f"{field}_{other}": "Something new" for other in i18n.LANGS})
+    assert all("Something new" in section(visitor, code) for code in i18n.LANGS)
+
+
+def test_everything_wrong_is_said_at_once(club):
+    """Иначе за каждым отказом пришёл бы следующий, и фото пришлось бы выбирать снова и снова."""
+    club.post("/admin/story", STORY)
+    form = STORY | {"lead_hy": "Նոր տեքստ", "lead_ru": "", "text_hy": "Նոր տեքստ", "text_en": ""}
+    page = club.post("/admin/story", form).get_data(as_text=True)
+    assert errors(page) == {"lead_ru", "lead_en", "text_ru", "text_en"} and 'name="only_here"' in page
+
+
+@pytest.mark.parametrize("change", [{"text_ru": "Наши горы"}, {"text_hy": "", "text_en": ""}])
+def test_text_missing_in_one_language_is_completed_or_removed(app, club, visitor, change):
+    """Версия 1.3.0 разрешала убрать этот текст только на одном языке."""
+    club.post("/admin/story", STORY)
+    with app.app_context():
+        store.set_setting("story_text_ru", "")
+    assert club.post("/admin/story", STORY | {"text_ru": ""} | change).status_code == 200
+    amount = 2 if "text_ru" in change else 1
+    assert [section(visitor, lang).count("<p") for lang in i18n.LANGS] == [amount] * 3
+
+
+def test_typo_is_corrected_in_one_language(club, visitor):
+    assert 'name="only_here"' not in club.html("/admin/story"), "сначала сайт просит перевести"
+    club.post("/admin/story", STORY)
+    typo = STORY | {"lead_hy": "Ուղղված տեքստ"}
+    assert 'name="only_here"' in club.post("/admin/story", typo).get_data(as_text=True)
+    club.post("/admin/story", typo | {"only_here": "1"})
+    assert "Ուղղված տեքստ" in section(visitor) and STORY["lead_ru"] in section(visitor, "ru")
+    page = club.post("/admin/story", STORY | {"title_ru": "", "only_here": "1"}).get_data(as_text=True)
+    assert errors(page) == {"title_ru"}, "пустой заголовок галочка не разрешает"
+    assert re.search(r'name="only_here" value="1" checked', page)
 
 
 @pytest.mark.parametrize("field", ["title_ru", "lead_en"])
@@ -82,7 +137,7 @@ def test_only_what_was_changed_is_saved(app, club):
     """Обычный текст остаётся за сайтом: клуб добавил фото, и исправленный потом перевод он тоже увидит."""
     with app.app_context():
         usual = {field: value for field, value in store.story().items() if field != "image"}
-    club.post("/admin/story", usual | {"title_en": "We", "image": picture()}, **MULTIPART)
+    club.post("/admin/story", usual | {"title_en": "We", "only_here": "1", "image": picture()}, **MULTIPART)
     with app.app_context():
         saved = {key for key in store.settings() if key.startswith("story_")}
     assert saved == {"story_title_en", "story_image"}
@@ -93,7 +148,7 @@ def test_editing_the_text_keeps_a_photo_added_meanwhile(app, club, visitor, mean
     other = Browser(app)
     other.login()
     meanwhile(other.post, "/admin/story", STORY | {"image": picture()}, **MULTIPART)
-    club.post("/admin/story", STORY | {"lead_hy": "Նոր տեքստ"})
+    club.post("/admin/story", STORY | {"lead_hy": "Նոր տեքստ", "only_here": "1"})
     [file], page = photos(app), section(visitor)
     assert "Նոր տեքստ" in page and pictures(page) == [f"/uploads/{file.name}"]
 

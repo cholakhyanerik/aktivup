@@ -2,6 +2,13 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.4.0 - 2026-12-31
+
+### Changed
+
+- Admin → About the club: a text changed in one language must be changed in the other two as well, otherwise nothing is saved and the site shows where. For a typo there is a tick, it appears only after this answer.
+- The small text is there in all three languages or in none.
+
 ## 1.3.0 - 2026-12-31
 
 ### Added

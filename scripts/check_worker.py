@@ -252,12 +252,13 @@ def with_photos(club: Browser, helper: Browser, visitor: Browser, seen: dict):
     story = {f"{field}_{lang}": f"{field} {lang}" for field in ("title", "lead") for lang in LANGS}
     story |= {f"text_{lang}": "" for lang in LANGS}
     club.send("/admin/story", story, "image", photo)
+    alone = club.send("/admin/story", story | {"lead_hy": "alone"}, "image")[0]
     page = visitor.ask("/")[2]
     [_, own] = uploads(page)
     club.send("/admin/story", story | {"no_image": "1"}, "image")
     yield (
-        "the club changes the text and the photo about itself",
-        "lead hy" in page and visitor.get(own)[0] == 404 and own not in visitor.ask("/")[2],
+        "the club changes the text about itself in all languages, and the photo",
+        "lead hy" in page and alone == 422 and visitor.get(own)[0] == 404 and own not in visitor.ask("/")[2],
     )
 
     day = (date.today() + timedelta(days=9)).isoformat()

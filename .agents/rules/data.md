@@ -45,7 +45,7 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 **Text about the club**
 
 - `story_<field>_<lang>` and `story_image` in the settings, only those the club has changed. For the rest `store.story()` gives the texts `cH`, `cP1`, `cP2` from `locales/`: a change of such a key is not seen where the club has its own text.
-- An empty `story_text_*` means the club removed this paragraph, it is not a missing translation.
+- An empty `story_text_*` means the club removed this paragraph. `forms.story` compares the form with the saved text: a field changed in one language only is an error, except with `only_here`. A field is filled in all languages or, only `text`, in none.
 
 **Secrets**
 
