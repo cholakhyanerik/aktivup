@@ -17,8 +17,8 @@ Board in Jira/Trello style. Rules:
 
 **Waits for** the club and the owner:
 
-- The club has its password and a short instruction since 2026-12-30. The owner sends the address for letters when the club answers.
-- The address for letters. The account is on the free plan, there Cloudflare sends letters only to verified addresses: the owner adds the address in Cloudflare, the club presses the link in the letter of Cloudflare, then writes the address in Settings.
+- The club has its password and a short instruction since 2026-12-30.
+- The address for letters came on 2026-12-31 and was added in Cloudflare the same day (the account is on the free plan, there letters go only to verified addresses). The club presses the link in the letter of Cloudflare, then writes the same address in Settings. An agent can look whether it is verified, see `deploy.md`.
 - The logo as a file: header, `icon.svg`, `share.png`. Nothing waits for it.
 
 **To do**
