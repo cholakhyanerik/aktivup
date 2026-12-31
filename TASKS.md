@@ -26,6 +26,7 @@ Board in Jira/Trello style. Rules:
 - The trial letter and one about a real request came, not into Spam.
 - Send a link to a trip and to a post in WhatsApp and look at the card.
 - `scripts/check_live.py https://aktivuphiking.com` from a second computer.
+- Search: the owner presses Verify in Yandex Webmaster (the DNS record is there since 2026-12-31) and sends `https://aktivuphiking.com/sitemap.xml` in Google, Bing and Yandex. After a week look there for errors of pages.
 - After a week look at the statistics of the Worker in Cloudflare. Outcomes `exceededCpu` or error 1102 mean: tell the owner that Workers Paid (5 USD a month) is needed. After it a new deploy, the limit is written into a version at the upload.
 
 **Done when**
@@ -57,7 +58,7 @@ Board in Jira/Trello style. Rules:
 
 ### AKT-67 · P3 · Every language has its own address
 
-**Goal.** Search and links in chats show Russian and English too, now they see only Armenian. **To do:** `/ru/hikes` and `/en/hikes`, `hreflang`, all three in `sitemap.xml`, previews in the language of the link. **Done when** old addresses still work and each language is found.
+**Goal.** Search and links in chats show Russian and English too, now they see only Armenian. **To do:** `/ru/hikes` and `/en/hikes`, `hreflang`, all three in `sitemap.xml`, previews in the language of the link, own descriptions for hikes, booking, news and gallery (now all four repeat the one of the home page). **Done when** old addresses still work and each language is found.
 
 ### AKT-68 · P3 · Card payment
 

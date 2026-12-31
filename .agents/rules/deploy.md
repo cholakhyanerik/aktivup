@@ -38,6 +38,7 @@ uv run python scripts/check_live.py https://aktivuphiking.com     after every de
 - The free plan gives 10 ms of CPU per request, more only now and then. If visitors see error 1102, the site needs Workers Paid and a new deploy.
 - Rate limit of the domain: 40 requests in 10 seconds from one address. Scripts that check the real site must be slow, otherwise they get 429.
 - `www` is a proxied record `AAAA 100::` and a redirect rule of the domain. The record of the main address is made by the deploy.
+- Two `TXT` records of the domain, `google-site-verification` and `yandex-verification`, prove to Google Search Console and Yandex Webmaster who owns the site. They look unused, never delete them: the owner loses the access there.
 - Cloudflare put its Web Analytics into the pages by itself, although `settings/rum` of the domain said `off`. After writing `off` once more the script was gone in two minutes. `check_live.py` sees it.
 - Trying something in the real Cloudflare also needs a permission: another `name`, another bucket and `workers_dev: true` in a copy of `wrangler.jsonc`, then delete all of it. Never try on the real site.
 

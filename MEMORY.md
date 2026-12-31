@@ -23,6 +23,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
+- 2026-12-31: the owner added the site to Google Search Console, Bing Webmaster Tools and Yandex Webmaster. For Yandex an agent added a `TXT` record to the domain. Agents cannot sign in there: the owner presses the buttons and sends the sitemap.
 - 2026-12-30: the owner allowed the deploy of the release, and only of the release. Every later deploy needs a new permission.
 - 2026-12-30: measured on the free plan with trial copies, now deleted: a page 0.1 to 0.2 s, 6 to 8 ms of CPU, the login and photos up to 400 ms, ten photos at once 3.7 s. About 3800 requests, none was stopped, although the documentation gives 10 ms. So Workers Paid is not bought. The owner asked to be told when it is needed.
 - 2026-12-30: chosen without asking: the spare way with a server is deleted a week after the release, not with it (AKT-69). If something is wrong with the Worker, there is somewhere to go.
