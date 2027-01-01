@@ -8,6 +8,7 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 - Works on Windows, switches between Claude and Gemini on the same project.
 - Writes in Russian. Answer in Russian, briefly. Project documents stay in English.
+- Runs commands in a new PowerShell window, which opens in the home folder. Give every command together with `cd C:\dev\aktivup`.
 - Has a Microsoft Store developer account with one published app.
 - Buys only at Cloudflare. Does not want a server of another company and does not want the site to run on his computer.
 - Prefers to pay for a year at once where it is possible. The Cloudflare docs show Workers Paid only by the month (checked on 2026-12-28), look at the payment page again before buying. The yearly Pro and Business plans of a domain are something else and are not needed.
@@ -23,8 +24,8 @@ Never write here: names of people, phone numbers, passwords, keys, booking data.
 
 ## Decisions
 
-- 2027-01-01: the owner added rule 20, the project must start on a clean computer by `README.md`. His computer was formatted that day, so the instruction was tried for real. Chosen without asking: the data of the site on a computer moved from `instance/` in the project to `~/.aktivup/`, otherwise `save` would take names and phones to Google Drive. `worker/.wrangler/` stays where it is: the script of the private copy skips it.
-- 2027-01-01: the formatting also removed the login of `wrangler`. Before the next deploy the owner signs in once in the browser: `uv run --directory worker pywrangler login`.
+- 2027-01-01: the owner added rule 20, the project must start on a clean computer by `README.md`. The computer was formatted that day, so the instruction was tried for real. Chosen without asking: the data of the site on a computer moved from `instance/` in the project to `~/.aktivup/`, otherwise `save` would take names and phones to Google Drive. `worker/.wrangler/` stays where it is: the script of the private copy skips it.
+- 2027-01-01: the formatting also removed the login of `wrangler`. It is back since that evening and sees the Worker of the site. It belongs to the user of Windows, so all projects share it.
 - 2027-01-01: `npm audit` in `worker/` reports `ws` (denial of service) inside wrangler 4.177.0, the newest one. Only the local test server uses it, not the site. Look again after an update of wrangler.
 - 2026-12-31: the owner wants the text about the club changed in all three languages together: a change in one is not saved without the others. Chosen without asking: a tick "nothing to change in the other languages" appears after the refusal, otherwise a typo could never be corrected. News stay as they are, there one language is enough.
 - 2026-12-31: the club asked to change the part of the home page about itself (text and photo) in `/admin`. Chosen without asking: it is a tab of its own, "About the club", and its photo is separate from the gallery, so the order there no longer matters. The title and the main text are required in all three languages, the small text may be empty, but in all three. The buttons still take their contacts from Settings. Visitors see nothing new until the club changes something, so 1.3.0 has no entry in "What is new".

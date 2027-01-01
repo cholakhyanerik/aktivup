@@ -59,19 +59,33 @@ Commands for PowerShell, in this order. On macOS and Linux take the programs fro
    uv run aktivup
    ```
 
+The site keeps this window busy. A new PowerShell window opens in the home folder, and the commands of the project do not work there. So every time first:
+
+```
+cd C:\dev\aktivup
+```
+
 Everything works when:
 
 - http://127.0.0.1:8000/healthz answers `ok`, and http://127.0.0.1:8000/admin takes the password.
 - `uv run pytest` ends with `passed`, without `failed`. It takes a minute.
 - `uv run python scripts/check_worker.py` writes `OK` in every line. It needs Node.js. The first run downloads a lot: if it stops on a slow network, repeat it.
 
-After that, only to update the site in Cloudflare, the owner signs in there once: `uv run --directory worker pywrangler login`
+After that, only to update the site in Cloudflare, the owner signs in there once. A page opens in the browser, allow the access on it:
 
-If uv cannot find this Python, it is too old: `winget upgrade astral-sh.uv`.
+```
+cd C:\dev\aktivup
+uv run --directory worker pywrangler login
+```
+
+Errors:
+
+- "The system cannot find the file specified" or "Failed to spawn": PowerShell is in another folder, first `cd C:\dev\aktivup`.
+- uv cannot find this Python: it is too old, `winget upgrade astral-sh.uv`.
 
 ## Start
 
-`uv run aktivup` starts the site, Ctrl+C stops it.
+In the folder of the project `uv run aktivup` starts the site, Ctrl+C stops it.
 
 - Site: http://127.0.0.1:8000
 - Club: http://127.0.0.1:8000/admin
