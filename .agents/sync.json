@@ -2,16 +2,16 @@
   "agents/code-reviewer.md": "f6754ca85dbc04db",
   "agents/security-reviewer.md": "b5c0c1a8fa4078e2",
   "agents/ui-reviewer.md": "27e280e8b1b3d9f8",
-  "guide": "96479ac014cb74f8",
+  "guide": "6637ea3ceceec86c",
   "rules/agent-files.md": "2a0ed81ac02ddf6b",
-  "rules/data.md": "8699a21bfd9b1b27",
-  "rules/deploy.md": "a019fc72aa3846c5",
+  "rules/data.md": "e8743d4a16e04ae1",
+  "rules/deploy.md": "b475983dc2b127d4",
   "rules/frontend.md": "57301e6930c00514",
   "rules/python.md": "7b498167293b6bd9",
   "rules/security.md": "b4c8fe0fe767a20d",
-  "rules/tests.md": "df2403492be6f1f2",
+  "rules/tests.md": "85a778e2c8be0ca2",
   "rules/texts.md": "32adb922ba1aa5cb",
-  "skills/check-site/SKILL.md": "eeabe801190b850b",
-  "skills/finish-task/SKILL.md": "30bc8a08c419d86f",
-  "skills/update-deps/SKILL.md": "ef1651eb5c2ec66f"
+  "skills/check-site/SKILL.md": "de7b5b5b09c57216",
+  "skills/finish-task/SKILL.md": "41087f36d462c6f3",
+  "skills/update-deps/SKILL.md": "41b6a0b669173f5f"
 }

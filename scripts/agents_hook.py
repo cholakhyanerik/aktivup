@@ -23,7 +23,7 @@ FORBIDDEN = {
     r"\bgit\b.*\bpush\b.*\s(-f\b|--force|\+\w)": "a force push rewrites the shared history",
     r"\bgit\b.*\badd\b.*\s(-f\b|--force)": "it can commit .env or instance/, which hold secrets and phones",
     r"\bgit\b.*\bclean\b.*\s-\w*[xX]": "it deletes .env and instance/ with the bookings",
-    r"\b(rm|rmdir|rd|del|erase|shred|remove-item)\b.*\binstance\b": "instance/ holds the real bookings",
+    r"\b(rm|rmdir|rd|del|erase|shred|remove-item)\b.*(\binstance|\.aktivup)\b": "it holds the real bookings",
 }
 
 

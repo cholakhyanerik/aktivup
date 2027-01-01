@@ -22,6 +22,7 @@ def init_app(app: Flask) -> None:
 
 @click.command("set-password")
 @click.password_option(prompt="Новый пароль", confirmation_prompt="Ещё раз")
+@with_appcontext
 def set_password(password: str) -> None:
     """Задать пароль для /admin."""
     from . import store  # только внутри приложения, когда база уже открыта
@@ -29,7 +30,8 @@ def set_password(password: str) -> None:
     if len(password) < MIN_PASSWORD:
         raise click.ClickException(f"Нужно не меньше {MIN_PASSWORD} символов.")
     store.set_setting("password", generate_password_hash(password))
-    click.echo("Готово. Вход: /admin")
+    # без AKTIVUP_DATA команда возьмёт другую базу, а у сайта останется прежний пароль: пусть это будет видно
+    click.echo(f"Готово. База: {current_app.config['DATABASE']}. Вход: /admin")
 
 
 @click.command("backup")
@@ -100,6 +102,7 @@ def main() -> None:
     port = int(os.environ.get("AKTIVUP_PORT", "8000"))
     app = create_app()
     print(f"Сайт: http://{host}:{port}   Управление: http://{host}:{port}/admin", flush=True)
+    print(f"Данные: {app.config['DATA_DIR']}", flush=True)
     # waitress сам вырезает X-Forwarded-*; верить им или нет, решает ProxyFix в create_app
     # Туннель держит до 100 открытых соединений. При обычном пределе 100 проверка /healthz не получила бы
     # ответа и перезапустила бы рабочий сайт

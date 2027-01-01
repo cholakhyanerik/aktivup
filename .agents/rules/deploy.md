@@ -7,7 +7,7 @@ globs: "deploy/**, worker/**, scripts/check_live.py, scripts/check_worker.py, sc
 
 **Hosting**
 
-- `instance/` needs a permanent disk. The disk of Cloudflare Containers is erased when the container sleeps, so SQLite and uploads cannot live there.
+- The data folder needs a permanent disk. The disk of Cloudflare Containers is erased when the container sleeps, so SQLite and uploads cannot live there.
 - **The site is in Cloudflare Workers since 2026-12-30**, see section Workers. The owner buys only at Cloudflare. Sections Server and Cloudflare below are the spare way until AKT-69.
 - One Durable Object with SQLite, not D1: its SQL is synchronous and it is one process, like the site now. D1 has neither, `store.py` would have to change. Photos go to R2.
 - `AKTIVUP_PROXY=1` behind Cloudflare. The app trusts exactly one proxy: the tunnel must talk to waitress directly, without nginx or Caddy between them, or the spam limits will see one address for everyone.
@@ -32,6 +32,7 @@ uv run python scripts/check_live.py https://aktivuphiking.com     after every de
 ```
 
 - The version of `wrangler` is in `worker/package.json`, `npm ci` in `worker/` installs it. Raise it together with the other dependencies.
+- PowerShell of a new Windows refuses `npm` and `npx`, scripts are forbidden there. `npm.cmd`, `npx.cmd` and `uv run --directory worker pywrangler <command>` work.
 - Secrets stay when the site is updated. A new password of the club: `npx wrangler secret put AKTIVUP_PASSWORD_HASH` in `worker/`, the hash as in `.dev.vars.example`. Then check the address for letters in Settings.
 - A brand-new Worker is unknown to some servers of Cloudflare for half a minute: they answer 404 with "error code: 1042", also after others have answered 200. A form sent then is lost. Wait two minutes before the first use.
 - The database is in Eastern Europe (`locationHint="eeur"` in `entry.py`), the first call decided that. It cannot be moved.

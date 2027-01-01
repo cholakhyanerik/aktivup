@@ -28,11 +28,17 @@ HEADERS = {
 
 
 def data_dir() -> Path:
-    """Папка для базы, загруженных фото и секретного ключа."""
+    """Папка для базы, загруженных фото и секретного ключа.
+
+    Вне проекта: из его папки имена и телефоны ушли бы в закрытую копию на Google Диск.
+    """
     if custom := os.environ.get("AKTIVUP_DATA"):
-        return Path(custom).resolve()
+        return Path(custom).expanduser().resolve()
     root = Path(__file__).resolve().parents[2]
-    return (root if (root / "pyproject.toml").exists() else Path.cwd()) / "instance"
+    old = (root if (root / "pyproject.toml").exists() else Path.cwd()) / "instance"  # так было до 1.4.1
+    new = Path.home() / ".aktivup"
+    # есть обе: прежняя версия, запущенная на минуту, оставила бы в проекте пустую базу, и сайт открыл бы её
+    return old if (old / "aktivup.db").exists() and not (new / "aktivup.db").exists() else new
 
 
 def secret_key(folder: Path) -> str:

@@ -40,7 +40,7 @@ Board in Jira/Trello style. Rules:
 
 **To do**
 
-- Delete `deploy/`, waitress, `flask backup` and `restore`, `flask set-password`, `ProxyFix`, `upgrade_trips()`, `hide_secrets()` and `drop_samples()` in `db.py`, the version in `PRAGMA user_version`, their tests, sections Server and Cloudflare in `deploy.md`, the server part of `README.md`.
+- Delete `deploy/`, waitress, `flask backup` and `restore`, `flask set-password`, `ProxyFix`, `upgrade_trips()`, `hide_secrets()` and `drop_samples()` in `db.py`, the version in `PRAGMA user_version`, the old place of the data `instance/` (`data_dir()`, `.gitignore`, the guard hook, `.claude/settings.json`), their tests, sections Server and Cloudflare in `deploy.md`, the server part of `README.md`.
 - Decide how the site is started for development: `flask run` with a password from `.env`, or only the local Worker.
 - `scripts/check_live.py`: the part for a server (`--limits` from the server itself).
 

@@ -4,7 +4,7 @@ description: Run the site with a throwaway database and look at the changed page
 ---
 # Check the site
 
-1. Use a temporary data folder, never `instance/`: set `AKTIVUP_DATA` to a new temporary folder and `AKTIVUP_PORT` to a free port.
+1. Use a temporary data folder, never the real `~/.aktivup/`: set `AKTIVUP_DATA` to a new temporary folder and `AKTIVUP_PORT` to a free port.
 2. Admin password for the check: `uv run flask --app aktivup set-password` with the same `AKTIVUP_DATA`.
 3. Start `uv run aktivup`.
 4. Open the changed pages in a browser tool, if there is one. Otherwise request them and read the HTML.

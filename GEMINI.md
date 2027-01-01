@@ -55,6 +55,7 @@ uv run --no-project python "G:/My Drive/dev/private_sync.py" check .     or save
 17. **Keep this file short:** about 200 lines, 400 at most (more fails the hook and the tests). Only these rules, the architecture and pointers. Details go to `.claude/rules/*.md` and `.agents/rules/*.md`, which load only for matching files, never through `@import`. History goes to `CHANGELOG.md` and git. `README.md` is short lists too. Why: a long file costs tokens in every session and gets ignored.
 18. **The owner has a Microsoft Store developer account** with a published app. Why: if a project becomes a Windows app, it can be published there.
 19. **Best practices of the language, always.** Modern Python, standard library first, clear names, small functions. Why: simple code is the cheapest to change.
+20. **The project starts on a clean computer by the instruction, without guessing.** `README.md` has the section "Clean computer": programs with versions, commands in order (clone, `restore`, install, start), how to check that everything works, no secrets. A new program, version or step: change the section in the same session. A new project lives in `C:\dev` and goes at once into `G:\My Drive\dev\POSLE-FORMATIROVANIYA.txt`, step 3: into the clone command and into the `restore` command. A deleted project leaves both. Only GitHub and Google Drive count as copies, OneDrive does not. A database with personal data of other people (names, phones) stays outside the project folder, otherwise `save` takes it to the Drive. Why: computers get formatted, and nobody remembers the steps.
 
 ## Architecture
 
@@ -79,7 +80,7 @@ browser ── Cloudflare ─┬ waitress ────────┬─ Flask a
 
 - Views read the request and render. Rules live in `store.py`, SQL in `store.py` and `db.py` only.
 - `templates/` is Jinja, `static/` has one stylesheet and one script, `locales/*.json` has all texts.
-- `instance/` (database, uploads, secret key) is created on the first run and never goes to git.
+- `~/.aktivup/` (database, uploads, secret key) is created on the first run, outside the project (rule 20).
 - Two ways to run the same code: waitress on a computer, one Durable Object in Cloudflare (`worker/`). Everything must work in both, only letters need Cloudflare.
 - One process, nothing important in its memory: in Cloudflare it falls asleep without visitors.
 - The site never writes to visitors by itself. It prepares text, a person sends it in WhatsApp or Instagram. Only the club gets emails, without names and phones.

@@ -20,7 +20,7 @@ globs: "tests/**"
 - `Browser.post` adds the CSRF key by itself.
 - `scrypt` is slow on purpose: take `PASSWORD_HASH` from `conftest.py`, do not hash the password in every test.
 - `app` has the sample trips and photos of `fill()`. `empty_app` is the site right after the launch, `test_empty.py` uses it.
-- Every test has its own database in `tmp_path`. `instance/` is never touched.
+- Every test has its own database in `tmp_path`. The real data in `~/.aktivup/` is never touched.
 - Dates come from `store.today()`. A fixed date breaks the tests a month later.
 - Ids and keys on a page are random: never look for two or three digits or letters in it, look for the whole phone or text.
 - A fixed bug gets a test that failed before the fix.

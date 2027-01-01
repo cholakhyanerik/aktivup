@@ -7,8 +7,9 @@ Everything written after that moment is lost: requests, trips, news, helper code
 stays the current one. Photos are not in the database: those deleted since then do not come back, those
 added since then stay in R2, see .claude/rules/deploy.md.
 
-Needs Node.js and the wrangler login of the owner: `npx wrangler login` in worker/. The command starts
-a tiny Worker on this computer that calls Keeper in worker/entry.py. Nobody reaches Keeper from outside.
+Needs Node.js and the wrangler login of the owner: `uv run --directory worker pywrangler login`.
+The command starts a tiny Worker on this computer that calls Keeper in worker/entry.py. Nobody reaches
+Keeper from outside.
 """
 
 import json

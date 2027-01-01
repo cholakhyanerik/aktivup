@@ -44,7 +44,7 @@ def test_files_are_short_equal_and_valid():
 
 def test_main_file_has_every_rule_and_no_imports():
     guide = text(ROOT, "CLAUDE.md")
-    assert [int(n) for n in re.findall(r"^(\d+)\. \*\*", guide, re.M)] == list(range(1, 20))
+    assert [int(n) for n in re.findall(r"^(\d+)\. \*\*", guide, re.M)] == list(range(1, 21))
     assert not re.search(r"^@", guide, re.M)
     for file in (ROOT / ".claude/rules").glob("*.md"):
         assert f"`{file.name}`" in guide, "every rules file is listed in the table"
@@ -56,6 +56,15 @@ def test_versions_agree():
     assert project["project"]["requires-python"] == f">={python}"
     assert project["tool"]["ruff"]["target-version"] == "py" + "".join(python.split(".")[:2])
     assert re.search(r"^## (\S+)", text(ROOT, "CHANGELOG.md"), re.M)[1] == project["project"]["version"]
+
+
+def test_clean_computer_names_the_current_versions():
+    """The instruction in README must not fall behind the project (rule 20)."""
+    section = re.search(r"^## Clean computer\n(.+?)^## ", text(ROOT, "README.md"), re.M | re.S)[1]
+    python = text(ROOT, ".python-version").strip()
+    packages = json.loads(text(ROOT, "worker/package-lock.json"))["packages"]
+    node = packages["node_modules/wrangler"]["engines"]["node"].removeprefix(">=")
+    assert f"| {python} |" in section and f"| {node} or newer |" in section
 
 
 def test_board_has_whole_epics():
@@ -160,6 +169,8 @@ def test_subagent_with_its_own_model_is_an_error(copy):
         "git clean -fdx",
         "cd site && rm -rf instance",
         "Remove-Item -Recurse .\\instance",
+        "rm -rf ~/.aktivup/",
+        "Remove-Item -Recurse $HOME\\.aktivup",
     ],
 )
 def test_guard_stops_dangerous_commands(command):
@@ -168,7 +179,14 @@ def test_guard_stops_dangerous_commands(command):
 
 @pytest.mark.parametrize(
     "command",
-    ["git push", "git push -u origin main && rm -f tmp.txt", "git add -A", "rm -rf dist", "uv run pytest"],
+    [
+        "git push",
+        "git push -u origin main && rm -f tmp.txt",
+        "git add -A",
+        "rm -rf dist",
+        "rm -rf C:/temp/aktivup",
+        "uv run pytest",
+    ],
 )
 def test_guard_allows_normal_work(command):
     assert not agents_hook.forbidden(command)

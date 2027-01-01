@@ -7,6 +7,7 @@ from datetime import timedelta
 import pytest
 from conftest import BEFORE_0_19, picture
 
+import aktivup
 from aktivup import create_app, db, i18n, store
 
 
@@ -84,6 +85,33 @@ def test_restart_brings_nothing_back(app, club):
     before = settings(app)
     again = create_app({"TESTING": True, "DATA_DIR": app.config["DATA_DIR"]})
     assert settings(again) == before and before["instagram"] == "new_club"
+
+
+def test_data_is_outside_the_project_but_an_old_database_still_opens(tmp_path, monkeypatch):
+    """Из папки проекта закрытая копия унесла бы имена и телефоны на Google Диск."""
+    home, project = tmp_path / "home", tmp_path / "project"
+    monkeypatch.delenv("AKTIVUP_DATA", raising=False)
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(home))
+    monkeypatch.setattr(aktivup, "__file__", str(project / "src/aktivup/__init__.py"))
+    (project / "instance").mkdir(parents=True)
+    (project / "pyproject.toml").touch()
+    assert aktivup.data_dir() == home / ".aktivup"
+    (project / "instance/aktivup.db").touch()  # база версии до 1.4.1
+    assert aktivup.data_dir() == project / "instance"
+    (home / ".aktivup").mkdir(parents=True)
+    (home / ".aktivup/aktivup.db").touch()
+    assert aktivup.data_dir() == home / ".aktivup"
+    monkeypatch.setenv("AKTIVUP_DATA", "~/other")
+    assert aktivup.data_dir() == home / "other"
+
+
+def test_new_password_opens_admin_and_names_its_database(app, visitor):
+    """Команда могла взять другую базу, тогда у сайта остался бы прежний пароль."""
+    done = app.test_cli_runner().invoke(args=["set-password", "--password", "novyi-parol"])
+    assert str(app.config["DATABASE"]) in done.output
+    visitor.login("novyi-parol")
+    assert visitor.get("/admin/").status_code == 200
 
 
 def test_site_starts_when_the_database_is_read_only(app):

@@ -16,6 +16,7 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 
 **Personal data**
 
+- The data folder is `data_dir()` in `__init__.py`: `AKTIVUP_DATA`, otherwise `~/.aktivup/`. Never inside the project: `save` of the private copy would take names and phones to Google Drive. All clones on a computer share this folder. `instance/` in the project is the place before 1.4.1: a database there opens only while `~/.aktivup/` has none, until AKT-69.
 - `store.forget_old()` empties `name` and `phone` of a booking when `keep_days` have passed since the end of the trip, but never earlier than that many days after the request. A trip without a date: the days start one week after the request (`WEEK`), people book a weekly hike in advance. It runs with the first request of a day and when the setting is saved.
 - `keep_days`: no row in the settings means `KEEP_DEFAULT`, 2 days, the decision of the club. An empty value means the club chose to delete nothing. In a restore the default of a site that already has trips counts as its current period.
 - The date of a trip with requests cannot be removed, only changed: without a date the days would start from the request, and phone numbers would be gone before the hike.
@@ -64,7 +65,7 @@ globs: "src/aktivup/store.py, src/aktivup/db.py, src/aktivup/durable.py, src/akt
 - The command prints which database it copied: without `--env-file` or `AKTIVUP_DATA` it is another one.
 - `secret_key` is not in the zip: together with the password mark from the database it opens `/admin`. After a restore on a new server everyone signs in again.
 - A copy never goes into `uploads/` or `static/`: the site shows these folders to everyone.
-- New files in `instance/` that cannot be made again must be added to `backup.save()` and `backup.restore()`.
+- New files in the data folder that cannot be made again must be added to `backup.save()` and `backup.restore()`.
 - `restore()` first calls `save()`, then writes photos, then the database in one transaction. Stopped halfway, the old site still works and the added photos are removed. Only files that got into that saved copy are deleted from `uploads/`.
 - The database of a copy is opened in memory, so phones never lie in a temporary file. Memory has no WAL: `read()` changes bytes 18 and 19 of the header, as the SQLite documentation of `sqlite3_deserialize` advises.
 - `read()` checks everything before anything changes and brings an old copy to the current schema with `db.migrate()`.

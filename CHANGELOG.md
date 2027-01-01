@@ -2,6 +2,21 @@
 
 Newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.4.1 - 2027-01-01
+
+Only about running the site on a computer. Nothing changes for visitors and for the club in Cloudflare.
+
+### Changed
+
+- The database, photos and the secret key are kept in `.aktivup` in the home folder, not in `instance/` inside the project: from there names and phones would get into the private copy on Google Drive. A database in an old `instance/` still opens while the new folder has none.
+- `uv run aktivup` and `flask set-password` say where the data is. `AKTIVUP_DATA` understands `~`.
+- README has a section "Clean computer": programs with versions, commands in order, how to check that everything works. A test compares its versions with the project.
+- For agents: rule 20, the project starts on a clean computer by this section. The hook protects the new data folder too.
+
+### Fixed
+
+- README advised `uv self update`, which does not work when uv came from winget or pip.
+
 ## 1.4.0 - 2026-12-31
 
 ### Changed
